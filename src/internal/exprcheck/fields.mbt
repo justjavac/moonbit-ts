@@ -10,7 +10,7 @@ fn fields(
   assert_eq(
     result.length(),
     required.length(),
-    msg="reference field count changed",
+    msg="reference field count changed: \{Repr(required)} vs \{value.stringify()}",
   )
   for key in required {
     assert_true(result.contains(key), msg="missing reference field: \{key}")

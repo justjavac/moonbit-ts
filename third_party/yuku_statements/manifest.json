@@ -1,0 +1,433 @@
+{
+  "task": "P2-02.06",
+  "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+  "license": "MIT",
+  "cases": [
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/js/let-identifier-contexts.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/js/snapshots/let-identifier-contexts.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true
+    },
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/return-in-control-flow.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/snapshots/return-in-control-flow.snapshot.json",
+      "source_type": "commonjs",
+      "preserve_parens": true
+    },
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/return-with-value.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/snapshots/return-with-value.snapshot.json",
+      "source_type": "commonjs",
+      "preserve_parens": true
+    },
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/return-without-value.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/snapshots/return-without-value.snapshot.json",
+      "source_type": "commonjs",
+      "preserve_parens": true
+    },
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/comments/between-switch-cases.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/between-switch-cases.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true
+    },
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/comments/catch-block-leading.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/catch-block-leading.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true
+    },
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/comments/inside-empty-else-block.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/inside-empty-else-block.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true
+    },
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/comments/before-block-start-not-leaking.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/before-block-start-not-leaking.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true
+    },
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/comments/nested-function-body.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/nested-function-body.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true
+    },
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/comments/return-inline-block.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/return-inline-block.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true
+    },
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/comments/leading-and-trailing-on-same-stmt.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/leading-and-trailing-on-same-stmt.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true
+    },
+    {
+      "source": "third_party/yuku_statements/upstream/test/parser/misc/comments/inside-empty-function-body.js",
+      "snapshot": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/inside-empty-function-body.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true
+    }
+  ],
+  "files": [
+    {
+      "upstream_path": "test/parser/misc/js/let-identifier-contexts.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/js/let-identifier-contexts.js",
+      "bytes": 284,
+      "sha256": "9090b31158afe9d8d75de099dc8cdd43fd2e0df0ed773634b138290d5aceb48d",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/let-identifier-contexts.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/snapshots/let-identifier-contexts.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/js/snapshots/let-identifier-contexts.snapshot.json",
+      "bytes": 6867,
+      "sha256": "bb94fae816ab966e237e0234ea2fb4a9ee2ecfd888f871d495c27ccbbf516861",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/let-identifier-contexts.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/commonjs/return-in-control-flow.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/return-in-control-flow.js",
+      "bytes": 25,
+      "sha256": "0b8ae9a4eda9fc15136f8dc692df845c21596892fcb611a319e846bfff3b365f",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/commonjs/return-in-control-flow.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/commonjs/snapshots/return-in-control-flow.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/snapshots/return-in-control-flow.snapshot.json",
+      "bytes": 689,
+      "sha256": "f9ec9c1afe0bef9184c682189c5e476119f6ef87fdb63dbb19f0e75a63944bb4",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/commonjs/snapshots/return-in-control-flow.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/commonjs/return-with-value.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/return-with-value.js",
+      "bytes": 11,
+      "sha256": "dcc5b55c1731a6e982f64ba60c70b8f1ec65c93e8c1a619d307309bcef3621fd",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/commonjs/return-with-value.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/commonjs/snapshots/return-with-value.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/snapshots/return-with-value.snapshot.json",
+      "bytes": 423,
+      "sha256": "22c827d40837223c84f1ff680f2a6add31f96c55ec2178ba49dcdbe08eac7b9f",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/commonjs/snapshots/return-with-value.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/commonjs/return-without-value.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/return-without-value.js",
+      "bytes": 8,
+      "sha256": "948232e7a931ff9b56ef7d02e5c0576b5682d4043c82d17ace5933f2fe6b73a7",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/commonjs/return-without-value.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/commonjs/snapshots/return-without-value.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/js/commonjs/snapshots/return-without-value.snapshot.json",
+      "bytes": 298,
+      "sha256": "e01ecc7aa59bf6d63bda1f5f3771be14aced487451981851403490bffe6af383",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/commonjs/snapshots/return-without-value.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/between-switch-cases.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/between-switch-cases.js",
+      "bytes": 58,
+      "sha256": "e90a78a394df0b43d03db6a9689232e28d043398f769275118fabb8caa6bd011",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/between-switch-cases.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/snapshots/between-switch-cases.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/between-switch-cases.snapshot.json",
+      "bytes": 2600,
+      "sha256": "0f85482f704cb115c6a905539f8b36b8e7f5fe3b7e997d420bf6ed769c23cabd",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/between-switch-cases.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/catch-block-leading.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/catch-block-leading.js",
+      "bytes": 48,
+      "sha256": "c1dc1f737a7f4167850ab612e44fd1f22c78e26bf63dd5858d94e7d1a7040175",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/catch-block-leading.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/snapshots/catch-block-leading.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/catch-block-leading.snapshot.json",
+      "bytes": 2565,
+      "sha256": "ea55ada16f2a3c9f65c4812eae2e467c2da5e76e54fb378ac57dc45ed6552b93",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/catch-block-leading.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/inside-empty-else-block.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/inside-empty-else-block.js",
+      "bytes": 31,
+      "sha256": "da21d23c40402b2304a6bcd588bd95413d2b314d390d3a56341feb21ee2549f7",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/inside-empty-else-block.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/snapshots/inside-empty-else-block.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/inside-empty-else-block.snapshot.json",
+      "bytes": 1192,
+      "sha256": "dd125d317bd59bce0ceb429d2475d8bd7eff3d5ea65fd2c4a52c32a546986907",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/inside-empty-else-block.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/before-block-start-not-leaking.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/before-block-start-not-leaking.js",
+      "bytes": 29,
+      "sha256": "0ae366435f905d0529e1b45cb8c3e690aeb7f2e342adc40e96052de4ad30f92a",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/before-block-start-not-leaking.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/snapshots/before-block-start-not-leaking.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/before-block-start-not-leaking.snapshot.json",
+      "bytes": 1482,
+      "sha256": "e655046ba4d4e881afb2fd6c5d8369e2123257aaee05abbcdb96aafe2df8b669",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/before-block-start-not-leaking.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/nested-function-body.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/nested-function-body.js",
+      "bytes": 72,
+      "sha256": "f13b96c9e3e8da166e207f81b5814b9852c3f2f31477aca63814f4b7c02e3009",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/nested-function-body.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/snapshots/nested-function-body.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/nested-function-body.snapshot.json",
+      "bytes": 2128,
+      "sha256": "bde579c59fe58f3c2159b0875f59cc71bb36092bd2f9781a97d396d3367cc6f3",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/nested-function-body.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/return-inline-block.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/return-inline-block.js",
+      "bytes": 35,
+      "sha256": "0a591b67312e5eb29bb423477c90f0172cd3c7e01dac5c4d608451e9797acb8b",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/return-inline-block.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/snapshots/return-inline-block.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/return-inline-block.snapshot.json",
+      "bytes": 1409,
+      "sha256": "1cff04e9f897741d203919407f896116203e0e7116fba0a3ee1971bcd5baaeb0",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/return-inline-block.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/leading-and-trailing-on-same-stmt.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/leading-and-trailing-on-same-stmt.js",
+      "bytes": 30,
+      "sha256": "55df07bc16700748719154611bb2810fe1d50efac95f4dc4c8a319ce8bb5b815",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/leading-and-trailing-on-same-stmt.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/snapshots/leading-and-trailing-on-same-stmt.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/leading-and-trailing-on-same-stmt.snapshot.json",
+      "bytes": 1487,
+      "sha256": "e331c190dcab1f1d9d002e01b37b2b69f002f1a077fc857c27f9c155b95252cc",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/leading-and-trailing-on-same-stmt.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/inside-empty-function-body.js",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/inside-empty-function-body.js",
+      "bytes": 26,
+      "sha256": "b39a4a2f2c91f6a1927cf44c14256bef439fbb90e2384ca10f91ac749ae07636",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/inside-empty-function-body.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/comments/snapshots/inside-empty-function-body.snapshot.json",
+      "path": "third_party/yuku_statements/upstream/test/parser/misc/comments/snapshots/inside-empty-function-body.snapshot.json",
+      "bytes": 1031,
+      "sha256": "051e2cfe7da0eb34bb1e262f43c187707c5a15a844d59d140db0403ba90b6eed",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/inside-empty-function-body.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "LICENSE",
+      "path": "third_party/yuku_statements/upstream/LICENSE",
+      "bytes": 1061,
+      "sha256": "8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:LICENSE"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "coordinate_boundary": "Complete ASCII Git blobs, no newline or source normalization; upstream UTF16 offsets equal local byte offsets for these inputs only.",
+  "oracle_boundary": "Original source/snapshot bytes, including node comment attachments and global comments, are retained. Parser, metadata adapters, independent generated oracle and native correctness are required separately; importing fixtures is not acceptance."
+}

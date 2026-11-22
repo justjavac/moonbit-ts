@@ -9,7 +9,7 @@
 | --- | --- |
 | 当前阶段 | P0 / P1 已通过，P2-01 父项 DONE，实施 P2-02 |
 | 下一项 | P2-02.06 statements固定/生成oracle、recovery与native验收 |
-| 进行中的代码任务 | 0；P2-02.05已自检验收DONE，P2-02.06 READY；using grammar在P2-03.06按依赖接入 |
+| 进行中的代码任务 | 1；P2-02.06 IN_PROGRESS；固定12pairs/119nodes/24round trips与metadata拒绝tests已通过，生成oracle/recovery/本项性能仍待完成；P2-02.05源码/证据封存于commit 93dbbab |
 | 近期任务完成 | 24 / 24（P0 / P1） |
 | 后续工作包验收 | 1 / 48（P2～P8，进入阶段前拆子任务） |
 | P2 必需子项 | 15 / 47 DONE；ordinary expressions、statements/declarations/controls/clauses/jumps、strict/directives/简单headers/Annex B与扩展合同已验收；完整grammar待其余子项 |
@@ -18,7 +18,7 @@
 | 源码基线 | ordinary expression/50operators、checked statements/declarations/NoIn、clauses/jumps、function target隔离、strict/directive/简单header/Annex B位置；AST v7 / 57 kinds、diagnostics v15；ResourceManagement默认Disabled、Tc39V1明确能力诊断；lexer v3 / 158 kinds、Unicode17、七goals、253entities；完整grammar待后续 |
 | 模块配置 | justjavac/ts；MIT、默认 native、source = src |
 | 本次核对的工具链 | moon 0.1.20261118；moonc v0.10.21+dee3bb8d7-nightly |
-| 功能验证 | 429native tests与429release全通过；strict raw/escaped/grouped/retroactive与Script corpus固定点、5native CLI extension cases、3resource spec/license SHA256、双C ABI及13prior reference pairs/26round trips；3coverage工具tests、24进度/10合同自测与14verification commands通过；G1历史coverage保留 |
+| 功能验证 | 当前431native tests、4adapter release、12statement pairs/119nodes/24round trips与25fixture SHA256通过；.05的429全量release/5CLI gates/双C ABI及35测量指纹封存；13prior pairs/26round trips持续通过，3coverage工具tests、24进度/10合同自测与15verification commands通过；G1历史coverage保留 |
 | 性能验证 | P2-02.05 Script语料36,353nodes/182,329bytes，6,000raw samples/六native memory进程/双C ABI，35测量指纹前后一致；parse-core median off/on 5.093/5.889ms、consume-release 49.033/54.713ms；Private retained Δ 2.004/2.934MiB、after-release Δ 1.242/1.926MiB；大size consume/print/batch、历史残留/分组/Some[Token]继续跟踪 |
 | 实际阻塞 | 未登记；未满足前置依赖的任务保持 TODO |
 
@@ -158,7 +158,7 @@
 | P2-02.03 | conditional/loops/for heads | DONE | Codex | docs/evidence/P2-02.03.md；373native/126parser/44printer release、80round trips、真实before/after、6,000samples/六memory进程/双C ABI；大size print/batch成本保留 |
 | P2-02.04 | switch/try/with/jumps/labels | DONE | Codex | docs/evidence/P2-02.04.md；408native/146parser/49printer release、60round trips、真实before/after、6,000samples/六memory进程/双C ABI/LabelFrame16B；残留与分组保留 |
 | P2-02.05 | ASI/directives/AnnexB/扩展合同 | DONE | Codex | docs/evidence/P2-02.05.md；429native/debug/release、5extension CLI cases、13prior reference pairs、3spec hashes、双C ABI/Token16、6,000samples/六memory进程/35unchanged SHA256；完整using grammar仍归P2-03.06 |
-| P2-02.06 | statement oracle/native验收 | READY | — | — |
+| P2-02.06 | statement oracle/native验收 | IN_PROGRESS | Codex | docs/evidence/P2-02.06-checkpoint.md、docs/STATEMENT_TESTING.md；固定参考2/12→12/12、119nodes/24round trips、25files/SHA256、431native/4adapter release、13prior pairs通过；生成oracle/recovery/native性能待完成 |
 | P2-03.01 | binding/assignment patterns/rest/default | TODO | — | — |
 | P2-03.02 | function expression/declaration/parameters | TODO | — | — |
 | P2-03.03 | arrow/async cover/事务 | TODO | — | — |
@@ -315,6 +315,7 @@ P5 的局部转译门禁通过不能关闭这些事项；G7 / G8 需要全部有
 | 2026-11-22 | 接入六类if/loops、schema5/47kinds、nullable for cold record、NoIn/Of/head/body校验与dangling-else printer；修正do的while body边界，封存实际原生测试/时间/内存/C | P2-02.03 DONE；373native/37AST/126parser/44printer/14corpus release、80round trips、6,000samples/六memory进程/双C ABI；P2-02.04 READY |
 | 2026-11-22 | 接入switch/try/with/throw/debugger、label/jump/function隔离、schema6/57kinds与LabelFrame16B；修正RECOVERED block打印，保存新Module语料及实际原生测试/C/时间/内存 | P2-02.04 DONE；408native/45AST/146parser/49printer/16corpus release、60round trips、6,000samples/六memory进程/双C ABI；记录consume分组/Private残留；P2-02.05 READY |
 | 2026-11-22 | 完成strict raw/prologue/retroactive简单headers/Annex B、schema7/directive flags与分组打印；固定Tc39V1草案/默认关闭/gate/CLI，新增Script corpus并冻结测量版本 | P2-02.05 DONE；429native/debug/release、5CLI gates、13prior pairs、双C ABI、6000samples/六PID/35unchanged SHA256；记录consume/print/batch与Private残留，P2-02.06 READY |
+| 2026-11-22 | 建立本地源码检查点93dbbab；P2-02.06锁定完整12statement pairs，加入type/span/nullability/fields与raw/placed comment metadata验证 | 固定oracle2/12→12/12、119nodes/24round trips、431native/4adapter release、15verification commands与25fixture hashes通过；P2-02.06仍IN_PROGRESS，生成oracle/recovery/综合性能未验收 |
 
 下一检查点：P2-02.06落实普通statement固定/生成oracle、source-order/span/ASI/NoIn、recovery与native验收。Destructuring/for-await/Tc39V1资源管理grammar交P2-03.06，完整function/arrow参数与context由P2-03/P2-07联调，regexp pattern归P2-06。Consume/print/batch成本、轮次分组与Private残留继续保留，完整JS/TS/项目编译及P2～P8门禁仍未完成。
 

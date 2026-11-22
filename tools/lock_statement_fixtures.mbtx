@@ -1,0 +1,172 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+}
+----
+
+///|
+let commit = "f215d1f25322751162ec46219dfde5c7314396c4"
+
+///|
+let base = "third_party/yuku_statements"
+
+///|
+async fn digest(path : String) -> String {
+  let windows = @env.get_env_var("OS") == Some("Windows_NT")
+  let output = if windows {
+    @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+  } else {
+    @shell.Cmd("shasum", ["-a", "256", path]).output()
+  }
+  output.check()
+  for line in output.stdout().split("\n") {
+    let value = line.trim().to_owned()
+    let value = if !windows && value.length() >= 64 {
+      value[:64].to_owned()
+    } else {
+      value
+    }
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      return value.to_lower()
+    }
+  }
+  abort("missing fixture SHA256")
+}
+
+///|
+async fn import_blob(repository : String, path : String) -> Json {
+  assert_false(path.contains("..") || path.has_prefix("/"))
+  let output = @shell.Cmd("git", ["-C", repository, "show", commit + ":" + path]).output()
+  output.check()
+  let text = output.stdout()
+  assert_true(
+    text.code_units().all(unit => unit < 128),
+    msg="fixture requires binary export for non-ASCII",
+  )
+  let target = base + "/upstream/" + path
+  let parts = target.split("/").to_array()
+  let mut directory = ""
+  for part in parts[:parts.length() - 1] {
+    directory = if directory == "" {
+      part.to_owned()
+    } else {
+      directory + "/" + part.to_owned()
+    }
+  }
+  @fs.mkdir(directory, recursive=true, allow_exist=true)
+  let bytes = @utf8.encode(text)
+  if @fs.exists(target) {
+    assert_eq(@fs.read_file(target).binary(), bytes)
+  } else {
+    @fs.write_file(target, bytes, create_mode=CreateNew)
+  }
+  {
+    "upstream_path": path,
+    "path": target,
+    "bytes": bytes.length(),
+    "sha256": digest(target),
+    "export_command": ["git", "-C", repository, "show", commit + ":" + path],
+    "exit_code": output.exit_code(),
+  }
+}
+
+///|
+/// Lock complete ASCII statement snapshots without changing earlier fixture sets.
+async fn main {
+  let manifest = base + "/manifest.json"
+  match @env.args()[1:] {
+    ["--import", repository] => {
+      assert_false(@fs.exists(manifest))
+      let cases : Array[Json] = []
+      let files : Array[Json] = []
+      let selections : Array[(String, String, String)] = [
+        ("test/parser/misc/js/", "let-identifier-contexts", "script"),
+        ("test/parser/misc/js/commonjs/", "return-in-control-flow", "commonjs"),
+        ("test/parser/misc/js/commonjs/", "return-with-value", "commonjs"),
+        ("test/parser/misc/js/commonjs/", "return-without-value", "commonjs"),
+        ("test/parser/misc/comments/", "between-switch-cases", "script"),
+        ("test/parser/misc/comments/", "catch-block-leading", "script"),
+        ("test/parser/misc/comments/", "inside-empty-else-block", "script"),
+        (
+          "test/parser/misc/comments/", "before-block-start-not-leaking", "script",
+        ),
+        ("test/parser/misc/comments/", "nested-function-body", "script"),
+        ("test/parser/misc/comments/", "return-inline-block", "script"),
+        (
+          "test/parser/misc/comments/", "leading-and-trailing-on-same-stmt", "script",
+        ),
+        ("test/parser/misc/comments/", "inside-empty-function-body", "script"),
+      ]
+      for (prefix, name, goal) in selections {
+        let source = prefix + name + ".js"
+        let snapshot = prefix + "snapshots/" + name + ".snapshot.json"
+        files.push(import_blob(repository, source))
+        files.push(import_blob(repository, snapshot))
+        cases.push({
+          "source": base + "/upstream/" + source,
+          "snapshot": base + "/upstream/" + snapshot,
+          "source_type": goal,
+          "preserve_parens": true,
+        })
+      }
+      files.push(import_blob(repository, "LICENSE"))
+      let report : Json = {
+        "task": "P2-02.06",
+        "commit": commit,
+        "license": "MIT",
+        "cases": cases,
+        "files": files,
+        "coordinate_boundary": "Complete ASCII Git blobs, no newline or source normalization; upstream UTF16 offsets equal local byte offsets for these inputs only.",
+        "oracle_boundary": "Original source/snapshot bytes, including node comment attachments and global comments, are retained. Parser, metadata adapters, independent generated oracle and native correctness are required separately; importing fixtures is not acceptance.",
+      }
+      @fs.write_file(
+        manifest,
+        report.stringify(indent=2),
+        create_mode=CreateNew,
+      )
+      println(
+        "Locked 12 complete statement source/snapshot pairs and MIT notice",
+      )
+    }
+    ["--check"] => {
+      guard @json.parse(@fs.read_file(manifest).text())
+        is {
+          "commit": String(actual_commit),
+          "files": Array(files),
+          "cases": Array(cases),
+          ..
+        } else {
+        abort("missing statement fixture manifest")
+      }
+      assert_eq(actual_commit, commit)
+      assert_eq(cases.length(), 12)
+      assert_eq(files.length(), 25)
+      for file in files {
+        guard file
+          is {
+            "path": String(path),
+            "bytes": Number(size, ..),
+            "sha256": String(hash),
+            ..
+          } else {
+          abort("invalid statement fixture entry")
+        }
+        assert_true(
+          path.has_prefix(base + "/upstream/") && !path.contains(".."),
+        )
+        assert_eq(@fs.read_file(path).binary().length().to_double(), size)
+        assert_eq(digest(path), hash)
+      }
+      println(
+        "Verified 12 statement pairs / 25 original source-snapshot-license SHA256 digests",
+      )
+    }
+    _ => abort("lock_statement_fixtures --import <local-yuku-repo> | --check")
+  }
+}

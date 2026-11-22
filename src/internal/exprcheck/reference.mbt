@@ -196,6 +196,6 @@ fn verify_node(
         None => assert_true(strings["cooked"] is Null)
       }
     }
-    _ => fail("node kind is outside the locked reference adapter")
+    _ => verify_statement_node(result, id, expected)
   }
 }
