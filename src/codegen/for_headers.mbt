@@ -63,6 +63,8 @@ fn Printer::variable_header(
       Var => b"var"
       Let => b"let"
       Const => b"const"
+      Using => b"using"
+      AwaitUsing => b"await using"
     },
   )
   self.write(b" ")
@@ -72,32 +74,46 @@ fn Printer::variable_header(
     }
     self.declaration(
       self.tree.list_at(declarations, index),
-      require_initializer && kind == Const,
+      require_initializer && kind is (Const | Using | AwaitUsing),
       no_in~,
+      allow_missing_pattern=!require_initializer,
+      resource=kind is (Using | AwaitUsing),
     )
   }
 }
 
 ///|
-/// Restore for-of lookahead grouping for literal let prefixes and bare async.
+/// Restore let-bracket in-heads, let of-heads and ordinary async-of grouping.
 fn Printer::for_of_group(
   self : Printer,
   id : @ast.NodeId,
+  is_await~ : Bool = false,
+  is_in~ : Bool = false,
 ) -> Bool raise @ast.AstError {
-  if self.tree.kind(id) == Identifier && self.tree.raw_text(id) == b"async" {
+  if !is_in &&
+    !is_await &&
+    self.tree.kind(id) == Identifier &&
+    self.tree.raw_text(id) == b"async" {
     return true
   }
-  for current = id {
+  for current = id, bracket = false {
     match self.tree.data(current) {
-      Identifier(_) => break self.tree.raw_text(current) == b"let"
-      MemberExpression(object_node, _, _, _)
-      | CallExpression(object_node, _, _)
+      Identifier(_) =>
+        break self.tree.raw_text(current) == b"let" && (!is_in || bracket)
+      MemberExpression(object_node, _, computed, _) => {
+        if self.tree.kind(object_node)
+          is (ParenthesizedExpression | ChainExpression | ObjectExpression) {
+          break false
+        }
+        continue object_node, computed
+      }
+      CallExpression(object_node, _, _)
       | TaggedTemplateExpression(object_node, _) => {
         if self.tree.kind(object_node)
           is (ParenthesizedExpression | ChainExpression | ObjectExpression) {
           break false
         }
-        continue object_node
+        continue object_node, false
       }
       _ => break false
     }
@@ -105,29 +121,37 @@ fn Printer::for_of_group(
 }
 
 ///|
-/// Print a simple in/of left field while validating its declaration shape.
+/// Print an in/of target or validate its ordinary/resource declaration shape.
 fn Printer::for_left(
   self : Printer,
   id : @ast.NodeId,
   is_in~ : Bool,
+  is_await~ : Bool = false,
 ) -> Unit raise @ast.AstError {
   if self.tree.data(id) is VariableStatement(kind, declarations) {
     if declarations.length() != 1 {
       raise InvalidPayload
     }
     guard self.tree.data(self.tree.list_at(declarations, 0))
-      is VariableDeclarator(_, initializer) else {
+      is VariableDeclarator(binding, initializer) else {
       raise InvalidPayload
     }
-    if initializer is Some(_) && !(is_in && kind == Var) {
+    if (is_in && kind is (Using | AwaitUsing)) ||
+      (kind is (Using | AwaitUsing) && self.tree.kind(binding) != Identifier) ||
+      (kind == Using && self.tree.raw_text(binding) == b"of") ||
+      (
+        initializer is Some(_) &&
+        !(is_in && kind == Var && self.tree.kind(binding) == Identifier)
+      ) {
       raise InvalidPayload
     }
     self.variable_header(id, require_initializer=false, no_in=true)
   } else {
-    if !self.assignment_target(id) {
+    if !self.assignment_target(id) &&
+      !(self.tree.kind(id) is (ArrayPattern | ObjectPattern)) {
       raise InvalidPayload
     }
-    if !is_in && self.for_of_group(id) {
+    if self.for_of_group(id, is_await~, is_in~) {
       self.grouped(id)
     } else {
       self.expression(id, 1)

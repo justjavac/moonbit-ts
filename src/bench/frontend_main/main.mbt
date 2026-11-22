@@ -13,6 +13,7 @@ struct Report {
   backend : String
   workload : String
   source_type : String
+  resource_management : String
   groups : Int32
   source_bytes : Int32
   nodes : Int32
@@ -47,6 +48,7 @@ fn main raise {
     ["arrows", .. args] => ("arrows", args)
     ["suspension", .. args] => ("suspension", args)
     ["methods", .. args] => ("methods", args)
+    ["heads", .. args] => ("heads", args)
     _ => ("p0", args)
   }
   if args is ["fixture", count] {
@@ -70,6 +72,7 @@ fn main raise {
       "arrows" => @frontend.arrow_corpus(groups).unwrap()
       "suspension" => @frontend.suspension_corpus(groups).unwrap()
       "methods" => @frontend.object_method_corpus(groups).unwrap()
+      "heads" => @frontend.head_resource_corpus(groups).unwrap()
       _ => @frontend.corpus(groups).unwrap()
     }
     let source = @ts.SourceText(
@@ -82,7 +85,17 @@ fn main raise {
     } else {
       Module
     }
-    let parsed = @ts.parse(source, lang=JavaScript, source_type~)
+    let resource_management : @ts.ResourceManagement = if mode == "heads" {
+      Tc39V1
+    } else {
+      Disabled
+    }
+    let parsed = @ts.parse(
+      source,
+      lang=JavaScript,
+      source_type~,
+      resource_management~,
+    )
     assert_false(parsed.has_errors())
     parsed.tree.validate()
     let fixture : Json = {
@@ -96,7 +109,7 @@ fn main raise {
   }
   guard args is [groups, comments, tokens, samples] else {
     abort(
-      "usage: frontend_main [primary|operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods] <groups> <collect|skip> <on|off> <samples>",
+      "usage: frontend_main [primary|operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] <groups> <collect|skip> <on|off> <samples>",
     )
   }
   let groups = @string.parse_int(groups)
@@ -133,6 +146,7 @@ fn main raise {
     "arrows" => @frontend.arrow_corpus(groups).unwrap()
     "suspension" => @frontend.suspension_corpus(groups).unwrap()
     "methods" => @frontend.object_method_corpus(groups).unwrap()
+    "heads" => @frontend.head_resource_corpus(groups).unwrap()
     _ => @frontend.corpus(groups).unwrap()
   }
   let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
@@ -143,7 +157,14 @@ fn main raise {
     Module
   }
   let parse = () => {
-    @ts.parse(source, lang=JavaScript, source_type~, comments=policy, tokens~)
+    @ts.parse(
+      source,
+      lang=JavaScript,
+      source_type~,
+      comments=policy,
+      tokens~,
+      resource_management=if mode == "heads" { Tc39V1 } else { Disabled },
+    )
   }
   let baseline = parse()
   assert_false(baseline.has_errors())
@@ -167,6 +188,7 @@ fn main raise {
     "arrows" => 393
     "suspension" => 483
     "methods" => 574
+    "heads" => 483
     _ => 23
   }
   assert_eq(baseline.tree.node_count(), groups * nodes_per_group + 1)
@@ -246,6 +268,7 @@ fn main raise {
         "p2-03-04-native-async-generator-parser-and-printer-not-full-js"
       "methods" =>
         "p2-03-05-native-object-method-parser-and-printer-not-full-js"
+      "heads" => "p2-03-06-native-head-resource-parser-and-printer-not-full-js"
       "expressions" =>
         "p2-01-10-native-ordinary-expression-parser-and-printer-not-full-js"
       _ => "actual-p0-js-parser-and-byte-printer-not-full-language"
@@ -254,6 +277,11 @@ fn main raise {
       "script"
     } else {
       "module"
+    },
+    resource_management: if mode == "heads" {
+      "tc39-v1"
+    } else {
+      "off"
     },
     groups,
     source_bytes: source.length(),

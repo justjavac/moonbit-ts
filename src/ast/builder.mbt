@@ -299,7 +299,7 @@ pub fn Builder::declarator(
 }
 
 ///|
-/// Append a var/let/const statement with its shared declarator list.
+/// Append ordinary or resource declarations with a shared declarator list.
 pub fn Builder::variables(
   self : Builder,
   kind : VariableKind,
@@ -309,6 +309,17 @@ pub fn Builder::variables(
 ) -> NodeId raise AstError {
   self.check_room(VariableStatement, flags, span)
   self.check_list(declarations)
+  if kind is (Using | AwaitUsing) {
+    for index in 0..<declarations.length() {
+      guard self.data(self.list_at(declarations, index))
+        is VariableDeclarator(binding, _) else {
+        raise InvalidPayload
+      }
+      if !(self.data(binding) is (Identifier(_) | ErrorNode)) {
+        raise InvalidPayload
+      }
+    }
+  }
   self.append(
     VariableStatement,
     declarations.start().reinterpret_as_uint(),

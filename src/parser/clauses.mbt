@@ -96,6 +96,15 @@ fn Context::catch_clause(self : Context) -> Parsed raise {
   if self.current.kind == LeftParen {
     self.advance()
     let binding = self.binding_identifier(Var, for_head=false)
+    let names = self.parameter_scratch.length()
+    self.collect_parameter_names(binding.id)
+    self.validate_parameter_names(
+      names,
+      duplicates=true,
+      strict_names=false,
+      duplicate_code=DuplicateBinding,
+    )
+    self.parameter_scratch.truncate(names)
     parameter = Some(binding.id)
     ignore(self.expect(RightParen, "')'"))
   }

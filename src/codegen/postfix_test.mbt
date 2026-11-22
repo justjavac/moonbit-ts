@@ -8,6 +8,30 @@ fn assert_postfix_tree(original : @ast.Tree, again : @ast.Tree) -> Unit raise {
     assert_eq(again.kind(id), kind)
     assert_eq(again.flags(id), original.flags(id))
     match original.data(id) {
+      Identifier(_) =>
+        assert_eq(again.identifier_role(id), original.identifier_role(id))
+      VariableStatement(form, declarations) => {
+        guard again.data(id)
+          is VariableStatement(actual_form, actual_declarations) else {
+          fail("declaration projection changed")
+        }
+        assert_eq(actual_form, form)
+        assert_eq(actual_declarations.length(), declarations.length())
+      }
+      ForOfStatement(_, _, _, iteration) => {
+        guard again.data(id) is ForOfStatement(_, _, _, actual_iteration) else {
+          fail("iteration projection changed")
+        }
+        assert_eq(actual_iteration, iteration)
+      }
+      PatternProperty(_, _, shorthand, computed) => {
+        guard again.data(id)
+          is PatternProperty(_, _, actual_short, actual_computed) else {
+          fail("pattern property projection changed")
+        }
+        assert_eq(actual_short, shorthand)
+        assert_eq(actual_computed, computed)
+      }
       BinaryExpression(_, _, operator)
       | LogicalExpression(_, _, operator)
       | AssignmentExpression(_, _, operator) => {

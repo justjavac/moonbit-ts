@@ -512,15 +512,23 @@ fn Printer::declaration(
   id : @ast.NodeId,
   require_initializer : Bool,
   no_in~ : Bool = false,
+  allow_missing_pattern~ : Bool = false,
+  resource~ : Bool = false,
 ) -> Unit raise @ast.AstError {
   let span = self.tree.span(id)
   self.comments_before(span.start)
   match self.tree.data(id) {
     VariableDeclarator(binding, initializer) => {
+      if resource && self.tree.kind(binding) != Identifier {
+        raise InvalidPayload
+      }
       if initializer is None &&
         (
           require_initializer ||
-          self.tree.kind(binding) is (ArrayPattern | ObjectPattern)
+          (
+            !allow_missing_pattern &&
+            self.tree.kind(binding) is (ArrayPattern | ObjectPattern)
+          )
         ) {
         raise InvalidPayload
       }

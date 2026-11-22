@@ -79,7 +79,7 @@ test "native function printer preserves a bare expression call and complex param
 }
 ```
 
-六种普通控制语句保留 header/body 的源顺序和注释，支持 pretty/compact。Classic for 只输出三个 nullable clause 的实际内容，两个 semicolons 始终存在；initializer 和 declaration initializer 在需要时恢复 NoIn 分组。For-of 的 literal let prefix 和 bare async 恢复必要分组。任意 builder 树的 if consequent 若沿 statement tail 留下未匹配 if，打印器增加 block 保持外层 else 的绑定。ForOf AST 的 await bit 可以打印，parser 的 for-await 接入仍归 P2-03.06。
+六种普通控制语句保留 header/body 的源顺序和注释，支持 pretty/compact。Classic for 输出实际 nullable clauses 并保留两个 semicolons；initializer 在需要时恢复 NoIn 分组。完整 binding/assignment patterns 可用于 in/of heads，computed pattern key 的 comma expression 保留必要括号。For-in 的 let-bracket、for-of 的 literal let prefix 和普通 bare async 恢复必要分组；for-await 允许 bare async。Using/AwaitUsing 共享 declaration/header printer，保持 initializer、空格和 raw 名称，并分别输出资源 hint 与迭代 await。非法 resource for-in、literal using-of binding 和带 initializer 的资源 iteration head 被拒绝。任意 builder 树的 dangling if consequent 会增加 block 保持 else 的绑定。
 
 Switch/case、try/catch/finally、with、throw/debugger 和 labels/break/continue 已接入同一 statement printer。Default/catch/jump 的空字段不制造 placeholder；source-order comments 和 label 的原始 escape spelling 保留。With 和 label 的 tails 参与 dangling-else 检查。Throw 与 jumps 使用必要空格和显式 semicolon；catch printer 接受 Identifier 和基本 array/object pattern parameters。新 missing-block recovery 使用 RECOVERED，statement printer 拒绝该 flag，避免把已诊断的缺失 block 打印成合法源码。
 

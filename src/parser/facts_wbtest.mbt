@@ -15,6 +15,7 @@ test "grouped target facts remain independent of AST parenthesis retention" {
       quasi_scratch: [],
       source_type: Script,
       lang: JavaScript,
+      resource_management: Disabled,
       preserve_parens,
       max_depth: 32,
       max_steps: 100,

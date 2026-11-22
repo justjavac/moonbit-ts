@@ -28,7 +28,7 @@ pub fn fixed_recovery() -> Int32 raise {
     ("function f(a,a){'use strict';}debugger;", DuplicateParameter),
     ("'\\1';'use strict';debugger;", InvalidStringEscape),
     ("'use strict';if(x)function f(){}debugger;", UnexpectedToken),
-    ("for await(x of xs);debugger;", UnsupportedSyntax),
+    ("function f(){for await(x of xs);}debugger;", InvalidForHead),
     ("using r=x;debugger;", ExpectedToken),
     ("throw;debugger;", ExpectedExpression),
     ("try{}catch(e,other){}debugger;", ExpectedToken),

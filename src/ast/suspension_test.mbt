@@ -1,6 +1,6 @@
 ///|
 test "await and yield append stable kinds and inline source-order children" {
-  assert_eq(@ast.SCHEMA_VERSION, 11U)
+  assert_eq(@ast.SCHEMA_VERSION, 12U)
   assert_eq(@ast.NODE_KIND_COUNT, 66)
   assert_eq(@ast.NodeKind::ArrowFunctionExpression.id(), 64U)
   assert_eq(@ast.NodeKind::AwaitExpression.id(), 65U)

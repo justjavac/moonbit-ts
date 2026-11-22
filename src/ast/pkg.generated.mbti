@@ -37,7 +37,7 @@ pub const OPTIONAL_CALL : UInt32 = 256
 
 pub const RECOVERED : UInt32 = 2
 
-pub const SCHEMA_VERSION : UInt32 = 11
+pub const SCHEMA_VERSION : UInt32 = 12
 
 pub const SYNTHETIC : UInt32 = 1
 
@@ -454,6 +454,8 @@ pub(all) enum VariableKind {
   Var
   Let
   Const
+  Using
+  AwaitUsing
 }
 pub fn VariableKind::id(Self) -> UInt32
 pub fn VariableKind::spelling(Self) -> String

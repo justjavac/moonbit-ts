@@ -1,6 +1,6 @@
 # 完整 heads、for-await 与资源声明实施合同
 
-P2-03.06 的准备设计；依赖 P2-03.05 验收后认领实施，本文不表示已实现。基线沿用纯 MoonBit native、AST schema11/66 kinds、independent grammar frames、共享 scratch/参数名称 slots、单次 cover 和同步事务。固定扩展范围见 [RESOURCE_MANAGEMENT](RESOURCE_MANAGEMENT.md)；运行时释放转换由 P5-07 实施。
+P2-03.06 DONE，源码基线0380ef5；本项 grammar/AST/printer、575 native debug/release tests、双 C ABI、6,000 时间样本、六个独立 memory PID 与202个 unchanged fingerprints 已验收，见[实际证据](evidence/P2-03.06.md)。沿用纯 MoonBit native、AST schema12/66 kinds、independent grammar frames、共享 scratch/名称 slots、单次 cover 和同步事务。固定扩展范围见 [RESOURCE_MANAGEMENT](RESOURCE_MANAGEMENT.md)；运行时释放转换由 P5-07 实施。
 
 ## Head grammar 与局部义务
 
@@ -20,7 +20,7 @@ Script 顶层按 pinned spec 拒绝，但 Block、CaseBlock、ForStatement、For
 
 | 语法位置 | 预期规则 |
 | --- | --- |
-| classic for initializer | resource BindingList 带 initializer，NoIn 由所在 production 控制；排除直接 using-of lookahead |
+| classic for initializer | resource BindingList 带 initializer，NoIn 由所在 production 控制；名为 of 的 binding 带 initializer 可接受，using-of 排除只用于 for-of production |
 | for-of / for-await-of declaration | 单个非 pattern binding，无 initializer；using-of 排除 lookahead |
 | for-in resource declaration | 拒绝 |
 | `for(using of xs)` | ordinary using IdentifierReference 作左侧 |
@@ -34,7 +34,7 @@ Script 顶层按 pinned spec 拒绝，但 Block、CaseBlock、ForStatement、For
 
 VariableKind 追加 Using4/AwaitUsing5，保留 Var1/Let2/Const3；VariableStatement/VariableDeclarator 继续用直接 IDs 与共享 extras。ForOf 的现有 FOR_AWAIT 表示 iteration，resource kind 表示 async hint。Schema/diagnostics 按实际变更追加版本/ID，不为单个 resource 或 header 新建 heap object。
 
-名称校验复用 source Token 与 canonical digest/index slots；新增 readonly resource option/必要 scalar owner state，纳入适用 save/restore/checkpoint/cache 合同。Header lookahead 使用 cached token 或有界 lexer checkpoint，计入 monotonic work，不复制 AST/Context/child arrays。
+名称校验复用 source Token 与 canonical digest/index slots；单个直接 binding 只保留内联首 Token，pattern 或第二个 declarator 才启用名称 buffer。Readonly resource option 放入 Context，cache key 加 bit16；statement-list owner 传入 resource_scope，Root Script 为 false、Block/CaseBlock 为 true、for-head 独立允许，因此 GrammarFrame44/ParserState116/ParserCheckpoint288 不增大。Header lookahead 使用 cached token 或有界 lexer checkpoint，计入 monotonic work，不复制 AST/Context/child arrays。
 
 Printer 共享 declaration/for/pattern/function 核心，保留 using/await using 的空格、semicolon、raw names、必要 parens 与 comments。普通 using/let/async expression head 在 preserve_parens=false 后仍保持正确 lookahead；不能把分组后的名称误打印为 resource declaration。完整 emitter/disposal/helper/type protocol 不在本项假实现。
 

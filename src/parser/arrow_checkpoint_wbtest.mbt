@@ -219,6 +219,8 @@ test "arrow rejection keys separate source grammar permissions and lexical goals
     let changed : Context = { ..context, source_type, }
     assert_false(changed.arrow_rejected(changed.arrow_key(true)))
   }
+  let changed : Context = { ..context, resource_management: Tc39V1, }
+  assert_false(changed.arrow_rejected(changed.arrow_key(true)))
   for
     goal in [
       @lexer.LexicalGoal::RegExp,

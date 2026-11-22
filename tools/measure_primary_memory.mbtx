@@ -79,9 +79,10 @@ async fn main {
     [executable, "suspension"] =>
       (executable, "p2-03-04", "P2-03.04", 128, 61825)
     [executable, "methods"] => (executable, "p2-03-05", "P2-03.05", 128, 73473)
+    [executable, "heads"] => (executable, "p2-03-06", "P2-03.06", 128, 61825)
     _ =>
       abort(
-        "measure_primary_memory <native-frontend-memory> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods] [revision]",
+        "measure_primary_memory <native-frontend-memory> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",
       )
   }
   let path = "docs/evidence/\{task}-memory\{suffix}.json"
@@ -98,6 +99,8 @@ async fn main {
         let (stdin, writer) = @process.write_to_process()
         let arguments = if task is ("p2-02-05" | "p2-02-06") {
           [fixture, "collect", tokens, "script"]
+        } else if task == "p2-03-06" {
+          [fixture, "collect", tokens, "module", "tc39-v1"]
         } else {
           [fixture, "collect", tokens]
         }
@@ -154,6 +157,11 @@ async fn main {
     "fixture": fixture,
     "source_bytes": source_bytes,
     "nodes": nodes,
+    "resource_management": if task == "p2-03-06" {
+      "tc39-v1"
+    } else {
+      "off"
+    },
     "independent_processes": 6,
     "records": records,
     "boundary": "Fresh actual native parser processes; source is loaded before baseline, AST/tables after built ack and released before final ack. Default and token-collecting policies have three processes each; OS allocator retention is preserved in raw WorkingSet/Private/Peak counters, not interpreted as an allocation/RC profile.",

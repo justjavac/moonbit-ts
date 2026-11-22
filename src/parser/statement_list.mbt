@@ -37,7 +37,10 @@ fn Context::statement_list(
         facts: 0U,
       }
     } else {
-      self.statement(directive=prologue)
+      self.statement(
+        directive=prologue,
+        resource_scope=in_block || self.source_type != Script,
+      )
     }
     self.scratch.push(statement.id)
     if prologue && (statement.facts & FACT_STRING_LITERAL) != 0U {

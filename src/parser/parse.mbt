@@ -27,8 +27,9 @@ fn empty_tree(source : @source.SourceText) -> @ast.Tree {
 /// with, throw, debugger, labels/break/continue and ASI. Loop owners validate
 /// NoIn, declaration heads and simple targets. Nested binding/assignment
 /// patterns, elisions, default/rest and computed fields are supported in
-/// ordinary declarations/catch and assignment expressions; complete for-head
-/// patterns/for-await remain later work. Ordinary declarations and named/anonymous
+/// declarations/catch, assignment expressions and complete for/in/of heads.
+/// For-await-of requires the current Await frame and accepts only of.
+/// Ordinary declarations and named/anonymous
 /// function expressions accept binding patterns/defaults/final rest parameters;
 /// their frames isolate targets before the header, including parameter new.target.
 /// Strict or non-simple lists reject canonical duplicates; actual use-strict
@@ -39,8 +40,13 @@ fn empty_tree(source : @source.SourceText) -> @ast.Tree {
 /// async-call ambiguity uses owning synchronized checkpoints and a bounded
 /// scalar rejection cache. Effective native max_depth is capped at 128 even
 /// for larger requests; stops return owning structured results.
-/// Resource management is disabled by default; requesting the Tc39V1 grammar
-/// returns UnsupportedSyntax until its complete grammar is implemented.
+/// Resource management is disabled by default. Explicit Tc39V1 parses using and
+/// await-using declarations and for-of resources, with independent iteration and
+/// resource async hints. Names are identifier-only, unique and initialized outside
+/// iteration heads; Script requires a block, case, loop or function scope.
+/// Raw using names and ordinary await expressions retain their normal grammar.
+/// Single direct lexical/resource bindings skip the shared name buffers.
+/// Disposal lowering and type protocols belong to later compiler stages.
 /// Async/generator/async-generator functions use distinct outer declaration-name
 /// and own expression-name/parameter/body Await/Yield permissions. Async prefix
 /// forbids intervening line terminators. Await is unary; Yield is assignment-level
@@ -51,7 +57,7 @@ fn empty_tree(source : @source.SourceText) -> @ast.Tree {
 /// and lexical HomeObject: super properties are allowed, direct super calls are
 /// forbidden. Ordinary nested functions clear super; arrows inherit it. Computed
 /// keys use caller permissions and require grouping for comma expressions.
-/// Complete private/class/for-await/using contexts, regexp patterns and
+/// Complete private/class/module/export contexts, regexp patterns and
 /// JS/TS/JSX remain later work.
 /// Syntax failures are diagnostics;
 /// work-budget failures return an empty Program with a structural error.
@@ -75,19 +81,6 @@ pub fn parse(
       resource_management~,
       diagnostics=[
         @diagnostics.Diagnostic(UnsupportedLanguage, { start: 0, end: 0, }),
-      ],
-    )
-  }
-  if resource_management != Disabled {
-    return ParseResult::from_tree(
-      empty_tree(source),
-      lang~,
-      source_type~,
-      resource_management~,
-      diagnostics=[
-        @diagnostics.Diagnostic(UnsupportedSyntax, { start: 0, end: 0, }, parameters=[
-          Text("resource-management-tc39-v1"),
-        ]),
       ],
     )
   }
@@ -141,6 +134,7 @@ pub fn parse(
       cover_errors: [],
       lang,
       source_type,
+      resource_management,
       preserve_parens,
       max_depth,
       max_steps: max_work - source.length(),

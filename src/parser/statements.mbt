@@ -5,6 +5,7 @@ fn Context::statement(
   declarations~ : Bool = true,
   directive~ : Bool = false,
   annex_function~ : Bool = false,
+  resource_scope~ : Bool = true,
 ) -> Parsed raise {
   if self.starts_label() {
     return self.labeled_statement()
@@ -15,6 +16,15 @@ fn Context::statement(
   }
   if self.current.kind == KwLet && self.let_is_identifier() {
     return self.expression_statement()
+  }
+  if self.starts_resource(for_head=false) {
+    if !declarations {
+      self.error(UnexpectedToken, self.current.span)
+    }
+    if !resource_scope {
+      self.error(InvalidResourceScope, self.current.span)
+    }
+    return self.variables()
   }
   if self.async_function_prefix() {
     if !declarations {

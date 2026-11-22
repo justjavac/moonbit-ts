@@ -53,7 +53,8 @@ fn Context::arrow_key(self : Context, allow_in : Bool) -> ArrowKey {
     }) |
     (if self.new_target { 1U << 13 } else { 0U }) |
     (if self.super_property { 1U << 14 } else { 0U }) |
-    (if self.super_call { 1U << 15 } else { 0U }),
+    (if self.super_call { 1U << 15 } else { 0U }) |
+    (if self.resource_management == Tc39V1 { 1U << 16 } else { 0U }),
   }
 }
 

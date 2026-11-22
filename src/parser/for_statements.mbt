@@ -12,6 +12,7 @@ fn Context::for_declaration_check(
     (facts & FACT_DECL_SIMPLE) != 0U &&
     (facts & FACT_DECL_MULTIPLE) == 0U
   if (facts & FACT_DECL_MULTIPLE) != 0U ||
+    (is_in && (facts & FACT_DECL_RESOURCE) != 0U) ||
     ((facts & FACT_DECL_INITIALIZED) != 0U && !annex_b) {
     self.error(InvalidForHead, { start: head.start, end: head.end, })
   }
@@ -23,10 +24,14 @@ fn Context::for_statement(self : Context) -> Parsed raise {
   self.enter()
   let start = self.current.span.start
   self.advance()
-  let is_await = self.current.kind == KwAwait &&
-    (self.current.flags & @lexer.HAS_ESCAPE) == 0U
+  let is_await = self.current.kind == KwAwait
   if is_await {
-    self.error(UnsupportedSyntax, self.current.span)
+    if !self.await_context {
+      self.error(InvalidForHead, self.current.span)
+    }
+    if (self.current.flags & @lexer.HAS_ESCAPE) != 0U {
+      self.error(InvalidEscapedOperator, self.current.span)
+    }
     self.advance()
   }
   let mut end = self.current.span.end
@@ -45,7 +50,7 @@ fn Context::for_statement(self : Context) -> Parsed raise {
         self.current.kind is (KwVar | KwConst) ||
         (self.current.kind == KwLet && !self.let_is_identifier())
       )
-    head = if declaration {
+    head = if declaration || self.starts_resource(for_head=true) {
       self.variables(for_head=true)
     } else {
       self.expression(1, allow_in=false)
@@ -62,12 +67,20 @@ fn Context::for_statement(self : Context) -> Parsed raise {
     if (head.facts & FACT_DECLARATION) != 0U {
       self.for_declaration_check(head, is_in~)
     } else {
+      if (head.facts & FACT_PATTERN_COVER) != 0U {
+        self.to_pattern(head.id, binding=false, allow_default=false)
+        head = { ..head, facts: FACT_ASSIGNABLE, }
+      }
       self.check_target(head)
       if !is_in &&
         (first.flags & @lexer.HAS_ESCAPE) == 0U &&
         (
           first.kind == KwLet ||
-          (first.kind == KwAsync && (head.facts & FACT_IDENTIFIER) != 0U)
+          (
+            !is_await &&
+            first.kind == KwAsync &&
+            (head.facts & FACT_IDENTIFIER) != 0U
+          )
         ) {
         self.error(InvalidForHead, { start: head.start, end: head.end, })
       }

@@ -159,7 +159,7 @@ fn Printer::control_statement(
           b"for ("
         },
       )
-      self.for_left(left, is_in=false)
+      self.for_left(left, is_in=false, is_await~)
       self.write(b" of ")
       self.expression(right, 2)
       self.comments_before(self.tree.span(body).start)

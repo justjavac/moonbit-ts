@@ -9,7 +9,7 @@ import {
 ----
 
 ///|
-/// Check actual native CLI version gates without publishing partial grammar.
+/// Check native grammar selection, successful output and explicit version failures.
 async fn main {
   guard @env.args()[1:] is [cli, path] else {
     abort("verify_resource_management_cli <native-cli> <new-report.json>")
@@ -30,20 +30,58 @@ async fn main {
           "parse", "examples/directives.js", "--source-type", "script", "--tokens",
           "--resource-management", "tc39-v1",
         ],
-        1,
+        0,
       ),
       (
         [
           "print", "examples/directives.js", "--source-type", "script", "--resource-management",
           "tc39-v1",
         ],
-        1,
+        0,
       ),
       (
         ["parse", "examples/directives.js", "--resource-management", "latest"],
         2,
       ),
       (["parse", "examples/directives.js", "--resource-management"], 2),
+      (
+        [
+          "parse", "examples/heads_resources.js", "--tokens", "--resource-management",
+          "tc39-v1",
+        ],
+        0,
+      ),
+      (
+        [
+          "print", "examples/heads_resources.js", "--resource-management", "tc39-v1",
+        ],
+        0,
+      ),
+      (
+        [
+          "print", "examples/heads_resources.js", "--compact", "--resource-management",
+          "tc39-v1",
+        ],
+        0,
+      ),
+      (
+        ["parse", "examples/heads_resources.js", "--resource-management", "off"],
+        1,
+      ),
+      (
+        [
+          "parse", "examples/heads_resources.js", "--source-type", "script", "--resource-management",
+          "tc39-v1",
+        ],
+        1,
+      ),
+      (
+        [
+          "print", "examples/heads_resources.js", "--source-type", "script", "--resource-management",
+          "tc39-v1",
+        ],
+        1,
+      ),
     ] {
     let output = @shell.Cmd(cli, arguments).output()
     assert_eq(output.exit_code(), expected)
@@ -59,17 +97,24 @@ async fn main {
         } else {
         abort("missing actual CLI extension contract")
       }
-      assert_eq(version, if expected == 0 { "off" } else { "tc39-v1" })
-      assert_eq(diagnostics.length(), expected)
-      if expected == 1 {
-        assert_eq(nodes, 1.0)
-        assert_eq(tokens, 0.0)
-        assert_eq(comments, 0.0)
-      }
+      assert_eq(
+        version,
+        if arguments.contains("tc39-v1") {
+          "tc39-v1"
+        } else {
+          "off"
+        },
+      )
+      assert_eq(diagnostics.length() == 0, expected == 0)
+      assert_true(nodes > 1.0)
+      assert_true(comments >= 0.0)
+      assert_eq(tokens > 0.0, arguments.contains("--tokens"))
     }
     if expected == 1 {
-      assert_true(output.stderr().contains("MBTS1007"))
-      assert_true(output.stderr().contains("resource-management-tc39-v1"))
+      assert_true(output.stderr().contains("MBTS"))
+      if arguments.contains("tc39-v1") {
+        assert_true(output.stderr().contains("MBTS1050"))
+      }
       if arguments[0] == "print" {
         assert_eq(output.stdout(), "")
       }
@@ -86,5 +131,7 @@ async fn main {
     @json.to_json(results).stringify(indent=2),
     create_mode=CreateNew,
   )
-  println("Verified 5 native CLI resource-management/version cases")
+  println(
+    "Verified \{results.length()} native CLI resource-management/version cases",
+  )
 }

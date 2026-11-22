@@ -19,6 +19,7 @@ fn statement_context(
     quasi_scratch: [sentinel],
     source_type,
     lang: JavaScript,
+    resource_management: Disabled,
     preserve_parens: true,
     max_depth,
     max_steps: 10000,

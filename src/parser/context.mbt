@@ -107,6 +107,10 @@ const FACT_USE_STRICT : UInt32 = 2097152U
 const FACT_PATTERN_COVER : UInt32 = 4194304U
 
 ///|
+/// The declaration uses a resource binding, independently of loop iteration.
+const FACT_DECL_RESOURCE : UInt32 = 8388608U
+
+///|
 /// An ungrouped arrow has completed AssignmentExpression and cannot take a suffix.
 const FACT_ARROW : UInt32 = 33554432U
 
@@ -136,6 +140,7 @@ priv struct Context {
   cover_errors : Array[CoverError]
   lang : Lang
   source_type : SourceType
+  resource_management : ResourceManagement
   preserve_parens : Bool
   max_depth : Int32
   max_steps : Int32

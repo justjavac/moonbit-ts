@@ -88,6 +88,7 @@ fn Context::register_parameter(
   hash : UInt64,
   base : Int32,
   mask : Int32,
+  duplicate_code~ : @diagnostics.Code = DuplicateParameter,
 ) -> Unit raise {
   let token = self.parameter_scratch[index]
   let mut slot = (hash & mask.to_uint64()).to_int()
@@ -108,7 +109,7 @@ fn Context::register_parameter(
           },
           token,
         ) {
-        self.error(DuplicateParameter, token.span)
+        self.error(duplicate_code, token.span)
         break
       }
     }
@@ -122,8 +123,10 @@ fn Context::validate_parameter_names(
   self : Context,
   base : Int32,
   duplicates~ : Bool,
+  strict_names~ : Bool = true,
+  duplicate_code~ : @diagnostics.Code = DuplicateParameter,
 ) -> Unit raise {
-  if self.strict {
+  if strict_names && self.strict {
     for index in base..<self.parameter_scratch.length() {
       self.strict_binding_name(self.parameter_scratch[index])
     }
@@ -145,7 +148,7 @@ fn Context::validate_parameter_names(
   self.parameter_slots.resize(slots + capacity, { hash: 0UL, index: -1, })
   for index in base..<self.parameter_scratch.length() {
     let hash = self.parameter_hash(self.parameter_scratch[index])
-    self.register_parameter(index, hash, slots, capacity - 1)
+    self.register_parameter(index, hash, slots, capacity - 1, duplicate_code~)
   }
   self.parameter_slots.truncate(slots)
 }

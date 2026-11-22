@@ -49,7 +49,7 @@ fn Printer::pattern_property(
   } else {
     if computed {
       self.write(b"[")
-      self.expression(key, 0)
+      self.expression(key, 2)
       self.comments_before(self.tree.span(value).start)
       self.write(b"]")
     } else {

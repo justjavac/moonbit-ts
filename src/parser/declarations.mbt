@@ -12,15 +12,24 @@ fn Context::let_is_identifier(self : Context) -> Bool raise ParseStop {
 }
 
 ///|
-/// Parse the ordinary BindingIdentifier hook; full patterns arrive in P2-03.
+/// Share ordinary declaration and for-head binding targets, including patterns.
 fn Context::binding_identifier(
   self : Context,
   kind : @ast.VariableKind,
   for_head~ : Bool,
 ) -> Parsed raise {
   let token = self.current
-  if !for_head && token.kind is (LeftBracket | LeftBrace) {
-    return self.binding_pattern(lexical=kind != Var)
+  if token.kind is (LeftBracket | LeftBrace) {
+    let pattern = self.binding_pattern(lexical=kind != Var)
+    if kind is (Using | AwaitUsing) {
+      self.error(InvalidBindingIdentifier, token.span)
+      return {
+        ..pattern,
+        id: self.builder.error_node({ start: pattern.start, end: pattern.end, }),
+        facts: 0U,
+      }
+    }
+    return pattern
   }
   if self.identifier_allowed(token) {
     if (kind != Var && token.kind == KwLet) ||
@@ -35,14 +44,7 @@ fn Context::binding_identifier(
       facts: FACT_IDENTIFIER,
     }
   }
-  self.error(
-    if token.kind is (LeftBracket | LeftBrace) {
-      UnsupportedSyntax
-    } else {
-      InvalidBindingIdentifier
-    },
-    token.span,
-  )
+  self.error(InvalidBindingIdentifier, token.span)
   let missing = token.kind
     is (Eof | Comma | Equals | Semicolon | RightBrace | RightParen) ||
     (for_head && token.kind == KwIn)
@@ -66,23 +68,50 @@ fn Context::binding_identifier(
 }
 
 ///|
-/// Parse an ordinary declaration list; a for head owns semicolon/init checks.
+/// Share ordinary/resource binding lists; the loop owner checks its production.
 fn Context::variables(self : Context, for_head~ : Bool = false) -> Parsed raise {
   let token = self.current
   let kind : @ast.VariableKind = match token.kind {
     KwVar => Var
     KwLet => Let
+    KwUsing => Using
+    KwAwait => AwaitUsing
     _ => Const
   }
   self.advance()
+  if kind == AwaitUsing {
+    self.advance()
+  }
   let base = self.scratch.length()
+  let names = self.parameter_scratch.length()
+  let mut first_name = token
+  let mut names_active = false
   let mut end = token.span.end
   let mut head_facts = FACT_DECLARATION |
     (if kind == Var { FACT_DECL_VAR } else { 0U }) |
-    (if kind == Const { FACT_DECL_CONST } else { 0U })
+    (if kind == Const { FACT_DECL_CONST } else { 0U }) |
+    (if kind is (Using | AwaitUsing) { FACT_DECL_RESOURCE } else { 0U })
   let mut count = 0
   for ;; {
+    let binding_token = self.current
     let binding = self.binding_identifier(kind, for_head~)
+    if kind != Var {
+      if count == 0 && (binding.facts & FACT_IDENTIFIER) != 0U {
+        first_name = binding_token
+      } else {
+        // A single direct name cannot duplicate itself. Start the shared name
+        // slice only for a pattern or a second declarator, reusing raw tokens.
+        if !names_active && count > 0 {
+          self.parameter_scratch.push(first_name)
+        }
+        names_active = true
+        if (binding.facts & FACT_IDENTIFIER) != 0U {
+          self.parameter_scratch.push(binding_token)
+        } else {
+          self.collect_parameter_names(binding.id)
+        }
+      }
+    }
     if count == 0 && (binding.facts & FACT_IDENTIFIER) != 0U {
       head_facts = head_facts | FACT_DECL_SIMPLE
     }
@@ -97,14 +126,22 @@ fn Context::variables(self : Context, for_head~ : Bool = false) -> Parsed raise 
       head_facts = head_facts | FACT_DECL_INITIALIZED
     } else if !for_head &&
       (
-        (kind == Const && (binding.facts & FACT_IDENTIFIER) != 0U) ||
+        (
+          kind is (Const | Using | AwaitUsing) &&
+          (binding.facts & FACT_IDENTIFIER) != 0U
+        ) ||
         (binding.facts & FACT_PATTERN_COVER) != 0U
       ) {
       self.error(MissingInitializer, { start: binding.start, end: binding.end, })
     }
-    if kind == Const &&
-      initializer is None &&
-      (binding.facts & FACT_IDENTIFIER) != 0U {
+    if initializer is None &&
+      (
+        (
+          kind is (Const | Using | AwaitUsing) &&
+          (binding.facts & FACT_IDENTIFIER) != 0U
+        ) ||
+        (binding.facts & FACT_PATTERN_COVER) != 0U
+      ) {
       head_facts = head_facts | FACT_DECL_MISSING_INITIALIZER
     }
     let declaration = self.builder.declarator(binding.id, initializer, {
@@ -118,6 +155,15 @@ fn Context::variables(self : Context, for_head~ : Bool = false) -> Parsed raise 
     self.advance()
   }
   let declarations = self.list(base)
+  if names_active {
+    self.validate_parameter_names(
+      names,
+      duplicates=true,
+      strict_names=false,
+      duplicate_code=DuplicateBinding,
+    )
+    self.parameter_scratch.truncate(names)
+  }
   if !for_head {
     end = self.semicolon(end)
   }

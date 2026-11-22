@@ -177,12 +177,7 @@ test "nested control grammar is depth bounded and for-await remains deferred" {
   )
   result.tree.validate()
   let pending = @parser.parse(input(b"for await(x of y);"), lang=JavaScript)
-  assert_true(pending.has_errors())
-  assert_true(
-    pending
-    .diagnostics()
-    .any(diagnostic => diagnostic.code == UnsupportedSyntax),
-  )
+  assert_false(pending.has_errors())
   assert_true(
     pending.tree.data(pending.tree.child_at(pending.tree.root(), 0))
     is ForOfStatement(_, _, _, true),

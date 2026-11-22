@@ -3,6 +3,7 @@
 pub struct Retained {
   priv source : @ts.SourceText
   priv source_type : @ts.SourceType
+  priv resource_management : @ts.ResourceManagement
   priv comments : @ts.CommentPolicy
   priv tokens : Bool
   priv mut result : @ts.ParseResult?
@@ -13,10 +14,11 @@ pub struct Retained {
 pub fn Retained::Retained(
   source : @ts.SourceText,
   source_type~ : @ts.SourceType = Module,
+  resource_management~ : @ts.ResourceManagement = Disabled,
   comments~ : @ts.CommentPolicy = Collect,
   tokens~ : Bool = false,
 ) -> Retained {
-  { source, source_type, comments, tokens, result: None, }
+  { source, source_type, resource_management, comments, tokens, result: None, }
 }
 
 ///|
@@ -27,6 +29,7 @@ pub fn Retained::load(self : Retained) -> Unit {
       self.source,
       lang=JavaScript,
       source_type=self.source_type,
+      resource_management=self.resource_management,
       comments=self.comments,
       tokens=self.tokens,
     ),

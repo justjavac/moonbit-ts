@@ -1,6 +1,6 @@
 ///|
 /// Version of the compact native node/field schema.
-pub const SCHEMA_VERSION : UInt32 = 11U
+pub const SCHEMA_VERSION : UInt32 = 12U
 
 ///|
 /// Number of stable node kinds in the current native schema.
@@ -398,6 +398,8 @@ pub(all) enum VariableKind {
   Var
   Let
   Const
+  Using
+  AwaitUsing
 }
 
 ///|
@@ -407,6 +409,8 @@ pub fn VariableKind::id(self : VariableKind) -> UInt32 {
     Var => 1U
     Let => 2U
     Const => 3U
+    Using => 4U
+    AwaitUsing => 5U
   }
 }
 
@@ -417,6 +421,8 @@ pub fn VariableKind::spelling(self : VariableKind) -> String {
     Var => "var"
     Let => "let"
     Const => "const"
+    Using => "using"
+    AwaitUsing => "await using"
   }
 }
 

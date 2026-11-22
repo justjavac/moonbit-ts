@@ -154,6 +154,8 @@ fn project_data(
         1U => Var
         2U => Let
         3U => Const
+        4U => Using
+        5U => AwaitUsing
         _ => raise AstError::InvalidPayload
       }
       NodeData::VariableStatement(kind, payload_range(extras, node.p0, node.p1))

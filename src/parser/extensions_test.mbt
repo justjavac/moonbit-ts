@@ -34,7 +34,7 @@ test "resource-management remains disabled for ordinary contextual using names" 
 }
 
 ///|
-test "unimplemented TC39 v1 extension is a bounded explicit capability failure" {
+test "TC39 v1 grammar preserves its option source and retained scanner tables" {
   let goals : Array[@parser.SourceType] = [Script, Module, CommonJs]
   for source_type in goals {
     let source = input(b"/* retained */using x=resource;")
@@ -48,19 +48,17 @@ test "unimplemented TC39 v1 extension is a bounded explicit capability failure" 
     assert_eq(result.resource_management, Tc39V1)
     assert_eq(result.source_type, source_type)
     assert_eq(result.source().bytes(), source.bytes())
-    assert_eq(result.tree.node_count(), 1)
     result.tree.validate()
-    assert_eq(result.diagnostics().length(), 1)
-    let diagnostic = result.diagnostics()[0]
-    assert_eq(diagnostic.code, UnsupportedSyntax)
-    assert_eq(diagnostic.span, { start: 0, end: 0, })
-    assert_eq(diagnostic.parameters(), [Text("resource-management-tc39-v1")])
-    assert_eq(
-      diagnostic.message(),
-      "Syntax extension resource-management-tc39-v1 is not implemented.",
-    )
-    assert_eq(result.tokens().length(), 0)
-    assert_eq(result.comments().length(), 0)
+    assert_true(result.tree.node_count() > 1)
+    assert_true(result.tokens().length() > 0)
+    assert_eq(result.comments().length(), 1)
+    if source_type == Script {
+      assert_eq(result.diagnostics().length(), 1)
+      assert_eq(result.diagnostics()[0].code, InvalidResourceScope)
+      assert_eq(source.slice(result.diagnostics()[0].span), Some(b"using"[:]))
+    } else {
+      assert_false(result.has_errors())
+    }
   }
 }
 

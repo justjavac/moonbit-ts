@@ -21,6 +21,7 @@ fn expression_prefix(
     quasi_scratch: [],
     source_type: Script,
     lang: JavaScript,
+    resource_management: Disabled,
     preserve_parens,
     max_depth: 64,
     max_steps: 10000,

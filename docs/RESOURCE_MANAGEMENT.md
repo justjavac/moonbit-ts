@@ -1,6 +1,6 @@
 # using / await using 的固定扩展合同
 
-P2-02.05 实施版本、开关和能力诊断；完整 grammar、AST 和 printer 在 P2-03.06 接入，完整 source-goal/class/export contexts 在 P2-04/P2-05/P2-07/G2 联调。释放 lowering 归 P5-07，类型协议与 lib 归 P6/P7。下列语法规则是后续实现合同，当前没有资源声明 grammar。
+P2-02.05 固定版本和开关；P2-03.06 接入 grammar、AST/printer、Script/Module/CommonJs、函数/箭头/方法与完整 heads 的上下文。Class/export 等交叉路径在 P2-04/P2-05/P2-07/G2 联调。释放 lowering 归 P5-07，类型协议与 lib 归 P6/P7；本项的实际验收状态与原始证据见 PROGRESS。
 
 ## 来源与开关
 
@@ -9,12 +9,12 @@ P2-02.05 实施版本、开关和能力诊断；完整 grammar、AST 和 printer
 | 接口 | 默认与当前行为 |
 | --- | --- |
 | `parse(..., resource_management=Disabled)` | 默认；与省略选项相同。KwUsing 可作为普通 IdentifierReference/BindingIdentifier/IdentifierName |
-| `parse(..., resource_management=Tc39V1)` | 显式请求；目前返回单个 UnsupportedSyntax（1007）、空 Program、span [0,0)、参数 `resource-management-tc39-v1`，未扫描或收集 token/comments |
+| `parse(..., resource_management=Tc39V1)` | 显式解析固定 grammar；返回真实 AST、diagnostics 和按策略收集的 token/comments，局部非法声明保留恢复结果 |
 | CLI `--resource-management off` | 默认；与省略参数相同 |
-| CLI `--resource-management tc39-v1` | 与 API 的能力失败相同，退出码 1；print 不输出空树的伪成功结果 |
+| CLI `--resource-management tc39-v1` | 启用相同 grammar；合法 parse/print 退出码 0，语法失败退出码 1，失败 print 不输出结果 |
 | 其它版本 / 缺少值 | 参数错误，退出码 2 |
 
-`ParseResult.resource_management` 保存调用者选择，包括明确的失败结果；`from_tree` 默认 Disabled 并允许外部调用者保存选择。Lang、source goal、native target、扩展版本分别指定；扩展名、Module strict 和 keyword 表不隐式启用资源声明。完整实现前的启用请求整体返回能力诊断；P2-03.06 接入后才执行全部扩展 grammar，释放语义继续由下游阶段完成。
+`ParseResult.resource_management` 保存调用者选择，包括失败结果；`from_tree` 默认 Disabled 并允许外部调用者保存选择。Lang、source goal、native target、扩展版本分别指定；扩展名、Module strict 和 keyword 表不隐式启用资源声明。Parser Context 保存 readonly 选项，arrow rejection cache 的 bit16 隔离扩展选择；statement-list owner 传递资源 scope，Root Script 使用 false，Block/CaseBlock 使用 true，for-head 使用独立 production。释放语义由下游阶段完成。
 
 ## grammar 与上下文
 
@@ -41,4 +41,4 @@ Printer 输出必需空格、semicolons 和 raw 名称；省略 parentheses 时�
 
 P5-07 依据词法生命周期生成释放栈，按逆登记顺序 dispose，覆盖正常完成、return、throw、break、continue、嵌套 scopes 和每次 for-of iteration。异步 hint、null/undefined、方法查找/调用次序、释放异常与 SuppressedError 链使用 JS 引擎/独立输出 oracle 核对。原生编译器不执行 JS 资源协议；MoonBit 库与 CLI 没有 Node/npm/N-API 运行依赖。
 
-当前实际验证为 parser/extensions_test、cmd/main/options_wbtest 和生产 CLI 记录；`tools/lock_resource_management.mbtx --check` 核对三个规范/协议文件。后续 grammar 的固定正反用例必须覆盖 newline/comments/escapes、goals、await cover、for lookahead、AST/pretty/compact、work/rollback，全部通过后才能标为支持。
+实际验证包括 parser 的 resources/heads/matrix/context/recovery/mutation/positions、AST 的 typed resource/corruption、codegen 的 resource round trips、原生成功语料与生产 CLI；`tools/lock_resource_management.mbtx --check` 核对三个规范/协议文件。原始失败和修复均保留，计时/内存/生成 C 证据按 P2-03.06 的正式验收记录核对。

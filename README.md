@@ -8,13 +8,13 @@
 - Span、NodeId 和 IndexRange 检查边界与溢出；NodeRef 检查文件及版本。
 - 内联 AST 热记录 16 B、span 冷列 8 B、共享 extras；finish 发布后只读，builder 别名不能继续修改。
 - 根包重导出非 internal 公共类型；原生 CLI、测试与错误用例随每个实现任务验证，实际计数见 [PROGRESS](PROGRESS.md)。
-- AST 的 66 种 typed nodes、50 个共享 operator positions 与 source-order fields 已实施；schema v11 保留 IDs1–64/布局，追加热记录中的 AwaitExpression65 / YieldExpression66，function/arrow 共用八-word extras。
+- AST 的 66 种 typed nodes、50 个共享 operator positions 与 source-order fields 已实施；schema v12 保留 node/operator IDs 和布局，为 VariableKind 追加 Using4/AwaitUsing5。AwaitExpression65/YieldExpression66 使用热记录，function/arrow 共用八-word extras。
 - Parser/printer 支持 ordinary primary、Boolean/null/this/BigInt/regexp lexical goals、全部 50 operator positions、conditional/sequence、members/calls/spread/new/optional chain、array/object/template/tagged template、meta/import、await/yield 与对象 methods/accessors/super properties；既有 assignment/template/postfix/collection/operator/regexp 固定与生成检查继续验收。Private/class scope、regexp pattern 与完整 JS/TS grammar 按阶段推进。
 - 词法 schema v3 登记 158 个 token、85 words、七种目标与 Unicode 17.0.0；literals / JSX / 253 XHTML entities、decoded UInt16 按需缓存、bounded checkpoint、完整登记范围差分与 native 基准已接入。
 - G1 快照的手写 lexer / 前端覆盖率为 98.63% / 95.40%；扩展后的完整 parser coverage 在 G2 重新验收，生成表单独核对。具体支持与后续 grammar 责任见 [lexer 能力矩阵](docs/LEXER_CAPABILITIES.md)。
 - 当前表达式支持、独立参考适配与 G2 必需联调见 [expression 能力矩阵](docs/EXPRESSION_CAPABILITIES.md)。
 - 顶层/block 共用 checked statement-list，保留 ASI/semicolon/EOF/brace 与 source-order；位置合同及完整 statement 后续任务见 [statement 文档](docs/STATEMENTS.md)。
-- 普通 var/let/const 支持 Unicode/escaped bindings、基本 array/object patterns、initializer/comma 与 strict/lexical 名称限制；if/while/do/for/in/of 支持 NoIn、nullable clauses、single bodies 与 header target 校验。Script/CommonJs 的 contextual let、for-of 分组及 dangling else 已接入；完整 for-head patterns/for-await 继续按依赖验收。
+- 普通 var/let/const 支持 Unicode/escaped bindings、完整 array/object patterns、initializer/comma、canonical duplicates 与 strict/lexical 名称限制；if/while/do/for/in/of/for-await 支持 NoIn、nullable clauses、single bodies、binding/assignment head 和 Await 许可校验。Script/CommonJs 的 contextual let、必要分组、Annex B 限定及 dangling else 已接入。
 - Switch/case、try/catch/finally、with、throw/debugger、labels/break/continue/return 已接入；校验 clause order、重复 default、newline restrictions、label/iteration targets 与函数内外的跳转隔离。基本 catch patterns 共用 binding 核心，完整函数/context 语法按后续子项联调。
 - [Pattern 核心](docs/PATTERNS.md) 支持 nested bindings/解构赋值、elisions、default/rest、computed keys、raw UTF-8 spans 和分组限制；449 native/debug/release、双 C ABI 与本项成功语料的6,000样本/六PID/60指纹已通过。
 - [普通函数](docs/FUNCTIONS.md) 支持 declaration、named/anonymous expression、simple/non-simple binding 参数、default/final rest、参数 new.target、canonical duplicate/strict 检查与函数边界恢复；[P2-03.02](docs/evidence/P2-03.02.md) 已通过473native/debug/release、双C ABI、6000原始样本/六PID/79测量指纹。实际进度与P8待定位项见 PROGRESS。
@@ -23,7 +23,7 @@
 - [对象方法与访问器](docs/OBJECT_METHODS.md) 支持普通/async/generator/async generator、get/set、computed keys、unique parameters 与 lexical super properties。普通嵌套函数清除 super，箭头继承；对象方法拒绝 super call。`get()`/`set()`/`async()` 为普通方法名，setter 支持单个 default/destructuring 参数；最新验收状态见 PROGRESS。
 - Script/CommonJs 的 raw `use strict`、prologue membership、前置 legacy strings 与简单函数头的 retroactive strict 检查已实现；escaped/grouped/非 prologue 文字不激活 strict。Sloppy if/label 的普通 Annex B function 位置接受，strict 拒绝；printer 在省略 paren nodes 时恢复避免误激活 directive 的分组。
 - [Statement oracle](docs/STATEMENT_TESTING.md) 已通过 12 个固定 Yuku pairs、19,008 个独立生成 AST/span/role 检查和 9,504 次打印往返；恢复/预算/字节变异另验证 768/3,174/6,048 次有界组合。
-- [资源管理扩展](docs/RESOURCE_MANAGEMENT.md) 固定 TC39 draft 字节/SHA256，默认关闭；`resource_management=Tc39V1` / `--resource-management tc39-v1` 当前返回明确能力诊断，using grammar 依赖完整函数/Await contexts 在 P2-03.06 接入。
+- [资源管理扩展](docs/RESOURCE_MANAGEMENT.md) 固定 TC39 draft 字节/SHA256，默认关闭；显式 `resource_management=Tc39V1` / `--resource-management tc39-v1` 支持 using/await-using、完整 heads/for-await 和共享 AST/printer。Script 顶层、单条语句位置、名称/initializer/Await/lookahead 按固定规则检查；释放转换与类型协议继续由后续阶段实现。示例：[heads_resources.js](examples/heads_resources.js)。
 - 原生 CLI 支持 parse / print、--help / --version；成功 0、语法错误 1、参数或 I/O 错误 2。
 - native 文件 / 计时 / 子进程探针已验证；基准驱动保存原始样本，支持构建、完整释放、批量和新进程调用。
 

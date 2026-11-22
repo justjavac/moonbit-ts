@@ -267,6 +267,16 @@ fn Tree::validate_payload(
       if values.length() < 2 {
         raise InvalidPayload
       }
+    VariableStatement(kind, declarations) if kind is (Using | AwaitUsing) =>
+      for index in 0..<declarations.length() {
+        guard self.data(self.list_at(declarations, index))
+          is VariableDeclarator(binding, _) else {
+          raise InvalidPayload
+        }
+        if !(self.kind(binding) is (Identifier | ErrorNode)) {
+          raise InvalidPayload
+        }
+      }
     TaggedTemplateExpression(_, quasi) =>
       if self.kind(quasi) != TemplateLiteral {
         raise InvalidPayload

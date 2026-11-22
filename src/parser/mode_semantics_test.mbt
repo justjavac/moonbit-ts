@@ -133,12 +133,14 @@ fn mode_diagnostics(
 fn verify_expression_modes(
   bytes : BytesView,
   source_type~ : @parser.SourceType = Module,
+  resource_management~ : @parser.ResourceManagement = Disabled,
 ) -> Int32 raise {
   let source = input(bytes)
   let baseline = @parser.parse(
     source,
     lang=JavaScript,
     source_type~,
+    resource_management~,
     tokens=true,
     preserve_parens=false,
     max_nodes=4096,
@@ -157,6 +159,7 @@ fn verify_expression_modes(
           source,
           lang=JavaScript,
           source_type~,
+          resource_management~,
           tokens~,
           comments~,
           preserve_parens~,

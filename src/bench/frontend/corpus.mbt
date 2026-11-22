@@ -41,7 +41,12 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
     abort("native corpus parse reported an error")
   }
   let tree = result.tree
-  let mut hash = 0xcbf29ce484222325UL
+  let mut hash = 0xcbf29ce484222325UL ^
+    (if result.resource_management == Tc39V1 {
+      0x5245534f55524345UL
+    } else {
+      0UL
+    })
   for index in 0..<tree.node_count() {
     let id = @ts.NodeId::from_index(index).unwrap()
     let kind = try! tree.kind(id)

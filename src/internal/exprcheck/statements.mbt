@@ -37,6 +37,8 @@ fn verify_statement_node(
           Var => "var"
           Let => "let"
           Const => "const"
+          Using => "using"
+          AwaitUsing => "await using"
         },
       )
       list_nodes(result, declarations, value["declarations"])

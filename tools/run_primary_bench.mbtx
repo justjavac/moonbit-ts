@@ -47,9 +47,11 @@ async fn main {
       (benchmark, cli, "suspension", "p2-03-04", "P2-03.04")
     [benchmark, cli, "methods"] =>
       (benchmark, cli, "methods", "p2-03-05", "P2-03.05")
+    [benchmark, cli, "heads"] =>
+      (benchmark, cli, "heads", "p2-03-06", "P2-03.06")
     _ =>
       abort(
-        "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods]",
+        "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads]",
       )
   }
   let sizes = if mode == "primary" {
@@ -61,7 +63,8 @@ async fn main {
     | "functions"
     | "arrows"
     | "suspension"
-    | "methods") {
+    | "methods"
+    | "heads") {
     [1, 16, 128]
   } else {
     [1, 64, 512]
@@ -83,6 +86,7 @@ async fn main {
     "arrows" => 393
     "suspension" => 483
     "methods" => 574
+    "heads" => 483
     "operators" => 167
     _ => 33
   }
@@ -112,6 +116,7 @@ async fn main {
     "suspension" =>
       "p2-03-04-native-async-generator-parser-and-printer-not-full-js"
     "methods" => "p2-03-05-native-object-method-parser-and-printer-not-full-js"
+    "heads" => "p2-03-06-native-head-resource-parser-and-printer-not-full-js"
     "operators" => "p2-01-04-native-operator-parser-and-printer-not-full-js"
     _ => "p2-01-03-native-ordinary-primary-parser-and-printer-not-full-js"
   }
@@ -226,6 +231,8 @@ async fn main {
   let fixture = "bench/fixtures/\{task}-1.js"
   let goal_args = if mode is ("directives" | "all-statements") {
     ["--source-type", "script"]
+  } else if mode == "heads" {
+    ["--resource-management", "tc39-v1"]
   } else {
     []
   }
@@ -311,6 +318,8 @@ async fn main {
       "const f=(a,a)=>a;const g=async(await)=>0;const h=(a)\n=>a;const j=(a=1)=>{'use strict';};debugger;"
     } else if mode == "suspension" {
       "async function f(a=await x){}function* g(){yield*;}async function* h(a,a){}async function i(){await x**2;}debugger;"
+    } else if mode == "heads" {
+      "{using x=src,\\u0078=src;}for(using x in xs){}for(let [a];;);for await(x in xs){}debugger;"
     } else {
       "n\\u0075ll;/x/uv;"
     },

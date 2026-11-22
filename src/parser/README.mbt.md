@@ -6,7 +6,7 @@ parse 的输入为 owning SourceText，内存入口显式指定 Lang，默认 So
 
 Root 与 function body 的 prologue 只接受未扩展的 StringLiteral expression statements；精确无转义的 `use strict` 激活 strict。转义、分组、非 prologue 的相同文字不激活，普通 block 也不是 directive scope。所有前置 legacy strings、函数名称和参数 binding names 在 strict 激活后补查；strict 或 non-simple 参数拒绝 canonical duplicates，non-simple 参数禁止直接 use-strict directive，即使外层已经 strict。内层函数退出恢复外层 strict。Sloppy if/else 与 label 允许普通 function declarations，loop/with 基础 Statement 仍拒绝。
 
-`resource_management` 默认 Disabled；显式 Tc39V1 当前返回带版本参数的 UnsupportedSyntax，保留 source 与选择，不扫描 token/comments。固定规范、后续 grammar/释放语义和原生开关见 [资源管理合同](../../docs/RESOURCE_MANAGEMENT.md)。
+`resource_management` 默认 Disabled；显式 Tc39V1 接入真实 using/await-using grammar、AST、tokens/comments 和 printer。Script 顶层资源声明报告 InvalidResourceScope（1050），Block/CaseBlock/for/function body、Module 顶层和同步 CommonJs wrapper 支持规定的位置；await-using 必须具备当前 Await 许可。普通 using 名称、newline/escape 与 await expression 不隐式成为声明。资源绑定仅接受 identifier，普通声明/classic-for 必需 initializer，for-of 单 binding 不带 initializer；禁止 canonical duplicates 和 let。释放 lowering 及类型协议由后续阶段实现。固定规范和原生开关见 [资源管理合同](../../docs/RESOURCE_MANAGEMENT.md)。
 
 ```mbt check
 ///|
@@ -93,7 +93,7 @@ test "native async arrow retains complex parameters and block body fields" {
 
 if/else、while、do/while、classic for、for-in、for-of 已接入 source-order AST。Else 绑定最近的 if；条件括号不生成 ParenthesizedExpression。单条 body 共用 Statement 入口，拒绝 lexical declarations；只有 sloppy if/else 的普通 function 位置按 Annex B 允许，block 内允许 list declarations。Missing body 保留 closing brace/else/EOF，使用空-span ErrorNode。Do 完成 body 后才消费自己的结尾 while，条件后允许同一行 semicolon insertion。
 
-Classic for 必需两个 semicolons；initializer 为 NoIn，condition/update 恢复 +In，空 clause 保存 NULL_NODE。For-in 右侧接受 Expression，for-of 接受 AssignmentExpression；loop owner 检查单 declarator、initializer、simple target 和 literal let/async lookahead。Annex B `for(var x=0 in obj)` 只在实际 sloppy frame 接受，Module 或 directive strict 拒绝。经典 for 的普通解构赋值 initializer 已由 expression 核心接入；declaration/in/of heads 的完整 patterns、for-await 和资源管理 grammar 仍在 P2-03.06 接入。
+Classic for 必需两个 semicolons；initializer 为 NoIn，condition/update 恢复 +In，空 clause 保存 NULL_NODE。For-in 右侧接受 Expression，for-of 接受 AssignmentExpression；loop owner 检查单 declarator、initializer、binding/assignment patterns 和 literal let/async lookahead。Annex B `for(var x=0 in obj)` 只在实际 sloppy frame 的单 Identifier binding 接受，Module、directive strict、destructuring 或资源声明不放宽。For-await 只接受 of，并检查当前 Await 许可；async function/arrow/method 和 Module 支持，普通内层 function/arrow 不继承 Await。Using4/AwaitUsing5 与 ForOf 的 FOR_AWAIT 分别保存资源 hint 和迭代方式，见 [完整 head 合同](../../docs/HEADS_AND_RESOURCES.md)。
 
 Switch 保留 ordered cases、可空 default test 和 consequent 的 statement-list，拒绝重复 default；case/default/closing brace 留给 switch。Try 要求 catch 或 finally，检查 clause order；catch 支持可空 parameter、BindingIdentifier 和基本 array/object pattern，共用 declaration binding hook；跨函数/for-context 与局部名称义务仍按 P2-03.06/P2-07 联调。With 在实际 strict frame 拒绝，包括 Module 和 directive strict。Throw 后禁止 LineTerminator，包括注释换行；missing argument 保存空-span ErrorNode，保留下一语句/clause。
 

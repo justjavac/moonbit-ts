@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 19U
+pub const SCHEMA_VERSION : UInt32 = 20U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -57,6 +57,8 @@ pub(all) enum Code {
   InvalidSuperExpression
   InvalidSuperProperty
   InvalidSuperCall
+  DuplicateBinding
+  InvalidResourceScope
 }
 
 ///|
@@ -114,6 +116,8 @@ pub fn Code::id(self : Code) -> UInt32 {
     InvalidSuperExpression => 1046U
     InvalidSuperProperty => 1047U
     InvalidSuperCall => 1048U
+    DuplicateBinding => 1049U
+    InvalidResourceScope => 1050U
   }
 }
 
@@ -247,6 +251,10 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
       "Super property access requires a method's lexical HomeObject."
     InvalidSuperCall =>
       "Super calls require a derived constructor's lexical permission."
+    DuplicateBinding =>
+      "A lexical declaration or catch binding cannot contain duplicate names."
+    InvalidResourceScope =>
+      "Resource declarations require an explicit scope in a Script."
   }
 }
 

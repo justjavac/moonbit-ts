@@ -1,6 +1,6 @@
 ///|
 test "schema 4 call optional and new parentheses are typed bits without new kinds" {
-  assert_eq(@ast.SCHEMA_VERSION, 11U)
+  assert_eq(@ast.SCHEMA_VERSION, 12U)
   assert_eq(@ast.NODE_KIND_COUNT, 66)
   assert_eq(@ast.NodeKind::CallExpression.id(), 16U)
   assert_eq(@ast.NodeKind::NewExpression.id(), 29U)

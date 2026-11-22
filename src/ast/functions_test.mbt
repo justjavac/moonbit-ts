@@ -33,7 +33,7 @@ test "function expressions append a stable kind with shared nullable cold fields
     builder.program(builder.statement_list([declaration, statement]), span),
   )
   tree.validate()
-  assert_eq(@ast.SCHEMA_VERSION, 11U)
+  assert_eq(@ast.SCHEMA_VERSION, 12U)
   assert_eq(@ast.NODE_KIND_COUNT, 66)
   assert_eq(@ast.NodeKind::FunctionExpression.id(), 63U)
   assert_eq(@ast.NodeKind::from_id(63U), Some(FunctionExpression))
