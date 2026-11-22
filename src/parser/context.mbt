@@ -126,6 +126,7 @@ priv struct Context {
   labels : Array[LabelFrame]
   legacy_directives : Array[@source.Span]
   parameter_scratch : Array[@lexer.Token]
+  parameter_slots : Array[ParameterSlot]
   groups : Array[GroupOrigin]
   rest_commas : Array[@ast.NodeId]
   cover_errors : Array[CoverError]

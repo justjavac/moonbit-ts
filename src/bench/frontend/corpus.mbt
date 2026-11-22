@@ -80,7 +80,8 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
         hash = hash ^
           (operator.id().to_uint64() * 2UL + (if prefix { 1UL } else { 0UL }))
       VariableStatement(kind, _) => hash = hash ^ kind.id().to_uint64()
-      FunctionDeclaration(name, types, parameters, return_type, _) => {
+      FunctionDeclaration(name, types, parameters, return_type, _)
+      | FunctionExpression(name, types, parameters, return_type, _) => {
         let slots = (if name is Some(_) { 1UL } else { 0UL }) |
           (if return_type is Some(_) { 2UL } else { 0UL })
         hash = (hash ^ slots) * 0x100000001b3UL

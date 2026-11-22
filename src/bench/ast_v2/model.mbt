@@ -150,7 +150,8 @@ pub fn fingerprint(tree : @ast.Tree) -> UInt64 {
         quasis.length().to_uint64() * 131UL +
         expressions.start().to_uint64() * 17161UL +
         expressions.length().to_uint64() * 2248091UL
-      FunctionDeclaration(name, types, parameters, return_type, _) =>
+      FunctionDeclaration(name, types, parameters, return_type, _)
+      | FunctionExpression(name, types, parameters, return_type, _) =>
         (if name is Some(_) { 1UL } else { 0UL }) +
         types.start().to_uint64() * 2UL +
         types.length().to_uint64() * 131UL +

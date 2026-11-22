@@ -1,5 +1,5 @@
 ///|
-/// Keep leading object/let-bracket syntax from being parsed as a declaration.
+/// Keep function/object/let-bracket prefixes from being parsed as declarations.
 fn Printer::statement_needs_grouping(
   self : Printer,
   id : @ast.NodeId,
@@ -7,6 +7,7 @@ fn Printer::statement_needs_grouping(
   let mut in_postfix = false
   for current = id {
     match self.tree.data(current) {
+      FunctionExpression(_, _, _, _, _) => break true
       ObjectExpression(_) | ObjectPattern(_) => break !in_postfix
       BinaryExpression(left, _, _)
       | LogicalExpression(left, _, _)

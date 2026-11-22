@@ -205,3 +205,21 @@ fn Context::binding_pattern(
     facts: 0U,
   }
 }
+
+///|
+/// Parse one formal binding element with an ordinary +In default initializer.
+fn Context::binding_element(self : Context) -> Parsed raise {
+  let target = self.binding_pattern()
+  if self.current.kind != Equals {
+    return target
+  }
+  self.advance()
+  let value = self.expression(2)
+  let span : @source.Span = { start: target.start, end: value.end, }
+  {
+    id: self.builder.assignment_pattern(target.id, value.id, span),
+    start: span.start,
+    end: span.end,
+    facts: 0U,
+  }
+}

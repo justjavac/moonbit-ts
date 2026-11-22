@@ -73,6 +73,17 @@ fn mode_signature(tree : @ast.Tree) -> Array[UInt64] raise {
         mode_bytes(signature, tree.source().slice(raw).unwrap())
       }
       VariableStatement(kind, _) => signature.push(kind.id().to_uint64())
+      FunctionDeclaration(name, types, parameters, return_type, _)
+      | FunctionExpression(name, types, parameters, return_type, _) => {
+        signature.push(if name is Some(_) { 1UL } else { 0UL })
+        signature.push(types.length().to_uint64())
+        signature.push(parameters.length().to_uint64())
+        signature.push(if return_type is Some(_) { 1UL } else { 0UL })
+      }
+      PatternProperty(_, _, shorthand, computed) => {
+        signature.push(if shorthand { 1UL } else { 0UL })
+        signature.push(if computed { 1UL } else { 0UL })
+      }
       _ => ()
     }
   }

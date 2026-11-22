@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 15U
+pub const SCHEMA_VERSION : UInt32 = 16U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -48,6 +48,8 @@ pub(all) enum Code {
   StrictWith
   InvalidTry
   DuplicateParameter
+  InvalidParameter
+  StrictNonSimpleParameters
 }
 
 ///|
@@ -96,6 +98,8 @@ pub fn Code::id(self : Code) -> UInt32 {
     StrictWith => 1037U
     InvalidTry => 1038U
     DuplicateParameter => 1039U
+    InvalidParameter => 1040U
+    StrictNonSimpleParameters => 1041U
   }
 }
 
@@ -203,7 +207,7 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
       "An untagged template cannot contain an invalid escape."
     InvalidBindingIdentifier =>
       "Invalid binding identifier or restricted declaration name."
-    MissingInitializer => "A const declaration requires an initializer."
+    MissingInitializer => "This declaration requires an initializer."
     InvalidForHead => "Invalid for statement header or declaration."
     InvalidJumpTarget => "Invalid break or continue target in this context."
     DuplicateLabel =>
@@ -214,7 +218,10 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
     InvalidTry =>
       "A try statement requires catch or finally in the prescribed order."
     DuplicateParameter =>
-      "Strict function parameters cannot contain duplicate names."
+      "Strict or non-simple function parameters cannot contain duplicate names."
+    InvalidParameter => "Invalid function parameter or rest placement."
+    StrictNonSimpleParameters =>
+      "A function with non-simple parameters cannot contain a use-strict directive."
   }
 }
 

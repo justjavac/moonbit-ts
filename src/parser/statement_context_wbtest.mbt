@@ -29,6 +29,7 @@ fn statement_context(
     labels: [],
     legacy_directives: [],
     parameter_scratch: [],
+    parameter_slots: [],
     groups: [],
     rest_commas: [],
     cover_errors: [],

@@ -160,18 +160,27 @@ fn project_data(
     }
     ExpressionStatement => NodeData::ExpressionStatement(NodeId(node.p0))
     Block => NodeData::Block(payload_range(extras, node.p0, node.p1))
-    FunctionDeclaration => {
+    FunctionDeclaration | FunctionExpression => {
       let first = node.p0.reinterpret_as_int()
       if first < 0 || first > extras.length() || 8 > extras.length() - first {
         raise AstError::InvalidPayload
       }
-      NodeData::FunctionDeclaration(
-        optional_node(extras[first]),
-        payload_range(extras, extras[first + 5], extras[first + 6]),
-        payload_range(extras, extras[first + 1], extras[first + 2]),
-        optional_node(extras[first + 4]),
-        NodeId(extras[first + 3]),
+      let name = optional_node(extras[first])
+      let types = payload_range(extras, extras[first + 5], extras[first + 6])
+      let parameters = payload_range(
+        extras,
+        extras[first + 1],
+        extras[first + 2],
       )
+      let return_type = optional_node(extras[first + 4])
+      let body = NodeId(extras[first + 3])
+      if kind == FunctionDeclaration {
+        NodeData::FunctionDeclaration(
+          name, types, parameters, return_type, body,
+        )
+      } else {
+        NodeData::FunctionExpression(name, types, parameters, return_type, body)
+      }
     }
     ReturnStatement => NodeData::ReturnStatement(optional_node(node.p0))
     EmptyStatement => NodeData::EmptyStatement
@@ -298,7 +307,8 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     TemplateLiteral(quasis, expressions) =>
       quasis.length() + expressions.length()
     ImportExpression(_, options) => 1 + (if options is Some(_) { 1 } else { 0 })
-    FunctionDeclaration(name, types, parameters, return_type, _) =>
+    FunctionDeclaration(name, types, parameters, return_type, _)
+    | FunctionExpression(name, types, parameters, return_type, _) =>
       (if name is Some(_) { 1 } else { 0 }) +
       types.length() +
       parameters.length() +
@@ -425,7 +435,8 @@ pub fn Tree::child_at(
       } else {
         self.list_at(arguments, index - 1)
       }
-    FunctionDeclaration(name, types, parameters, return_type, body) => {
+    FunctionDeclaration(name, types, parameters, return_type, body)
+    | FunctionExpression(name, types, parameters, return_type, body) => {
       let mut index = index
       if name is Some(name) {
         if index == 0 {
@@ -586,7 +597,7 @@ pub fn Tree::validate(self : Tree) -> Unit raise AstError {
         if self.source.slice(raw) is None || raw.start == raw.end {
           raise AstError::InvalidSpan(raw)
         }
-      FunctionDeclaration(_, _, _, _, _) => {
+      FunctionDeclaration(_, _, _, _, _) | FunctionExpression(_, _, _, _, _) => {
         let first = self.hot[index].p0.reinterpret_as_int()
         if self.extras[first + 7] != 0U {
           raise AstError::InvalidPayload

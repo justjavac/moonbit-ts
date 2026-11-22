@@ -199,7 +199,7 @@ fn Tree::validate_payload(
     | ObjectPattern
     | AssignmentPattern
     | UnaryExpression => if node.p2 != 0U { raise InvalidPayload }
-    FunctionDeclaration | TemplateLiteral | ForStatement =>
+    FunctionDeclaration | FunctionExpression | TemplateLiteral | ForStatement =>
       if node.p1 != 0U || node.p2 != 0U {
         raise InvalidPayload
       }

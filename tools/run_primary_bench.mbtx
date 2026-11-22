@@ -39,14 +39,17 @@ async fn main {
       (benchmark, cli, "all-statements", "p2-02-06", "P2-02.06")
     [benchmark, cli, "patterns"] =>
       (benchmark, cli, "patterns", "p2-03-01", "P2-03.01")
+    [benchmark, cli, "functions"] =>
+      (benchmark, cli, "functions", "p2-03-02", "P2-03.02")
     _ =>
       abort(
-        "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns]",
+        "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions]",
       )
   }
   let sizes = if mode == "primary" {
     [1, 128, 2048]
-  } else if mode is ("assignments" | "expressions" | "all-statements") {
+  } else if mode
+    is ("assignments" | "expressions" | "all-statements" | "functions") {
     [1, 16, 128]
   } else {
     [1, 64, 512]
@@ -64,6 +67,7 @@ async fn main {
     "directives" => 71
     "all-statements" => 258
     "patterns" => 87
+    "functions" => 320
     "operators" => 167
     _ => 33
   }
@@ -87,6 +91,8 @@ async fn main {
       "p2-02-06-native-combined-Script-statement-parser-and-printer-not-full-js"
     "patterns" =>
       "p2-03-01-native-binding-assignment-pattern-parser-and-printer-not-full-js"
+    "functions" =>
+      "p2-03-02-native-ordinary-function-parser-and-printer-not-full-js"
     "operators" => "p2-01-04-native-operator-parser-and-printer-not-full-js"
     _ => "p2-01-03-native-ordinary-primary-parser-and-printer-not-full-js"
   }
@@ -264,6 +270,8 @@ async fn main {
       "const x;for(var x=0 of xs);switch(x){default:;default:;}try{}throw\nx;break;function f(a,a){'use strict';}debugger;"
     } else if mode == "patterns" {
       "[...rest,]=x;let {a:obj.x}=y;[a={b=1}]=x;let [(a)]=x;debugger;"
+    } else if mode == "functions" {
+      "function f(...rest,){}function g(a=1){'use strict';}const h=function(a,a=1){};debugger;"
     } else {
       "n\\u0075ll;/x/uv;"
     },
@@ -296,7 +304,9 @@ async fn main {
     "fixtures": fixtures,
     "records": records,
     "cli_results": cli_results,
-    "boundary": if mode == "patterns" {
+    "boundary": if mode == "functions" {
+      "Generated successful Module ordinary functions before timing; 320 actual nodes per isolated block, named/anonymous expressions, nested functions, complex/default/rest binding parameters, parameter new.target, raw Unicode/escaped names and a 64-parameter dense function. Reusable source-local token/digest-index scratch checks strict canonical duplicates and charges collisions. The observer reads function nullable/count fields and all actual nodes/edges/roles/flags/raw spans/property bits/optional tables. Two alternating token-policy rounds, 6000 untrimmed samples, sizes 1/16/128, five native CLI entries and separate core/consume-release/print/batch boundaries. Arrows/async/generator/methods/full JS and cross-compiler ratios remain later required work."
+    } else if mode == "patterns" {
       "Generated successful Module binding/assignment patterns before timing; 87 actual nodes per isolated block, UTF-8 bindings, defaults, elisions, object/array rest, computed keys, member targets and catch patterns. The updated observer reads property kind/method/shorthand/computed bits, pattern property bits and function nullable/count fields as well as all nodes/edges/roles/spans/raw text/optional tables; comparisons with an older observer are not made. Two alternating token-policy rounds, 6000 untrimmed samples, three sizes, five native CLI entries and separate core/consume-release/print/batch boundaries. Complete functions/arrows/for-head patterns and full JS remain later required work."
     } else if mode == "all-statements" {
       "Generated real Script JS before timing; each bundle isolates the five verified statement/declaration/control/clause/directive families with 258 actual nodes, ten comments, UTF-8 binding bytes, escapes and successful sloppy With/Annex B paths. Parse-core and parse-print-core retain actual results after the clock stops; complete/batch include consume/release. The observer consumes every typed field, identifier role, syntax bit, raw span, nullable clause mask and optional table. Two alternating token-policy rounds, 6000 untrimmed samples, three sizes; CLI success/pretty/compact/error/UTF-8 results use the same Script goal. Full functions/patterns/classes/modules/regexp remain later P2 tasks; this is no complete-JS or cross-compiler comparison."

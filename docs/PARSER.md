@@ -1,6 +1,6 @@
 # Native JS parser 实施合同
 
-本文件落实 JS parser 的设计与生成合同。P2-01/P2-02 已验收普通表达式和 statement 框架，P2-03.01 已验收 binding/assignment pattern 核心，下一完整普通函数/参数为 P2-03.02。当前 schema 8 / 62 kinds 保留旧 IDs、16 B hot / 8 B Span 与共享 extras，追加五种 pattern shapes；diagnostics schema 15。完整 JS grammar 按 IMPLEMENTATION 的 47 个 P2 子项继续实施，regexp pattern grammar 归 P2-06，实际状态由 PROGRESS 和证据记录。
+本文件落实 JS parser 的设计与生成合同。P2-01/P2-02 已验收普通表达式和 statement 框架，P2-03.01 已验收 binding/assignment pattern 核心；P2-03.02 接入普通函数/复杂参数，合同见 [FUNCTIONS](FUNCTIONS.md)。当前 schema 9 / 63 kinds 保留旧 IDs、16 B hot / 8 B Span 与共享 extras，追加 FunctionExpression；diagnostics schema 16。完整 JS grammar 按 IMPLEMENTATION 的 47 个 P2 子项继续实施，regexp pattern grammar 归 P2-06，实际状态由 PROGRESS 和证据记录。
 
 ## 规则来源与语法归属
 
@@ -20,7 +20,7 @@ P2-02.05 的 prologue 使用 scalar strict frame 与共享 legacy-span/parameter
 | regexp pattern 的 legacy/u/v grammar、captures/backrefs/properties/UnicodeSets | P2-06 | 每个 regexp literal / P2-08 |
 | recovery、context obligations与资源/推测预算 | P2-07 | P2-08 |
 
-P2-01 的 primary 框架先接入普通 forms；function/class/method 分支由后续工作包完成后进入共同框架。G2 要求全部分支与交叉 cases 验收，不能用阶段内的普通 primary 成绩代替完整语言能力。
+P2-01 的 primary 框架先接入普通 forms；P2-03.02 的普通 function expression 已进入共同框架，async/generator/arrow/class/method 分支继续按依赖实施。G2 要求全部分支与交叉 cases 验收，不能用阶段内的普通 primary 成绩代替完整语言能力。
 
 ## 单一操作符定义
 

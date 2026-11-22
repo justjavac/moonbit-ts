@@ -1,6 +1,6 @@
 # Native AST
 
-本包提供 62 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v8 保留 IDs 1–57/布局，追加 array/object/default/rest/property patterns。既有 DIRECTIVE=2048 / USE_STRICT_DIRECTIVE=4096 保持原合同。Parser 已接入 ordinary expressions、declarations、普通语句/directives 和 pattern 核心；完整函数/for-head/context grammar 按 P2 子项接入。AST 构造能力与 grammar 接受能力分别验收，根包 justjavac/ts 重导出公共类型，方法仍由此包拥有。
+本包提供 63 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v9 保留 IDs 1–62/布局，追加 FunctionExpression / 63，与 FunctionDeclaration 共用八 word extras。既有 patterns、DIRECTIVE=2048 / USE_STRICT_DIRECTIVE=4096 保持原合同。Parser 已接入 ordinary expressions/statements、patterns、普通函数与复杂参数；async/generator/arrows/完整 for-head/context grammar 按 P2 子项接入。AST 构造能力与 grammar 接受能力分别验收，根包 justjavac/ts 重导出公共类型，方法仍由此包拥有。
 
 Tree 持有 SourceText 和三块主要缓冲区：16 B 的 HotNode、8 B 的 Span、UInt32 extras。字段通过 NodeData 读取；标识符和字面量返回源区间，函数使用八 word 负载，classic for 使用四 word 负载，共享子列表使用 IndexRange。NodeData 是临时值，不放进节点数组，不为每次 projection 建立 heap box；Windows x64 的实际 native C ABI 随各 schema 的证据记录，其它系统按跨系统门禁验证。下表是当前存储；ID 1～47 保留。
 
@@ -96,10 +96,40 @@ test "build a checked native block statement list with child zero" {
 | 60 | RestElement | argument / 0 / 0 |
 | 61 | AssignmentPattern | target / initializer / 0 |
 | 62 | PatternProperty | key / value / shorthand bit 0、computed bit 1 |
+| 63 | FunctionExpression | 与 FunctionDeclaration 共用八词 extras record start / 0 / 0 |
 
 `array_pattern` / `object_pattern` 接受共享 extras range，`rest_element` / `assignment_pattern` / `pattern_property` 使用直接 child IDs。Target lists 保留 explicit ArrayHole、final rest 和 source-order；structural validation 检查 property/list/target kinds 与 reserved metadata，具体 binding/assignment/strict grammar 由 parser 检查。Computed key 和 default RHS 保持普通表达式角色。
 
-Builder 的 `data` / `kind` / `span` / `list_at` 使用同一 typed projection 读取已追加记录，不发布 Tree。`reinterpret_pattern` 仅接受 array/object/spread/plain-assignment/init-property covers，保持 NodeId/span，compound defaults/methods/accessors 在写入前拒绝；`set_identifier_role` 调整标识符角色，`recover_node` 用 ErrorNode 替换已诊断的非法目标。全部修改在 finish 之前进行，已冻结 builder 的所有别名都拒绝编辑，已发布 Tree 保持不可变。实际 grammar、测试和 native 表示见 [pattern 合同](../../docs/PATTERNS.md)。
+Builder 的 `data` / `kind` / `flags` / `span` / `list_at` 使用同一 typed projection 读取已追加记录，不发布 Tree。`reinterpret_pattern` 仅接受 array/object/spread/plain-assignment/init-property covers，保持 NodeId/span，compound defaults/methods/accessors 在写入前拒绝；`set_identifier_role` 调整标识符角色，`recover_node` 用 ErrorNode 替换已诊断的非法目标。全部修改在 finish 之前进行，已冻结 builder 的所有别名都拒绝编辑，已发布 Tree 保持不可变。实际 grammar、测试和 native 表示见 [pattern 合同](../../docs/PATTERNS.md) 与 [函数合同](../../docs/FUNCTIONS.md)。
+
+FunctionExpression 的可空 name 不占 child；两个函数 kinds 的 traversal 均按 name、type parameters、parameters、return type、body 返回。Parameters 使用普通 shared range，binding/default/rest grammar 由 parser 校验；TS reserved fields 与 ASYNC/GENERATOR flags 也可以由 builder 构造，具体语法能力以对应阶段验收为准。
+
+```mbt check
+///|
+test "build an anonymous native function with body child zero" {
+  let source = @source.SourceText(
+    b"function(){}",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let builder = @ast.Builder(source)
+  let parameters = builder.list([])
+  let body = builder.block(builder.statement_list([]), { start: 10, end: 12, })
+  let function = builder.function_expression(None, parameters, body, {
+    start: 0,
+    end: 12,
+  })
+  assert_eq(builder.flags(function), 0U)
+  let statement = builder.expression_statement(function, { start: 0, end: 12, })
+  let tree = builder.finish(
+    builder.program(builder.statement_list([statement]), { start: 0, end: 12, }),
+  )
+  tree.validate()
+  assert_eq(tree.kind(function), @ast.NodeKind::FunctionExpression)
+  assert_eq(tree.child_count(function), 1)
+  assert_eq(tree.child_at(function, 0).raw(), 0U)
+  assert_eq(builder.data(function), tree.data(function))
+}
+```
 
 kind / flags 合并在热记录第一个 UInt32；kind 是低 16 位、flags 是高 16 位。SYNTHETIC / RECOVERED 是通用 flags，ASYNC / GENERATOR 仅用于函数。未知 kind、flags、非法区间和必需列表中的空节点都拒绝。
 

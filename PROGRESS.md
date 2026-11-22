@@ -1,25 +1,25 @@
 # moonbit-ts 进度与验收记录
 
 > 更新：2026-11-22。范围与任务定义：[IMPLEMENTATION.md](IMPLEMENTATION.md)；架构与性能依据：[PLAN.md](PLAN.md)。
-> 本文件记录实际工作。实施 goal active，P0/P1与Windows G0/G1已验收；P2前17/47子项及P2-01/P2-02父项DONE，下一P2-03.02。
+> 本文件记录实际工作。实施 goal active，P0/P1与Windows G0/G1已验收；P2前18/47子项及P2-01/P2-02父项DONE，下一P2-03.03。
 
 ## 1. 当前快照
 
 | 项目 | 当前状态 |
 | --- | --- |
 | 当前阶段 | P0 / P1 已通过，P2-01/P2-02 父项 DONE，实施 P2-03 |
-| 下一项 | P2-03.02 function declaration/expression、parameters/body与函数上下文 |
-| 进行中的代码任务 | 0；P2-03.02 READY，.01代码/449native/C/时间/内存与60测量指纹已验收；P2-02.06封存于本地commit af3757e |
+| 下一项 | P2-03.03 arrow/async cover、parser/AST/scanner事务与拒绝缓存 |
+| 进行中的代码任务 | 0；P2-03.02源码/473native/C/时间/内存/79指纹已验收，P2-03.03 READY |
 | 近期任务完成 | 24 / 24（P0 / P1） |
 | 后续工作包验收 | 2 / 48（P2～P8，进入阶段前拆子任务） |
-| P2 必需子项 | 17 / 47 DONE；ordinary expression/statements/strict/directives/简单headers/Annex B、statement oracle与binding/assignment pattern核心已验收；完整function/arrow/heads/context grammar待其余子项 |
+| P2 必需子项 | 18 / 47 DONE；ordinary expressions/statements/patterns/functions、复杂参数/strict/上下文与native基线已验收；arrow/async/generator/完整heads/context grammar待其余子项 |
 | 核心父项登记 | 72，26 个 DONE 项；不是工程工时百分比 |
 | 阶段门禁通过 | 2 / 9；G0 / G1 为 Windows x64 原型与 lexer 验收 |
-| 源码基线 | ordinary expression/50operators、checked statements/declarations/NoIn、clauses/jumps、strict/directive/简单header/Annex B；新增binding/assignment patterns与基本declaration/catch hooks，AST v8 / 62 kinds、diagnostics v15；ResourceManagement默认Disabled/Tc39V1能力诊断；lexer v3/158kinds/Unicode17/七goals/253entities；完整grammar待后续 |
+| 源码基线 | ordinary expression/50operators、checked statements/declarations/NoIn、clauses/jumps、strict/directive/Annex B、patterns与基础declaration/catch hooks；新增普通function expression/复杂参数/函数上下文与Token复用/digest槽，AST v9/63kinds、diagnostics v16；ResourceManagement默认Disabled/Tc39V1能力诊断，lexer v3；完整grammar待后续 |
 | 模块配置 | justjavac/ts；MIT、默认 native、source = src |
 | 本次核对的工具链 | moon 0.1.20261118；moonc v0.10.21+dee3bb8d7-nightly |
-| 功能验证 | 当前449native/debug/release、15commands、220parser/printer定向与50AST release通过；P2-03.01四样本0/4→4/4、22valid/34invalid×24policies、44round trips/20anchor/6budget/6coordinate pairs、schema8/62kinds、双C ABI/GroupOrigin12/CoverError12/60unchanged hashes通过；固定12statement/13expression pairs与19,008generated/9,504round trips继续通过；G1历史coverage保留 |
-| 性能验证 | P2-03.01成功Module语料44,545nodes/143,408bytes、6,000raw samples/六PID/双C ABI/60unchanged fingerprints；parse-core median off/on8.413/9.188ms、consume-release69.523/71.947ms、batch10 657.529/700.260ms；Private retainedΔ2.01953125/2.5625MiB、after-releaseΔ0.125/0.140625MiB；64group batch分组/512group print-on p99 104.089ms及全部历史残留/Some[Token]继续在P8-01跟踪 |
+| 功能验证 | 当前473native/debug/release、15commands通过；P2-03.02八样本1/8→8/8、32valid/34invalid×24policies=1584checks、额外goal24checks、288round trips/32anchor/6budget、UTF8/forced hash collisions/512参数/深层defaults；双C ABI/FormalParameters12/ParameterSlot16与79unchanged hashes通过；固定12statement/13expression pairs与19,008generated/9,504round trips继续通过；G1历史coverage保留 |
+| 性能验证 | P2-03.02成功Module functions语料40,961nodes/134,065bytes、6000raw samples/六PID/双C ABI/79unchanged fingerprints；parse-core median off/on7.6532/8.5328ms、consume-release66.65895/70.93185ms、batch10 659.80295/707.44805ms；Private retainedΔ1.7578125/2.65234375MiB、after-releaseΔ1.015625/1.91015625MiB；16group batch分组/大size consume tails与全部历史残留/Some[Token]继续P8-01 |
 | 实际阻塞 | 未登记；未满足前置依赖的任务保持 TODO |
 
 文档完成不计为编译器实现；当前源码和实际验证以任务表及证据为准。
@@ -90,7 +90,7 @@
 | P1-14 | lexer 门禁 G1 | DONE | Codex | docs/evidence/P1-14.md、G1.md；193 native tests、3 工具 tests、20 进度自测、98.63% lexer / 95.40% core、35 digests / 7 measured source 通过 |
 | P2-01 | JS 表达式 | DONE | Codex | docs/evidence/P2-01.10.md；10/10必需子项DONE，ordinary expression/reference/native基线；完整primary交叉项按G2联调 |
 | P2-02 | JS 语句、声明与 ASI | DONE | Codex | docs/evidence/P2-02.06.md；6/6必需子项DONE，普通statements/NoIn/strict/directive/Annex B、固定/生成/recovery/native基线；完整patterns/functions等交叉项按P2-03/G2联调 |
-| P2-03 | pattern、function 与 arrow | IN_PROGRESS | Codex | 1/7必需子项DONE；docs/evidence/P2-03.01.md；pattern核心/基础binding hooks/native基线完成，下一.02；完整function/arrow/async/generator/方法和heads交叉按其余子项实施 |
+| P2-03 | pattern、function 与 arrow | IN_PROGRESS | Codex | 2/7必需子项DONE；docs/evidence/P2-03.02.md；pattern/普通function与复杂参数、上下文/native基线已验收；下一.03，完整arrow/async/generator/方法和heads继续按依赖 |
 | P2-04 | class、private 与 super | TODO | — | — |
 | P2-05 | 模块目标与 import / export | TODO | — | — |
 | P2-06 | regexp pattern 语法 | TODO | — | — |
@@ -160,8 +160,8 @@
 | P2-02.05 | ASI/directives/AnnexB/扩展合同 | DONE | Codex | docs/evidence/P2-02.05.md；429native/debug/release、5extension CLI cases、13prior reference pairs、3spec hashes、双C ABI/Token16、6,000samples/六memory进程/35unchanged SHA256；完整using grammar仍归P2-03.06 |
 | P2-02.06 | statement oracle/native验收 | DONE | Codex | docs/evidence/P2-02.06.md；12pairs/119nodes/24round trips/25SHA256、19,008generated checks/9,504round trips/138,240nodes、768recovery/3,174budgets/6,048mutations、436native/debug/release、15commands/5CLI gates、双C ABI、6000samples/六PID/53unchanged fingerprints；consume tails/batch/Private残留继续跟踪 |
 | P2-03.01 | binding/assignment patterns/rest/default | DONE | Codex | docs/evidence/P2-03.01.md；schema8/62kinds、旧IDs/受控编辑、四样本0/4→4/4、449native/debug/release、22valid/34invalid矩阵、44round trips/20anchor/6budget/6coordinate、50AST、双C ABI、6000samples/六PID/60unchanged fingerprints；完整heads/functions/事务继续按依赖验收 |
-| P2-03.02 | function expression/declaration/parameters | READY | — | — |
-| P2-03.03 | arrow/async cover/事务 | TODO | — | — |
+| P2-03.02 | function expression/declaration/parameters | DONE | Codex | docs/evidence/P2-03.02.md；473native/debug/release、八样本1/8→8/8、1584+24policy checks/288round trips/32anchor/6budget、双C ABI/FormalParameters12/ParameterSlot16、6000samples/六PID/79unchanged fingerprints；残留/tails/batch分组继续P8-01 |
+| P2-03.03 | arrow/async cover/事务 | READY | — | — |
 | P2-03.04 | async/generator/await/yield/strict义务 | TODO | — | — |
 | P2-03.05 | object methods/accessors/HomeObject | TODO | — | — |
 | P2-03.06 | patterns/for-await/AnnexB联调 | TODO | — | — |
@@ -270,6 +270,7 @@ P2～P8 在进入阶段前拆子任务，使用 P2-01.01 这样的稳定 ID，�
 | P2-02.05 Script 的 AST consume-release 49.033/54.713ms、大 size print/batch、after-release Private 1.242/1.926MiB | P8-01 | TODO；6000 raw samples/六PID counters/35unchanged fingerprints已保存，动态CPU/RC/allocator证据待验收 |
 | P2-02.06综合Script consume-release median11.212/11.717ms但p95/p99达48–53ms；batch10平均单次43.7/45.6ms；after-release Private0.51171875/0.890625MiB | P8-01 | TODO；6000 raw samples/六PID/53unchanged fingerprints保存，分组/尾部/batch差异需同版本动态CPU/RC/allocator与重复session定位 |
 | P2-03.01新observer/pattern语料：64group consume2.047/2.297ms但batch平均单次8.044/8.250ms；大size print-on p99104.089ms；after-release Private0.125/0.140625MiB | P8-01 | TODO；6000raw samples/六PID/60unchanged fingerprints保存，场景/轮次/尾部差异与真实对象/RC/allocator待动态profile；不与旧observer直接比较 |
+| P2-03.02 functions语料：16group consume1.9936/2.1939ms但batch平均单次7.902325/8.23324ms；大size consume p99100.1684/107.9582ms；after-release Private1.015625/1.91015625MiB | P8-01 | TODO；6000raw samples/六PID/79unchanged fingerprints保存，重复session/实际对象/RC/allocator与CPU定位待验收；OS counter不能确认无泄漏 |
 
 P5 的局部转译门禁通过不能关闭这些事项；G7 / G8 需要全部有相应证据。
 
@@ -320,8 +321,9 @@ P5 的局部转译门禁通过不能关闭这些事项；G7 / G8 需要全部有
 | 2026-11-22 | 建立本地源码检查点93dbbab；P2-02.06锁定完整12statement pairs，加入type/span/nullability/fields与raw/placed comment metadata验证 | 固定oracle2/12→12/12、119nodes/24round trips、431native/4adapter release、15verification commands与25fixture hashes通过；P2-02.06仍IN_PROGRESS，生成oracle/recovery/综合性能未验收 |
 | 2026-11-22 | 完成独立statement模型、role/span/table对照、恢复/预算/raw mutation与五家综合Script语料，保留固定metadata合同与全部历史原始证据 | P2-02.06及P2-02父项DONE；19,008checks/9,504round trips、768/3,174/6,048组合、436native/debug/release、6000samples/六PID/双C ABI/53unchanged fingerprints；consume tails/batch/Private残留登记P8-01；P2-03.01 READY |
 | 2026-11-22 | 完成nested binding/assignment patterns、default/rest、分组/role/UTF8/恢复/预算、未发布AST编辑与基础declaration/catch hooks；扩展observer并保留原始失败和回归记录 | P2-03.01 DONE，17/47子项；449native/debug/release、四样本0/4→4/4、双C ABI/GroupOrigin12/CoverError12、6000samples/六PID/60unchanged hashes；中size batch/大size print tails与OS残留继续P8-01；.02 READY |
+| 2026-11-22 | 完成普通function declaration/expression、复杂/default/rest参数、参数前frame/strict/duplicate与原Token复用/digest槽、shared AST/printer；保留真实失败/回归/C/时间/内存 | P2-03.02 DONE，18/47子项；473native/debug/release、八样本1/8→8/8、双C ABI/FormalParameters12/ParameterSlot16、6000samples/六PID/79unchanged hashes；batch分组/consume tails/Private残留继续P8-01；.03 READY |
 
-下一检查点：P2-03.02落实function declaration/expression、named/anonymous、simple/non-simple parameters、body/return/new.target与函数上下文进入/恢复。基本declaration/catch patterns已接入，完整heads/for-await/Tc39V1资源管理和声明/catch/函数交叉交P2-03.06；arrow/async/generator/参数义务与事务按其余子项实施，regexp pattern归P2-06。场景分组/consume/print/batch成本与Private残留保留，完整JS/TS/项目编译及P2～P8门禁仍未完成。
+下一检查点：P2-03.03落实普通/async arrow、cover grammar、parser/AST/scanner事务、拒绝缓存与monotonic work/nonce；P2-03.04接入完整async/generator/await/yield和参数义务。普通function与复杂参数已验收，完整heads/for-await/Tc39V1资源管理和声明/catch/函数交叉交P2-03.06；regexp pattern归P2-06。场景分组/consume/print/batch成本与Private残留保留，完整JS/TS/项目编译及P2～P8门禁仍未完成。
 
 tools/progress.mbtx当前实际核对72父项/47子项/9门禁、依赖/父子项/证据与可执行下一leaf，累计24native自测；历史P0-10的20项报告保持原始版本，新层级证据随P2-01.01快照保存。
 

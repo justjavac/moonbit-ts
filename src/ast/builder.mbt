@@ -360,13 +360,10 @@ pub fn Builder::block(
 }
 
 ///|
-/// Append a function using a fixed eight-word extras record.
-///
-/// Record order is name, parameter start/len, body, return type, type-parameter
-/// start/len, reserved zero. Child access uses source order rather than record
-/// order. Missing children use NULL_NODE, preserving legal child zero.
-pub fn Builder::function_declaration(
+/// Store both function kinds in the same checked eight-word cold record.
+fn Builder::function_record(
   self : Builder,
+  kind : NodeKind,
   name : NodeId?,
   parameters : IndexRange,
   body : NodeId,
@@ -375,7 +372,7 @@ pub fn Builder::function_declaration(
   return_type? : NodeId,
   flags~ : UInt32 = 0U,
 ) -> NodeId raise AstError {
-  self.check_room(FunctionDeclaration, flags, span)
+  self.check_room(kind, flags, span)
   if 8 > self.max_extras - self.extras.length() {
     raise AstError::CapacityLimit
   }
@@ -408,7 +405,7 @@ pub fn Builder::function_declaration(
   self.extras.push(types.start().reinterpret_as_uint())
   self.extras.push(types.length().reinterpret_as_uint())
   self.extras.push(0U)
-  self.append(FunctionDeclaration, first, 0U, 0U, span, flags)
+  self.append(kind, first, 0U, 0U, span, flags)
 }
 
 ///|

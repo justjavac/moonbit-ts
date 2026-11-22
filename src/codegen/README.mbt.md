@@ -30,9 +30,28 @@ test "native printer preserves grouped non-directive with paren nodes omitted" {
 
 print 接收 immutable Tree，返回连续 Bytes。它直接复制源区间和注释；输出使用 core/buffer，避免把每个 token 构造为 String。compact 只改变空白，保留必需的 token 分隔与 line-comment 换行。
 
-当前支持 ordinary primary、全部 binary/logical/unary/update/assignment、conditional/sequence、members/calls/spread/new/optional chain、array/object/template/tagged template、meta/import，以及 P0 的变量/简单函数/block。Boolean/null/this 使用语义值输出，regexp/String/BigInt/private name 保留 raw 源区间。输出重建 power 左侧 unary、nullish/logical、constructor、numeric member 与已完成 chain 作为新 postfix base 的必要分组；即使输入省略 paren nodes 也保持语义。无效 assignment/update targets、recovery nodes、TS payload 等返回 AstError；完整 printer/maps 在 P4 验收。
+当前支持 ordinary primary、全部 binary/logical/unary/update/assignment、conditional/sequence、members/calls/spread/new/optional chain、array/object/template/tagged template、meta/import，以及普通变量/block/function declarations/expressions/复杂参数。Boolean/null/this 使用语义值输出，regexp/String/BigInt/private name 保留 raw 源区间。输出重建 power 左侧 unary、nullish/logical、constructor、numeric member 与已完成 chain 作为新 postfix base 的必要分组；即使输入省略 paren nodes 也保持语义。无效 assignment/update targets、recovery nodes、TS payload 等返回 AstError；完整 printer/maps 在 P4 验收。
 
 普通 var/let/const 的 initializer 使用 AssignmentExpression，逗号分隔 declarators；array/object binding patterns、解构赋值、default/rest 和基本 catch patterns 已接入。Pattern printer 保留 holes、原始 name/key spelling、computed fields 与默认值的普通表达式，leading object-pattern assignment 在 statement 位置恢复括号。Script/CommonJs 的合法 let reference 由 parser source-goal 决定；省略括号时 `(let)[x]` 输出 `(let[x]);`，保持 statement lookahead。Scope/strict 合法性仍由 parse result/后续语义阶段提供。
+
+两个普通函数 kinds 共用 header/body 输出，支持 named/anonymous expression、pattern/default/rest 参数、call/member/tagged/new 位置和实际 directive prologue。Bare function-expression postfix 在 initializer 内沿用合法语法，statement prefix 才恢复必要分组；不会因为通用 postfix helper 而无条件加入额外 paren nodes。Raw Unicode/escaped names、参数/body 注释、nullable fields 和 ASYNC/GENERATOR schema bits 保留；后两种 grammar 的 parser 接入仍按 P2-03.04 验收。
+
+```mbt check
+///|
+test "native function printer preserves a bare expression call and complex parameters" {
+  let source = @source.SourceText(
+    b"const f=function(a=new.target,...rest){return a;};const x=function(){}();",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  let output = @codegen.print(result.tree, compact=true)
+  assert_eq(output, source.bytes().to_owned())
+  assert_false(
+    @parser.parse(source.revise(output).unwrap(), lang=JavaScript).has_errors(),
+  )
+}
+```
 
 六种普通控制语句保留 header/body 的源顺序和注释，支持 pretty/compact。Classic for 只输出三个 nullable clause 的实际内容，两个 semicolons 始终存在；initializer 和 declaration initializer 在需要时恢复 NoIn 分组。For-of 的 literal let prefix 和 bare async 恢复必要分组。任意 builder 树的 if consequent 若沿 statement tail 留下未匹配 if，打印器增加 block 保持外层 else 的绑定。ForOf AST 的 await bit 可以打印，parser 的 for-await 接入仍归 P2-03.06。
 

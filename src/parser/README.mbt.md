@@ -2,9 +2,9 @@
 
 parse 的输入为 owning SourceText，内存入口显式指定 Lang，默认 SourceType 为 Module。返回 ParseResult 拥有 AST、SourceText 和结构化诊断，tokens / comments 是只读视图。默认 comments = Collect、tokens = false、preserve_parens = true。
 
-顶层和 block 共用 source-order statement-list 入口；block 的 `}` 由所属 block 消费，EOF 缺失闭合符的恢复 block span 覆盖到 EOF，包括尾部 trivia。顶层多余 `}` 保存一个消费实际字节的 ErrorNode，并继续后续 statements。显式 semicolon 延长 statement span；EOF、closing brace 或 LineTerminator 的 ASI 不制造 EmptyStatement。表达式先消费合法 continuation，因此 `a\n(b)`、`a\n[b]` 和 `a\n/r/g` 仍分别是 call、member 和 division，`a\n++b` 则拆为两条语句。Strict directives 与简单函数 Annex B 位置已接入，完整函数/参数/交叉 contexts 继续由 P2-03/P2-07/G2 验收。
+顶层和 block 共用 source-order statement-list 入口；block 的 `}` 由所属 block 消费，EOF 缺失闭合符的恢复 block span 覆盖到 EOF，包括尾部 trivia。顶层多余 `}` 保存一个消费实际字节的 ErrorNode，并继续后续 statements。显式 semicolon 延长 statement span；EOF、closing brace 或 LineTerminator 的 ASI 不制造 EmptyStatement。表达式先消费合法 continuation，因此 `a\n(b)`、`a\n[b]` 和 `a\n/r/g` 仍分别是 call、member 和 division，`a\n++b` 则拆为两条语句。Strict directives、普通函数/复杂参数与既有 Annex B 位置已接入；async/generator/arrows 和完整交叉 contexts 继续由 P2-03/P2-07/G2 验收。
 
-Root 与 function body 的 prologue 只接受未扩展的 StringLiteral expression statements；精确无转义的 `use strict` 激活 strict。转义、分组、非 prologue 的相同文字不激活，普通 block 也不是 directive scope。所有前置 legacy strings 和简单函数的名称/参数 canonical duplicates 在 strict 激活后补查；内层函数退出恢复外层 strict。Sloppy if/else 与 label 允许普通 function declarations，loop/with 基础 Statement 仍拒绝。
+Root 与 function body 的 prologue 只接受未扩展的 StringLiteral expression statements；精确无转义的 `use strict` 激活 strict。转义、分组、非 prologue 的相同文字不激活，普通 block 也不是 directive scope。所有前置 legacy strings、函数名称和参数 binding names 在 strict 激活后补查；strict 或 non-simple 参数拒绝 canonical duplicates，non-simple 参数禁止直接 use-strict directive，即使外层已经 strict。内层函数退出恢复外层 strict。Sloppy if/else 与 label 允许普通 function declarations，loop/with 基础 Statement 仍拒绝。
 
 `resource_management` 默认 Disabled；显式 Tc39V1 当前返回带版本参数的 UnsupportedSyntax，保留 source 与选择，不扫描 token/comments。固定规范、后续 grammar/释放语义和原生开关见 [资源管理合同](../../docs/RESOURCE_MANAGEMENT.md)。
 
@@ -30,9 +30,37 @@ test "native strict function directive checks headers and restores outer Script"
 }
 ```
 
-普通 var/let/const 接受 Unicode/escaped BindingIdentifier 和 nested array/object patterns，保留 Binding 角色、initializer 和逗号列表。实际 strict frame 拒绝 eval/arguments 及 strict 保留名称，Module 还限制 await；let/const 禁止 binding 名为 let。缺失 const 或 destructuring initializer 使用 MissingInitializer，非法 binding 使用 InvalidBindingIdentifier。Script/CommonJs 的 `let=1`、`let.x`、`let in obj` 和 `let(...)` 是 IdentifierReference；`let [` / `let {` 或 BindingIdentifier lookahead 才进入声明。Lookahead 的 work/token/trivia 在预算及去重合同内；函数参数和 for-head 的最终 pattern/context 联调继续在 P2-03。
+普通 var/let/const 接受 Unicode/escaped BindingIdentifier 和 nested array/object patterns，保留 Binding 角色、initializer 和逗号列表。实际 strict frame 拒绝 eval/arguments 及 strict 保留名称，Module 还限制 await；let/const 禁止 binding 名为 let。缺失 const 或 destructuring initializer 使用 MissingInitializer，非法 binding 使用 InvalidBindingIdentifier。Script/CommonJs 的 `let=1`、`let.x`、`let in obj` 和 `let(...)` 是 IdentifierReference；`let [` / `let {` 或 BindingIdentifier lookahead 才进入声明。Lookahead 的 work/token/trivia 在预算及去重合同内；普通函数参数已使用同一 binding primitive，完整 for-head/context 联调继续在 P2-03.06。
 
 Array/object/default/rest/property patterns 共用 source-local cover 输入并保持原 NodeId/span。Binding 的 target names 为 Binding，assignment names 为 Reference，非 computed key 为 Name；computed key/default RHS 是普通 +In expression islands。Rest 必须是无 initializer/无 trailing comma 的最后一项，object binding rest 只接受 Identifier，assignment rest 接受 simple target。省略括号时仍保留分组来源和角色限制。未转换的 object CoverInitializedName 和重复 __proto__ 在 root 完成时报告，真正的 patterns 采用自身规则。详见 [pattern 合同](../../docs/PATTERNS.md)。
+
+普通 function declaration 要求 name，FunctionExpression 接受具名或匿名。参数可为 Identifier、array/object binding pattern、plain default 或最后一个 rest，rest 可以包含 binding pattern。函数 frame 在参数前进入，default 中允许 new.target；收集 BoundNames 时跳过 computed key/default RHS/嵌套函数，重复名称使用可复用 inline digest/index 槽并在碰撞后比较 canonical bytes。退出恢复 strict、function depth、loop/switch/label 和共享 scratch。完整合同见 [FUNCTIONS](../../docs/FUNCTIONS.md)。
+
+```mbt check
+///|
+test "ordinary native function parameters allow new target before the body" {
+  let source = @source.SourceText(
+    b"const f=function(a=new.target,...rest){return a;};",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  result.tree.validate()
+  guard result.tree.data(result.tree.child_at(result.tree.root(), 0))
+    is VariableStatement(_, declarations) else {
+    fail("declaration")
+  }
+  guard result.tree.data(result.tree.list_at(declarations, 0))
+    is VariableDeclarator(_, Some(function)) else {
+    fail("initializer")
+  }
+  guard result.tree.data(function)
+    is FunctionExpression(None, _, parameters, None, _) else {
+    fail("function")
+  }
+  assert_eq(parameters.length(), 2)
+}
+```
 
 if/else、while、do/while、classic for、for-in、for-of 已接入 source-order AST。Else 绑定最近的 if；条件括号不生成 ParenthesizedExpression。单条 body 共用 Statement 入口，拒绝 lexical declarations；只有 sloppy if/else 的普通 function 位置按 Annex B 允许，block 内允许 list declarations。Missing body 保留 closing brace/else/EOF，使用空-span ErrorNode。Do 完成 body 后才消费自己的结尾 while，条件后允许同一行 semicolon insertion。
 
@@ -132,7 +160,7 @@ test "statement lists retain ASI and caller-owned block boundaries" {
 }
 ```
 
-此阶段支持 Unicode / escaped / contextual 标识符、ordinary literals、regexp 词法边界/flags、全部 22 binary / 3 logical / 7 unary / 2 update / 16 assignment positions、conditional/sequence，以及成员访问、call/spread/new、optional chain、array/object/template/tagged template、meta/dynamic import 框架和 P0 的声明、括号、block、简单 function / return、基本 ASI。Methods/accessors 等按后续子项接入。所有扫描区域执行 UTF-8 合法性检查；原文无需先转成整份 UTF-16 String。
+此阶段支持 Unicode / escaped / contextual 标识符、ordinary literals、regexp 词法边界/flags、全部 22 binary / 3 logical / 7 unary / 2 update / 16 assignment positions、conditional/sequence，以及成员访问、call/spread/new、optional chain、array/object/template/tagged template、meta/dynamic import 框架、普通 declarations/blocks/function expressions/复杂 parameters/return 和 ASI。Methods/accessors、arrows/async/generator 等按后续子项接入。所有扫描区域执行 UTF-8 合法性检查；原文无需先转成整份 UTF-16 String。
 
 Regexp 的 pattern grammar 由 P2-06 验证；当前通过词法边界/flags 不代表完整 pattern 已合法。JSX、完整 JS / TS grammar、作用域 early errors、类型检查与 lowering 仍待后续阶段。超出当前支持集的 keyword / syntax 会返回诊断；TypeScript / JSX / TSX 入口返回 UnsupportedLanguage。Module 默认 strict，拒绝 legacy octal / non-octal 前导零数字与 string escape；Script / CommonJs 的完整 strict directive 在 P2 实施。Literal 的 legacy facts 保存在 AST flags，关闭 token 表也不会丢失。普通字符串完整 escape 已扫描验证，AST / printer 保持 raw；需要值时用 owning CookedStore 显式请求 UTF-16 units。
 
@@ -167,7 +195,7 @@ test "native assignments distinguish declaration commas and conditional arms" {
 }
 ```
 
-Array/object literals 保留 explicit ArrayHole、spread 与 source-order properties。普通 key 为 Name、shorthand value 为独立 Reference、computed key 为 expression；string/number/BigInt key 保持 raw。空列表、尾逗号与数组孔洞分别表示，非 computed 的 __proto__ setter 使用 raw 快路径，候选 escape 按需 canonical decode；同一对象内重复 setter 拒绝。Methods/accessors 与 cover/pattern 转换由 P2-03 接入，当前相应输入会产生诊断。
+Array/object literals 保留 explicit ArrayHole、spread 与 source-order properties。普通 key 为 Name、shorthand value 为独立 Reference、computed key 为 expression；string/number/BigInt key 保持 raw。空列表、尾逗号与数组孔洞分别表示，非 computed 的 __proto__ setter 使用 raw 快路径，候选 escape 按需 canonical decode；同一对象内重复 setter 拒绝。Cover/pattern 转换已接入，methods/accessors 继续由 P2-03.05 实施。
 
 Member 的普通属性保存 IdentifierRole.Name，接受 reserved / contextual / escaped IdentifierName；computed 属性使用 expression，private spelling 保存含 # 的 raw 区间。私有名称先接入 member 和 private-in 角色，所属 class / private scope 的合法性由 P2-04/P4 验收；delete private member 已拒绝。Call/new 接受 spread 和尾逗号，共用 parser scratch；dynamic import 直接保存 source/options IDs，不保留无用的参数 extras。
 

@@ -28,6 +28,8 @@ pub fn directive_corpus(Int32) -> Bytes?
 
 pub fn expression_corpus(Int32) -> Bytes?
 
+pub fn function_corpus(Int32) -> Bytes?
+
 pub fn operator_corpus(Int32) -> Bytes?
 
 pub fn pattern_corpus(Int32) -> Bytes?

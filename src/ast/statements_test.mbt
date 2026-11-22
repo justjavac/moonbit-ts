@@ -8,7 +8,7 @@ test "statement-list classification uses all stable kinds without changing their
     let kind = @ast.NodeKind::from_id(raw.reinterpret_as_uint()).unwrap()
     assert_eq(kind.is_statement_list_item(), ids.contains(kind.id()))
   }
-  assert_eq(@ast.SCHEMA_VERSION, 8U)
+  assert_eq(@ast.SCHEMA_VERSION, 9U)
 }
 
 ///|

@@ -32,6 +32,7 @@ fn expression_prefix(
     labels: [],
     legacy_directives: [],
     parameter_scratch: [],
+    parameter_slots: [],
     groups: [],
     rest_commas: [],
     cover_errors: [],

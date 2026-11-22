@@ -15,8 +15,8 @@ test "control schema appends six stable kinds without changing earlier IDs" {
     assert_true(kind.is_statement_list_item())
   }
   assert_eq(@ast.NodeKind::PrivateIdentifier.id(), 41U)
-  assert_eq(@ast.NODE_KIND_COUNT, 62)
-  assert_eq(@ast.SCHEMA_VERSION, 8U)
+  assert_eq(@ast.NODE_KIND_COUNT, 63)
+  assert_eq(@ast.SCHEMA_VERSION, 9U)
 }
 
 ///|

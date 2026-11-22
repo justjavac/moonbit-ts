@@ -109,6 +109,7 @@ fn Context::primary(self : Context) -> Parsed raise {
           },
         }
       }
+      KwFunction => self.function(declaration=false)
       LeftParen => {
         self.advance()
         let inner = self.expression(1)

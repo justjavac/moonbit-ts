@@ -118,6 +118,25 @@ fn Printer::expression(
     BooleanLiteral(value) => self.write(if value { b"true" } else { b"false" })
     NullLiteral => self.write(b"null")
     ThisExpression => self.write(b"this")
+    FunctionExpression(name, types, parameters, return_type, body) => {
+      let parens = 18 < parent
+      if parens {
+        self.write(b"(")
+      }
+      self.function(
+        id,
+        name,
+        types,
+        parameters,
+        return_type,
+        body,
+        require_name=false,
+      )
+      if parens {
+        self.comments_before(span.end)
+        self.write(b")")
+      }
+    }
     ParenthesizedExpression(inner) => {
       self.write(b"(")
       self.expression(inner, 0)
@@ -579,42 +598,16 @@ fn Printer::statement(
       self.indent()
       self.write(b"}")
     }
-    FunctionDeclaration(name, types, parameters, return_type, body) => {
-      if types.length() != 0 ||
-        return_type is Some(_) ||
-        self.tree.kind(body) != Block {
-        raise InvalidPayload
-      }
-      if (self.tree.flags(id) & @ast.ASYNC) != 0U {
-        self.write(b"async ")
-      }
-      self.write(b"function")
-      if (self.tree.flags(id) & @ast.GENERATOR) != 0U {
-        self.write(b"*")
-      }
-      guard name is Some(name) else { raise InvalidPayload }
-      if self.tree.kind(name) != Identifier {
-        raise InvalidPayload
-      }
-      self.write(b" ")
-      self.expression(name, 0)
-      self.write(b"(")
-      for i in 0..<parameters.length() {
-        if i > 0 {
-          self.write(if self.compact { b"," } else { b", " })
-        }
-        let parameter = self.tree.list_at(parameters, i)
-        if self.tree.kind(parameter) != Identifier {
-          raise InvalidPayload
-        }
-        self.expression(parameter, 0)
-      }
-      self.write(b")")
-      if !self.compact {
-        self.write(b" ")
-      }
-      self.statement(body, function_body=true)
-    }
+    FunctionDeclaration(name, types, parameters, return_type, body) =>
+      self.function(
+        id,
+        name,
+        types,
+        parameters,
+        return_type,
+        body,
+        require_name=true,
+      )
     IfStatement(_, _, _)
     | WhileStatement(_, _)
     | DoWhileStatement(_, _)

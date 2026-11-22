@@ -98,7 +98,8 @@ async fn main {
           task == "p2-02-04" ||
           task == "p2-02-05" ||
           task == "p2-02-06" ||
-          task == "p2-03-01"
+          task == "p2-03-01" ||
+          task == "p2-03-02"
         ) &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser9Arguments) == 40, \"Arguments ABI\");\n"
@@ -113,7 +114,8 @@ async fn main {
           task == "p2-02-04" ||
           task == "p2-02-05" ||
           task == "p2-02-06" ||
-          task == "p2-03-01"
+          task == "p2-03-01" ||
+          task == "p2-03-02"
         ) &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser13StatementList) == 12, \"StatementList ABI\");\n"
@@ -125,7 +127,8 @@ async fn main {
           task == "p2-02-04" ||
           task == "p2-02-05" ||
           task == "p2-02-06" ||
-          task == "p2-03-01"
+          task == "p2-03-01" ||
+          task == "p2-03-02"
         ) &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser10LabelFrame) == 16, \"LabelFrame ABI\");\n"
@@ -134,14 +137,21 @@ async fn main {
       })
     let source = @fs.read_file(source_path).text()
     let additional = additional +
-      (if task is ("p2-02-05" | "p2-02-06" | "p2-03-01") && name == "frontend" {
+      (if task is ("p2-02-05" | "p2-02-06" | "p2-03-01" | "p2-03-02") &&
+        name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts5lexer5Token) == 16, \"parameter token ABI\");\n"
       } else {
         ""
       })
     let additional = additional +
-      (if task == "p2-03-01" && name == "frontend" {
+      (if task is ("p2-03-01" | "p2-03-02") && name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser11GroupOrigin) == 12, \"GroupOrigin ABI\");\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser10CoverError) == 12, \"CoverError ABI\");\n"
+      } else {
+        ""
+      })
+    let additional = additional +
+      (if task == "p2-03-02" && name == "frontend" {
+        "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser16FormalParameters) == 12, \"FormalParameters ABI\");\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser13ParameterSlot) == 16, \"ParameterSlot ABI\");\n"
       } else {
         ""
       })
@@ -502,6 +512,54 @@ async fn main {
         })
       }
     }
+    if task == "p2-03-02" && name == "frontend" {
+      excerpts.push(
+        excerpt(
+          source, "struct _M0TP39justjavac2ts6parser16FormalParameters {", 8,
+        ),
+      )
+      excerpts.push(
+        excerpt(source, "struct _M0TP39justjavac2ts6parser13ParameterSlot {", 8),
+      )
+      assert_false(
+        source.contains(
+          "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts6parser16FormalParameters)",
+        ),
+      )
+      assert_true(
+        source.contains(
+          "sizeof(struct _M0TP39justjavac2ts6parser13ParameterSlot)",
+        ),
+      )
+      for
+        marker in [
+          "_M0MP39justjavac2ts6parser7Context16binding__element(", "_M0MP39justjavac2ts6parser7Context17formal__parameter(",
+          "_M0MP39justjavac2ts6parser7Context18formal__parameters(", "_M0MP39justjavac2ts6parser7Context16function_2einner(",
+          "_M0MP39justjavac2ts6parser7Context27function__strict__directive(", "_M0MP39justjavac2ts6parser7Context25collect__parameter__names(",
+          "_M0MP39justjavac2ts6parser7Context26validate__parameter__names(", "_M0MP39justjavac2ts6parser7Context15parameter__hash(",
+          "_M0MP39justjavac2ts6parser7Context19register__parameter(", "_M0MP39justjavac2ts3ast7Builder28function__expression_2einner(",
+          "_M0MP39justjavac2ts3ast7Builder29function__declaration_2einner(", "_M0MP39justjavac2ts3ast7Builder24function__record_2einner(",
+          "_M0FP39justjavac2ts3ast13project__data(", "_M0MP39justjavac2ts7codegen7Printer8function(",
+          "_M0MP39justjavac2ts7codegen7Printer15binding__target(",
+        ] {
+        let body = function_body(source, marker)
+        assert_false(
+          body.contains(
+            "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts3ast4Tree)",
+          ),
+        )
+        assert_false(
+          body.contains(
+            "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts6parser7Context)",
+          ),
+        )
+        excerpts.push({
+          "marker": marker,
+          "has_direct_malloc": body.contains("moonbit_malloc("),
+          "text": body,
+        })
+      }
+    }
     records.push({
       "name": name,
       "source": source_path,
@@ -592,6 +650,11 @@ async fn main {
       "Both real C units assert HotNode16/Span8/IndexRange8/NodeData48; frontend retains Parsed16/Arguments40/StatementList12/LabelFrame16/Token16 and adds inline GroupOrigin12/CoverError12. Twelve complete converter/projection/marker/printer definitions and direct-malloc presence are saved. Reclassification changes scalar kind/metadata fields in unpublished arrays while keeping IDs/spans; common typed projection does not allocate a heap Tree per read. Actual decoding, diagnostics, array growth and RC are dynamic profiling work, and parser transactions/nonce rollback remain P2-03.03 requirements."
     } else {
       "Not a pattern representation audit."
+    },
+    "function_note": if task == "p2-03-02" {
+      "Both actual native C units assert HotNode16/Span8/IndexRange8/NodeData48; frontend also asserts Parsed16/Arguments40/StatementList12/LabelFrame16/Token16/GroupOrigin12/CoverError12 and new FormalParameters12/ParameterSlot16. Fifteen complete binding/function/parameter/hash/constructor/projection/printer definitions and direct-malloc presence are preserved. The shared eight-word function record and reusable scalar token/digest-index arrays avoid per-function Context or per-preview Tree construction. Actual canonical decoding, diagnostics, array growth, RC and complete call-chain costs remain dynamic profiling work. Arrows/async/generator/transactions and full-language/cross-system acceptance remain later tasks."
+    } else {
+      "Not an ordinary-function representation audit."
     },
   }
   @fs.write_file(path, result.stringify(indent=2), create_mode=CreateNew)

@@ -24,6 +24,17 @@ pub fn Builder::kind(self : Builder, id : NodeId) -> NodeKind raise AstError {
 }
 
 ///|
+/// Read appended syntax flags without publishing or allocating a Tree.
+///
+/// The packed flag word is returned as UInt32; its allowed bits depend on
+/// the node kind. Unknown source-local NodeIds are rejected before reading.
+/// This is a read-only operation, including after finish freezes every
+/// builder alias, and does not expose the mutable hot buffer.
+pub fn Builder::flags(self : Builder, id : NodeId) -> UInt32 raise AstError {
+  self.record(id).kind_flags >> 16
+}
+
+///|
 /// Read the source byte interval of an appended node.
 pub fn Builder::span(
   self : Builder,
