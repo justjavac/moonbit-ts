@@ -1,0 +1,78 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#cfg(target="native")
+async fn main {
+  let args = @env.args()
+  guard args[1:] is [executable] else {
+    abort("run_scans requires the built native scan_main executable")
+  }
+  let reports : Array[Json] = []
+  for round in 0..<2 {
+    let classes = if round == 0 { ["identifier", "whitespace", "string", "comment"] } else {
+      ["comment", "string", "whitespace", "identifier"]
+    }
+    for length in [0, 7, 15, 16, 31, 32, 64, 128, 256, 512, 4096, 65536] {
+      for class in classes {
+        let output = @shell.Cmd(executable, [class, length.to_string()]).output()
+        output.check()
+        let report = @json.parse(output.stdout())
+        guard report is {
+          "backend": String("native"), "workload": String("ascii-prefix-prototype-not-complete-lexer"),
+          "measurements": Array(measurements), ..
+        } else { abort("invalid scanner benchmark report") }
+        assert_eq(measurements.length(), 6)
+        let mut expected : String? = None
+        let mut expected_batch : String? = None
+        for measurement in measurements {
+          guard measurement is {
+            "name": String(name), "checksum": String(checksum),
+            "statistics": { "count": Number(300.0, ..), "median": Number(median, ..), .. },
+            "raw_samples": Array(raw), ..
+          } else { abort("invalid scan measurement") }
+          assert_eq(raw.length(), 300)
+          if name.has_suffix("batch16") || name.has_suffix("batch16-release") {
+            match expected_batch {
+              None => expected_batch = Some(checksum)
+              Some(value) => assert_eq(value, checksum)
+            }
+          } else {
+            match expected {
+              None => expected = Some(checksum)
+              Some(value) => assert_eq(value, checksum)
+            }
+          }
+          if length >= 128 &&
+            (name == "scalar-bytes" || name == "simd-prepared" || name == "prepare-simd-release") {
+            println("round=\{round} class=\{class} bytes=\{length} \{name}: \{median} us")
+          }
+        }
+        assert_eq(expected, Some(length.to_string()))
+        assert_eq(expected_batch, Some((length * 16).to_string()))
+        reports.push({ "round": round, "result": report })
+      }
+    }
+  }
+  let result : Json = {
+    "schema_version": 1, "backend": "native",
+    "toolchain": @json.parse((@fs.read_file("toolchain.lock.json")).text()),
+    "boundary": "ASCII prefix scan; same scalar predicates; prepared buffers copied before timing except preparation modes, which include copy/allocation/release; all tails scalar",
+    "reports": reports,
+  }
+  @fs.write_file("docs/evidence/p0-06-scans.json", result.stringify(indent=2))
+  println("Saved docs/evidence/p0-06-scans.json")
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("run_scans requires --target native")
+}

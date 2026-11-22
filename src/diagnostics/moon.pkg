@@ -1,0 +1,5 @@
+import {
+  "justjavac/ts/source",
+}
+
+supported_targets = "native"

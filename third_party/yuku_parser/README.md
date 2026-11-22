@@ -1,0 +1,1 @@
+Pinned canonical ASCII Git inputs, upstream parser snapshots and MIT license support native grammar/AST differential tests; manifest.json records the exact commit, bytes, options, coordinates and SHA256.

@@ -1,0 +1,6 @@
+import {
+  "justjavac/ts/bench/support",
+  "moonbitlang/core/bench",
+}
+
+supported_targets = "native"

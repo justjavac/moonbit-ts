@@ -1,0 +1,12 @@
+import {
+  "justjavac/ts/lexer" @native,
+  "justjavac/ts/source",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/json",
+}
+
+supported_targets = "native"
+
+import {
+  "moonbitlang/async",
+} for "test"

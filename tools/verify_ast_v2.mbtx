@@ -1,0 +1,115 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Bind the actual commands and saved raw artifacts to this schema acceptance.
+async fn main {
+  let path = "docs/evidence/p2-01-02-acceptance.json"
+  assert_false(@fs.exists(path), msg="acceptance evidence already exists")
+  let commands = [
+    ["test", "src/ast", "--release", "--target", "native", "--deny-warn"],
+    ["bench", "--release", "--target", "native"],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/generate_ast_operators.mbtx",
+      "--check", "--report", "docs/evidence/p2-01-02-generation.json",
+    ],
+    [
+      "fmt", "--check", "tools/generate_ast_operators.mbtx", "tools/run_ast_v2_bench.mbtx",
+      "tools/measure_ast_v2_memory.mbtx", "tools/audit_ast_v2_c.mbtx", "tools/summarize_ast_v2.mbtx",
+      "tools/verify_ast_v2.mbtx",
+    ],
+  ]
+  let results : Array[Json] = []
+  for arguments in commands {
+    let output = @shell.Cmd("moon", arguments).output()
+    let command = ["moon", ..arguments]
+    results.push({
+      "command": command,
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+    })
+    @fs.write_file(
+      "_build/ast-v2-acceptance.json",
+      @json.to_json(results).stringify(indent=2),
+    )
+    output.check()
+  }
+  guard @json.parse(@fs.read_file("_build/native-verification.json").text())
+    is Array(checks) &&
+    checks.length() >= 13 else {
+    abort("missing full native verification")
+  }
+  for check in checks {
+    guard check is { "exit_code": Number(0.0, ..), .. } else {
+      abort("full native verification failed")
+    }
+  }
+  let c = @json.parse(
+    @fs.read_file("docs/evidence/p2-01-02-c-audit.json").text(),
+  )
+  guard c
+    is {
+      "records": Array(probes),
+      "sizeof": {
+        "HotNode": Number(16.0, ..),
+        "Span": Number(8.0, ..),
+        "NodeData": Number(48.0, ..),
+        "Parsed": Number(16.0, ..),
+        ..
+      },
+      ..
+    } else {
+    abort("missing C ABI")
+  }
+  assert_eq(probes.length(), 2)
+  for probe in probes {
+    guard probe is { "exit_code": Number(0.0, ..), .. } else {
+      abort("C ABI probe failed")
+    }
+  }
+  let summary = @json.parse(
+    @fs.read_file("docs/evidence/p2-01-02-ast-summary.json").text(),
+  )
+  guard summary is { "timing": Array(timing), "memory": Array(memory), .. } else {
+    abort("missing native AST summary")
+  }
+  assert_eq(timing.length(), 18)
+  for row in timing {
+    guard row is { "statistics": { "count": Number(600.0, ..), .. }, .. } else {
+      abort("incomplete raw-sample pool")
+    }
+  }
+  assert_eq(memory.length(), 2)
+  for row in memory {
+    guard row
+      is { "private_retained_delta": { "count": Number(3.0, ..), .. }, .. } else {
+      abort("incomplete process pool")
+    }
+  }
+  let result : Json = {
+    "task": "P2-01.02",
+    "backend": "native",
+    "host": "Windows x64",
+    "commands": results,
+    "full_native_verification_commands": checks.length(),
+    "operator_positions": 50,
+    "node_kinds": 41,
+    "raw_timing_samples": 10800,
+    "independent_memory_processes": 6,
+    "artifacts": [
+      "docs/evidence/p2-01-02-generation.json", "docs/evidence/p2-01-02-c-audit.json",
+      "docs/evidence/p2-01-02-ast-timing.json", "docs/evidence/p2-01-02-ast-memory.json",
+      "docs/evidence/p2-01-02-ast-summary.json",
+    ],
+    "boundary": "AST/metadata and P0 migration acceptance; moon bench has no registered benchmark entries, so performance evidence is supplied by the actual native AST executables. Complete JS grammar and parser throughput remain later P2 work.",
+  }
+  @fs.write_file(path, result.stringify(indent=2), create_mode=CreateNew)
+  println("Accepted native AST/operator evidence with real command outputs")
+}

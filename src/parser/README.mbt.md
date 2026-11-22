@@ -1,0 +1,282 @@
+# Native parser
+
+parse 的输入为 owning SourceText，内存入口显式指定 Lang，默认 SourceType 为 Module。返回 ParseResult 拥有 AST、SourceText 和结构化诊断，tokens / comments 是只读视图。默认 comments = Collect、tokens = false、preserve_parens = true。
+
+顶层和 block 共用 source-order statement-list 入口；block 的 `}` 由所属 block 消费，EOF 缺失闭合符的恢复 block span 覆盖到 EOF，包括尾部 trivia。顶层多余 `}` 保存一个消费实际字节的 ErrorNode，并继续后续 statements。显式 semicolon 延长 statement span；EOF、closing brace 或 LineTerminator 的 ASI 不制造 EmptyStatement。表达式先消费合法 continuation，因此 `a\n(b)`、`a\n[b]` 和 `a\n/r/g` 仍分别是 call、member 和 division，`a\n++b` 则拆为两条语句。Strict directives 与简单函数 Annex B 位置已接入，完整函数/参数/交叉 contexts 继续由 P2-03/P2-07/G2 验收。
+
+Root 与 function body 的 prologue 只接受未扩展的 StringLiteral expression statements；精确无转义的 `use strict` 激活 strict。转义、分组、非 prologue 的相同文字不激活，普通 block 也不是 directive scope。所有前置 legacy strings 和简单函数的名称/参数 canonical duplicates 在 strict 激活后补查；内层函数退出恢复外层 strict。Sloppy if/else 与 label 允许普通 function declarations，loop/with 基础 Statement 仍拒绝。
+
+`resource_management` 默认 Disabled；显式 Tc39V1 当前返回带版本参数的 UnsupportedSyntax，保留 source 与选择，不扫描 token/comments。固定规范、后续 grammar/释放语义和原生开关见 [资源管理合同](../../docs/RESOURCE_MANAGEMENT.md)。
+
+```mbt check
+///|
+test "native strict function directive checks headers and restores outer Script" {
+  let source = @source.SourceText(
+    b"function f(a){'use strict';return a;}with(x);",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript, source_type=Script)
+  assert_false(result.has_errors())
+  let invalid = @parser.parse(
+    source.revise(b"function f(a,a){'use strict';}").unwrap(),
+    lang=JavaScript,
+    source_type=Script,
+  )
+  assert_true(
+    invalid
+    .diagnostics()
+    .any(diagnostic => diagnostic.code == DuplicateParameter),
+  )
+}
+```
+
+普通 var/let/const 接受 Unicode/escaped BindingIdentifier，保留 Binding 角色、initializer 和逗号列表。实际 strict frame 拒绝 eval/arguments 及 strict 保留名称，Module 还限制 await；let/const 禁止 binding 名为 let。缺失 const initializer 使用 MissingInitializer，非法 binding 使用 InvalidBindingIdentifier。Script/CommonJs 的 `let=1`、`let.x`、`let in obj` 和 `let(...)` 是 IdentifierReference；`let [` / `let {` 或 BindingIdentifier lookahead 才进入声明。Lookahead 的 work/token/trivia 在预算及去重合同内；完整 binding patterns 在 P2-03。
+
+if/else、while、do/while、classic for、for-in、for-of 已接入 source-order AST。Else 绑定最近的 if；条件括号不生成 ParenthesizedExpression。单条 body 共用 Statement 入口，拒绝 lexical declarations；只有 sloppy if/else 的普通 function 位置按 Annex B 允许，block 内允许 list declarations。Missing body 保留 closing brace/else/EOF，使用空-span ErrorNode。Do 完成 body 后才消费自己的结尾 while，条件后允许同一行 semicolon insertion。
+
+Classic for 必需两个 semicolons；initializer 为 NoIn，condition/update 恢复 +In，空 clause 保存 NULL_NODE。For-in 右侧接受 Expression，for-of 接受 AssignmentExpression；loop owner 检查单 declarator、initializer、simple target 和 literal let/async lookahead。Annex B `for(var x=0 in obj)` 只在实际 sloppy frame 接受，Module 或 directive strict 拒绝。Destructuring、for-await 和资源管理 grammar 在 P2-03.06 接入，当前 for-await 返回 UnsupportedSyntax。
+
+Switch 保留 ordered cases、可空 default test 和 consequent 的 statement-list，拒绝重复 default；case/default/closing brace 留给 switch。Try 要求 catch 或 finally，检查 clause order；catch 支持可空 parameter 和 BindingIdentifier，patterns 待 P2-03.06。With 在实际 strict frame 拒绝，包括 Module 和 directive strict。Throw 后禁止 LineTerminator，包括注释换行；missing argument 保存空-span ErrorNode，保留下一语句/clause。
+
+Break/continue 的可选 label 遵守 no-LineTerminator；return 使用相同的既有 newline/ASI 合同，函数内及 CommonJs wrapper 允许 return。Unlabelled break 要求 loop 或 switch，continue 要求 loop；labelled break 可指向活动 label，labelled continue 要求该 label 的最终 body 为 iteration statement。连续 labels 一次收集后分类，普通 block/if/with 的 label 不是 iteration target。Label 与 jump 使用 Name 角色，raw names 按源字节比较，escape 候选按需解码；不做 Unicode normalization。进入函数时隔离外层 loop/switch/label，退出恢复调用者。Label lookahead、名称比较和深度都计入单调 work budget。
+
+```mbt check
+///|
+test "native clause parsing retains labels and optional catch binding" {
+  let source = @source.SourceText(
+    b"L:while(x){switch(y){default:break L;}}try{}catch{}",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  let tree = result.tree
+  assert_true(
+    tree.data(tree.child_at(tree.root(), 0)) is LabeledStatement(_, _),
+  )
+  guard tree.data(tree.child_at(tree.root(), 1))
+    is TryStatement(_, Some(handler), None) else {
+    fail("expected try with catch")
+  }
+  assert_true(tree.data(handler) is CatchClause(None, _))
+  tree.validate()
+}
+```
+
+```mbt check
+///|
+test "native controls preserve nullable for clauses and nearest else" {
+  let source = @source.SourceText(
+    b"if(ok)for(;active;)step();else done();",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript, preserve_parens=false)
+  assert_false(result.has_errors())
+  let tree = result.tree
+  guard tree.data(tree.child_at(tree.root(), 0))
+    is IfStatement(_, consequent, Some(_)) else {
+    fail("expected if with alternate")
+  }
+  guard tree.data(consequent) is ForStatement(None, Some(condition), None, _) else {
+    fail("expected only condition clause")
+  }
+  assert_eq(tree.raw_text(condition), b"active"[:])
+  tree.validate()
+}
+```
+
+```mbt check
+///|
+test "native declarations retain binding lists and sloppy let references" {
+  let source = @source.SourceText(
+    b"let a,b=(c,d);",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  guard result.tree.data(result.tree.child_at(result.tree.root(), 0))
+    is VariableStatement(Let, declarations) else {
+    fail("expected lexical declaration")
+  }
+  assert_eq(declarations.length(), 2)
+  let reference = @parser.parse(
+    source.revise(b"let=1;").unwrap(),
+    lang=JavaScript,
+    source_type=Script,
+  )
+  assert_false(reference.has_errors())
+  assert_eq(
+    reference.tree.kind(reference.tree.child_at(reference.tree.root(), 0)),
+    ExpressionStatement,
+  )
+}
+```
+
+```mbt check
+///|
+test "statement lists retain ASI and caller-owned block boundaries" {
+  let source = @source.SourceText(
+    b"{a\nb;}c\n++d",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  let tree = result.tree
+  assert_eq(tree.child_count(tree.root()), 3)
+  let block = tree.child_at(tree.root(), 0)
+  assert_eq(tree.kind(block), Block)
+  assert_eq(tree.child_count(block), 2)
+  assert_eq(tree.span(block), { start: 0, end: 6, })
+  tree.validate()
+}
+```
+
+此阶段支持 Unicode / escaped / contextual 标识符、ordinary literals、regexp 词法边界/flags、全部 22 binary / 3 logical / 7 unary / 2 update / 16 assignment positions、conditional/sequence，以及成员访问、call/spread/new、optional chain、array/object/template/tagged template、meta/dynamic import 框架和 P0 的声明、括号、block、简单 function / return、基本 ASI。Methods/accessors 等按后续子项接入。所有扫描区域执行 UTF-8 合法性检查；原文无需先转成整份 UTF-16 String。
+
+Regexp 的 pattern grammar 由 P2-06 验证；当前通过词法边界/flags 不代表完整 pattern 已合法。JSX、完整 JS / TS grammar、作用域 early errors、类型检查与 lowering 仍待后续阶段。超出当前支持集的 keyword / syntax 会返回诊断；TypeScript / JSX / TSX 入口返回 UnsupportedLanguage。Module 默认 strict，拒绝 legacy octal / non-octal 前导零数字与 string escape；Script / CommonJs 的完整 strict directive 在 P2 实施。Literal 的 legacy facts 保存在 AST flags，关闭 token 表也不会丢失。普通字符串完整 escape 已扫描验证，AST / printer 保持 raw；需要值时用 owning CookedStore 显式请求 UTF-16 units。
+
+Primary 位置将最近的 Slash/SlashEquals 以 RegExp 重新解释；binary 后续仍用 Div，trivia 和 token 表只保留一次。元数据只读取已验证 token 的最多八个 ASCII flag 后缀，没有调用重新扫描整个 pattern 的公开 parts helper。Regexp body 的 UTF-8 由 scanner 检查，body span 为字节，Tree.raw_text 保留 delimiters/flags。Escaped true/false/null/this 不作为 keyword primary，普通 escaped IdentifierReference 保留正确角色。
+
+操作符绑定力/结合性来自共享 metadata，power 右结合；未经分组的 UnaryExpression 不能位于 power 左侧，?? 不能直接与 &&/|| 混用。分组事实独立于 ParenthesizedExpression 节点，因此 preserve_parens 两种模式接受结果一致。Postfix ++/-- 前不允许 LineTerminator，prefix 可跨换行；simple target、Module 中 eval/arguments target 和 unqualified delete 均有独立诊断。Escaped keyword operators 拒绝；尚待 function/class/strict-frame 联调的边界由后续子项负责。
+
+## 使用
+
+Template/tagged template 保留 raw content、NoSubstitution/Head/Middle/Tail 与 invalid-escape marker。Parser 用 shared expression/quasi scratch，在 substitution 完成后只重扫当前 `}`；nested template、object braces、regexp 与后续 calls/new 不重复生成 token。Untagged invalid escape 返回 InvalidTemplateEscape，tagged 模式保留 undefined TV；非法 UTF-8/EOF 始终是错误。TV/TRV 通过 owning lexer API 按需读取，解析不创建每个 quasi 的 String/CookedText。Substitution 已支持完整 comma/conditional/assignment 表达式；function/class 等后续 primary 按 G2 联调。
+
+赋值与条件分支按右结合解析，条件节点保留 test/consequent/alternate 三个 source-order children。逗号表达式使用一个 SequenceExpression 和共享列表，分组中的嵌套 sequence 保持独立。变量初始化、参数、数组元素、object value 使用 AssignmentExpression，逗号在这些位置分隔列表；括号、computed key/member、template substitution 使用完整 Expression。NoIn 是内部 expression 入口的标量许可：受限调用停止外层 in，条件 consequent 和括号/列表等语法岛恢复 +In，alternate 继承调用者许可；classic for initializer 已使用该入口。
+
+```mbt check
+///|
+test "native assignments distinguish declaration commas and conditional arms" {
+  let source = @source.SourceText(
+    b"const x=a,y=(b,c);a?b+=c:d??=e;",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript, preserve_parens=false)
+  assert_false(result.has_errors())
+  let tree = result.tree
+  assert_eq(tree.child_count(tree.child_at(tree.root(), 0)), 2)
+  let expression = tree.child_at(tree.child_at(tree.root(), 1), 0)
+  guard tree.data(expression) is ConditionalExpression(_, consequent, alternate) else {
+    fail("expected conditional")
+  }
+  assert_true(tree.data(consequent) is AssignmentExpression(_, _, AddAssign))
+  assert_true(tree.data(alternate) is AssignmentExpression(_, _, NullishAssign))
+  tree.validate()
+}
+```
+
+Array/object literals 保留 explicit ArrayHole、spread 与 source-order properties。普通 key 为 Name、shorthand value 为独立 Reference、computed key 为 expression；string/number/BigInt key 保持 raw。空列表、尾逗号与数组孔洞分别表示，非 computed 的 __proto__ setter 使用 raw 快路径，候选 escape 按需 canonical decode；同一对象内重复 setter 拒绝。Methods/accessors 与 cover/pattern 转换由 P2-03 接入，当前相应输入会产生诊断。
+
+Member 的普通属性保存 IdentifierRole.Name，接受 reserved / contextual / escaped IdentifierName；computed 属性使用 expression，private spelling 保存含 # 的 raw 区间。私有名称先接入 member 和 private-in 角色，所属 class / private scope 的合法性由 P2-04/P4 验收；delete private member 已拒绝。Call/new 接受 spread 和尾逗号，共用 parser scratch；dynamic import 直接保存 source/options IDs，不保留无用的参数 extras。
+
+每段连续 optional chain 只包一个 ChainExpression，call 的 optional 位和 member 的 optional 位分别保留；括号结束该段。可赋值的 `(a?.b).c` 与不可赋值的 `a?.b.c` 在两种 parens 模式下区别一致。New 保留有/无参数括号并检查未分组 optional/import 构造目标。import.meta 仅 Module，new.target 允许当前普通函数与 CommonJs wrapper；完整 arrow/class/function context 按后续工作包联调。ImportCall 接受一或两个非 spread 参数，错误恢复仍给出结构化诊断。
+
+```mbt check
+///|
+test "native parse result owns its source and tree" {
+  let source = @source.SourceText(
+    b"/* comment */const x=(1+2);",
+    file_id=@source.FileId::from_index(9).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript, tokens=true)
+  assert_false(result.has_errors())
+  result.tree.validate()
+  assert_eq(result.comments().length(), 1)
+  assert_eq(result.tokens().length(), 10)
+  assert_eq(result.tree.node_count(), 8)
+}
+```
+
+FileId / Generation 由所属会话分配，NodeId 只在其 Tree 内有效。source.revise 发布新 generation；保留旧 ParseResult 可继续读取旧源码，旧 NodeRef 不能解析到新树。
+
+```mbt check
+///|
+test "native primary literals and legacy facts require no token table" {
+  let source = @source.SourceText(
+    b"077;true;0xffn;/x/giu;",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript, source_type=Script)
+  assert_false(result.has_errors())
+  assert_eq(result.tokens().length(), 0)
+  let tree = result.tree
+  tree.validate()
+  let number = tree.child_at(tree.child_at(tree.root(), 0), 0)
+  assert_eq(tree.flags(number), @ast.LEGACY_OCTAL_NUMBER)
+  let regexp = tree.child_at(tree.child_at(tree.root(), 3), 0)
+  assert_eq(tree.data(regexp), RegExpLiteral({ start: 16, end: 17, }, 38U))
+}
+```
+
+```mbt check
+///|
+test "operator grammar retains grouping without parenthesis nodes" {
+  let source = @source.SourceText(
+    b"(-a)**b;(a??b)||c;a++;",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript, preserve_parens=false)
+  assert_false(result.has_errors())
+  result.tree.validate()
+  assert_eq(result.tree.child_count(result.tree.root()), 3)
+  let first = result.tree.child_at(
+    result.tree.child_at(result.tree.root(), 0),
+    0,
+  )
+  assert_true(result.tree.data(first) is BinaryExpression(_, _, Exponent))
+}
+```
+
+## 诊断与预算
+
+```mbt check
+///|
+test "native collections retain holes and distinct shorthand roles" {
+  let source = @source.SourceText(
+    b"[a,,...b];({x,[key]:value});",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let parsed = @parser.parse(source, lang=JavaScript, preserve_parens=false)
+  assert_false(parsed.has_errors())
+  let tree = parsed.tree
+  tree.validate()
+  let array = tree.child_at(tree.child_at(tree.root(), 0), 0)
+  assert_eq(tree.kind(tree.child_at(array, 1)), ArrayHole)
+  let object_node = tree.child_at(tree.child_at(tree.root(), 1), 0)
+  let shorthand = tree.child_at(object_node, 0)
+  assert_eq(tree.identifier_role(tree.child_at(shorthand, 0)), Name)
+  assert_eq(tree.identifier_role(tree.child_at(shorthand, 1)), Reference)
+}
+```
+
+```mbt check
+///|
+test "optional call and grouped chain retain explicit native AST boundaries" {
+  let source = @source.SourceText(
+    b"a?.b?.();(a?.b).c;new C;new C();",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript, preserve_parens=false)
+  assert_false(result.has_errors())
+  let tree = result.tree
+  tree.validate()
+  let chain = tree.child_at(tree.child_at(tree.root(), 0), 0)
+  guard tree.data(chain) is ChainExpression(inner) else {
+    fail("expected chain")
+  }
+  assert_true(tree.data(inner) is CallExpression(_, _, true))
+  let grouped = tree.child_at(tree.child_at(tree.root(), 1), 0)
+  assert_true(tree.data(grouped) is MemberExpression(_, _, false, false))
+  assert_eq(tree.kind(tree.child_at(grouped, 0)), ChainExpression)
+  let without = tree.child_at(tree.child_at(tree.root(), 2), 0)
+  let with_empty = tree.child_at(tree.child_at(tree.root(), 3), 0)
+  assert_true(tree.data(without) is NewExpression(_, _, false))
+  assert_true(tree.data(with_empty) is NewExpression(_, _, true))
+}
+```
+
+语法失败返回诊断及可恢复的 ErrorNode，不通过 panic 表示。缺失表达式或成员名保留 caller-owned colon、comma、closing delimiter 与后续 operator/postfix token；ErrorNode 使用 RECOVERED 和空 byte span 表示缺失内容。例如 a?b.:c 保留原冒号，只报告缺失的 property name。恢复循环必须消费 token 或退出；root / block 都检查实际输入进度。return 的换行限制和 operator precedence 由共同定义控制。
+
+max_nodes 默认 1,000,000；max_work 默认 10,000,000，计入输入字节、grammar advance、regexp/template 重读的 delimiter 字节与 metadata 后缀工作；max_depth 默认 128。输入字节在 scanner 构造前计入预算，预算不足时不扫描未消费区域。max_nodes <= 0 返回 NodeBudgetExceeded，max_work 不足或 max_depth <= 0 返回 WorkBudgetExceeded；失败结果保留 owning SourceText 和一个空 Program。正常及非终止恢复返回后，两份 shared scratch 与 depth 恢复到调用者的 checkpoint；终止预算丢弃整个未发布 Context，不将其继续复用。旧 ParseResult 保持可读。实际 OOM 遵循 native runtime；P0 的资源/批量基线与每个新增子项的真实 native 基准分别保留。
+
+scanner 在一个 token 消费路径上收集注释，EOF token 仅收集一次。完整 lookahead / rewind 和模式切换在 P1-10 实现。

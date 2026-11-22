@@ -1,0 +1,100 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/source"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn decode_rune(BytesView, Int32) -> Rune
+
+pub fn validate_utf8(BytesView) -> Unit raise Utf8Error
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror LineMapError {
+  InvalidUtf8(Int32)
+  InvalidByteOffset(Int32)
+  ByteOffsetInsideScalar(Int32)
+  InvalidLine(Int32)
+  InvalidColumn(line~ : Int32, column~ : Int32)
+  ColumnInsideSurrogatePair(line~ : Int32, column~ : Int32)
+  LineBudgetExceeded
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror Utf8Error {
+  InvalidSequence(Int32)
+}
+
+// Types and methods
+#derive(Eq, Hash, @debug.Debug)
+pub struct FileId(UInt32)
+pub fn FileId::from_index(Int32) -> Self?
+pub fn FileId::raw(Self) -> UInt32
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Generation(UInt64)
+pub fn Generation::from_raw(UInt64) -> Self
+pub fn Generation::next(Self) -> Self?
+pub fn Generation::raw(Self) -> UInt64
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InvalidUtf8Policy {
+  Reject
+  Replace
+}
+
+pub struct LineMap {
+  // private fields
+}
+pub fn LineMap::LineMap(SourceText, invalid_utf8? : InvalidUtf8Policy, max_lines? : Int32) -> Self raise LineMapError
+pub fn LineMap::byte_offset(Self, Int32, Int32) -> Int32 raise LineMapError
+pub fn LineMap::line_count(Self) -> Int32
+pub fn LineMap::line_start(Self, Int32) -> Int32?
+pub fn LineMap::position(Self, Int32) -> Position raise LineMapError
+pub fn LineMap::source(Self) -> SourceText
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Position {
+  byte_offset : Int32
+  utf16_offset : Int32
+  line : Int32
+  column : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Rune {
+  code : UInt32
+  width : Int32
+  valid : Bool
+}
+pub fn Rune::utf16_width(Self) -> Int32
+
+pub struct SourceText {
+  bytes : BytesView
+  file_id : FileId
+  generation : Generation
+}
+pub fn SourceText::SourceText(BytesView, file_id~ : FileId, generation? : Generation) -> Self
+pub fn SourceText::bytes(Self) -> BytesView
+pub fn SourceText::file_id(Self) -> FileId
+pub fn SourceText::generation(Self) -> Generation
+pub fn SourceText::length(Self) -> Int32
+pub fn SourceText::revise(Self, BytesView) -> Self?
+pub fn SourceText::slice(Self, Span) -> BytesView?
+pub fn SourceText::span(Self, Int32, Int32) -> Span?
+pub fn SourceText::validate_utf8(Self) -> Unit raise Utf8Error
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Span {
+  start : Int32
+  end : Int32
+}
+pub fn Span::is_valid(Self) -> Bool
+pub fn Span::length(Self) -> Int32?
+
+// Type aliases
+
+// Traits

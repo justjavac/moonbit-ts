@@ -1,0 +1,58 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#cfg(target="native")
+async fn main {
+  guard @env.args()[1:] is [] else {
+    abort("verify_lexer_registry takes no arguments")
+  }
+  let arguments = [
+    "test", "--release", "--target", "native", "src/lexer/registry_ucd_test.mbt",
+  ]
+  let output = @shell.Cmd("moon", arguments).output()
+  if output.exit_code() != 0 {
+    @stdio.stderr.write(output.stderr())
+    @stdio.stderr.write(output.stdout())
+  }
+  output.check()
+  let report = @json.parse(
+    @fs.read_file("_build/p1-01-registry-differential.json").text(),
+  )
+  guard report
+    is {
+      "backend": String("native"),
+      "mismatches": Number(0.0, ..),
+      "scalar_positions_checked": Number(1114112.0, ..),
+      ..
+    } else {
+    abort("invalid native registry report")
+  }
+  let command = ["moon", ..arguments]
+  let evidence : Json = {
+    "command": command,
+    "exit_code": output.exit_code(),
+    "stdout": output.stdout(),
+    "stderr": output.stderr(),
+    "result": report,
+  }
+  @fs.write_file(
+    "docs/evidence/p1-01-registry-differential.json",
+    evidence.stringify(indent=2),
+  )
+  println(evidence.stringify(indent=2))
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("verify_lexer_registry requires --target native")
+}

@@ -1,0 +1,234 @@
+///|
+/// Version of the structured native diagnostics schema.
+pub const SCHEMA_VERSION : UInt32 = 15U
+
+///|
+/// Diagnostic categories with stable IDs, separate from upstream TS codes.
+#derive(Debug, Eq)
+pub(all) enum Code {
+  UnexpectedToken
+  ExpectedToken
+  ExpectedExpression
+  UnterminatedComment
+  UnterminatedString
+  InvalidUtf8
+  UnsupportedSyntax
+  UnsupportedLanguage
+  NodeBudgetExceeded
+  WorkBudgetExceeded
+  InvalidAst
+  InvalidIdentifier
+  InvalidIdentifierEscape
+  InvalidNumber
+  InvalidStringEscape
+  UnterminatedRegExp
+  InvalidRegExpFlags
+  UnterminatedTemplate
+  InvalidJsxText
+  InvalidAssignmentTarget
+  InvalidExponentiation
+  InvalidNullishMix
+  InvalidDelete
+  InvalidEscapedOperator
+  InvalidOptionalChain
+  InvalidNewCallee
+  InvalidImportCall
+  InvalidMetaProperty
+  InvalidPrivateName
+  InvalidObjectProperty
+  DuplicateProto
+  InvalidTemplateEscape
+  InvalidBindingIdentifier
+  MissingInitializer
+  InvalidForHead
+  InvalidJumpTarget
+  DuplicateLabel
+  LineTerminatorAfterThrow
+  DuplicateDefault
+  StrictWith
+  InvalidTry
+  DuplicateParameter
+}
+
+///|
+/// Read the stable diagnostic identity without formatting its message.
+pub fn Code::id(self : Code) -> UInt32 {
+  match self {
+    UnexpectedToken => 1001U
+    ExpectedToken => 1002U
+    ExpectedExpression => 1003U
+    UnterminatedComment => 1004U
+    UnterminatedString => 1005U
+    InvalidUtf8 => 1006U
+    UnsupportedSyntax => 1007U
+    UnsupportedLanguage => 1008U
+    NodeBudgetExceeded => 2001U
+    WorkBudgetExceeded => 2002U
+    InvalidAst => 3001U
+    InvalidIdentifier => 1009U
+    InvalidIdentifierEscape => 1010U
+    InvalidNumber => 1011U
+    InvalidStringEscape => 1012U
+    UnterminatedRegExp => 1013U
+    InvalidRegExpFlags => 1014U
+    UnterminatedTemplate => 1015U
+    InvalidJsxText => 1016U
+    InvalidAssignmentTarget => 1017U
+    InvalidExponentiation => 1018U
+    InvalidNullishMix => 1019U
+    InvalidDelete => 1020U
+    InvalidEscapedOperator => 1021U
+    InvalidOptionalChain => 1022U
+    InvalidNewCallee => 1023U
+    InvalidImportCall => 1024U
+    InvalidMetaProperty => 1025U
+    InvalidPrivateName => 1026U
+    InvalidObjectProperty => 1027U
+    DuplicateProto => 1028U
+    InvalidTemplateEscape => 1029U
+    InvalidBindingIdentifier => 1030U
+    MissingInitializer => 1031U
+    InvalidForHead => 1032U
+    InvalidJumpTarget => 1033U
+    DuplicateLabel => 1034U
+    LineTerminatorAfterThrow => 1035U
+    DuplicateDefault => 1036U
+    StrictWith => 1037U
+    InvalidTry => 1038U
+    DuplicateParameter => 1039U
+  }
+}
+
+///|
+/// The ordered severity of a diagnostic.
+#derive(Debug, Eq, ToJson)
+pub(all) enum Severity {
+  Error
+  Warning
+}
+
+///|
+/// Parameters retained structurally until a message is requested.
+#derive(Debug, Eq, ToJson)
+pub(all) enum Parameter {
+  Text(String)
+  Number(Int32)
+}
+
+///|
+/// Immutable diagnostic value with byte offsets and retained parameters.
+///
+/// parameters() returns a read-only view; construction copies the parameter
+/// sequence to prevent a caller's mutable scratch array changing this value.
+#derive(Debug)
+pub struct Diagnostic {
+  code : Code
+  severity : Severity
+  span : @source.Span
+  priv parameters : Array[Parameter]
+}
+
+///|
+/// Create a structural diagnostic; source ownership belongs to the parse result.
+pub fn Diagnostic::Diagnostic(
+  code : Code,
+  span : @source.Span,
+  severity~ : Severity = Error,
+  parameters~ : ArrayView[Parameter] = [],
+) -> Diagnostic {
+  { code, span, severity, parameters: parameters.to_owned(), }
+}
+
+///|
+/// Read diagnostic parameters without exposing mutable storage.
+pub fn Diagnostic::parameters(self : Diagnostic) -> ArrayView[Parameter] {
+  self.parameters[:]
+}
+
+///|
+/// Format the initial message only when the caller asks for it.
+pub fn Diagnostic::message(self : Diagnostic) -> String {
+  match self.code {
+    UnexpectedToken => "Unexpected token."
+    ExpectedToken =>
+      match self.parameters.get(0) {
+        Some(Text(value)) => "Expected \{value}."
+        _ => "Expected a token."
+      }
+    ExpectedExpression => "Expected an expression."
+    UnterminatedComment => "Unterminated block comment."
+    UnterminatedString => "Unterminated string literal."
+    InvalidUtf8 => "Invalid UTF-8 source bytes."
+    UnsupportedSyntax =>
+      match self.parameters.get(0) {
+        Some(Text(feature)) => "Syntax extension \{feature} is not implemented."
+        _ => "Syntax is not supported by this prototype."
+      }
+    UnsupportedLanguage => "Language is not supported by this prototype."
+    NodeBudgetExceeded => "AST node or payload budget exceeded."
+    WorkBudgetExceeded => "Parser work or nesting budget exceeded."
+    InvalidAst => "Invalid AST schema or node reference."
+    InvalidIdentifier => "Invalid identifier spelling."
+    InvalidIdentifierEscape => "Invalid Unicode escape in identifier."
+    InvalidNumber =>
+      "Invalid numeric literal spelling or strict-mode legacy form."
+    InvalidStringEscape =>
+      "Invalid escape sequence or strict-mode legacy escape."
+    UnterminatedRegExp => "Unterminated regular expression literal."
+    UnterminatedTemplate => "Unterminated template literal."
+    InvalidJsxText => "Unescaped closing delimiter in JSX text."
+    InvalidRegExpFlags =>
+      "Invalid, duplicate, or incompatible regular expression flags."
+    InvalidAssignmentTarget => "Invalid assignment or update target."
+    InvalidExponentiation =>
+      "A unary expression must be parenthesized on the left of exponentiation."
+    InvalidNullishMix =>
+      "Nullish coalescing cannot mix with logical operators without parentheses."
+    InvalidDelete =>
+      "A private member or a strict unqualified identifier cannot be deleted."
+    InvalidEscapedOperator =>
+      "A keyword operator cannot contain a Unicode escape."
+    InvalidOptionalChain => "Invalid optional-chain link."
+    InvalidNewCallee => "Invalid unparenthesized constructor expression."
+    InvalidImportCall =>
+      "Dynamic import requires one or two non-spread arguments."
+    InvalidMetaProperty => "Invalid meta property or enclosing context."
+    InvalidPrivateName =>
+      "A private name requires a member or brand-check role."
+    InvalidObjectProperty =>
+      "Invalid object property or missing property value."
+    DuplicateProto =>
+      "An object literal cannot contain duplicate __proto__ setters."
+    InvalidTemplateEscape =>
+      "An untagged template cannot contain an invalid escape."
+    InvalidBindingIdentifier =>
+      "Invalid binding identifier or restricted declaration name."
+    MissingInitializer => "A const declaration requires an initializer."
+    InvalidForHead => "Invalid for statement header or declaration."
+    InvalidJumpTarget => "Invalid break or continue target in this context."
+    DuplicateLabel =>
+      "A label cannot duplicate an active label in this function."
+    LineTerminatorAfterThrow => "A line terminator cannot follow throw."
+    DuplicateDefault => "A switch cannot contain more than one default clause."
+    StrictWith => "A with statement is forbidden in strict code."
+    InvalidTry =>
+      "A try statement requires catch or finally in the prescribed order."
+    DuplicateParameter =>
+      "Strict function parameters cannot contain duplicate names."
+  }
+}
+
+///|
+/// Export a stable structural representation without eagerly formatting text.
+pub impl ToJson for Diagnostic with fn to_json(self) {
+  {
+    "code": self.code.id(),
+    "severity": if self.severity == Error {
+      "error"
+    } else {
+      "warning"
+    },
+    "span": self.span,
+    "parameters": self.parameters,
+  }
+}

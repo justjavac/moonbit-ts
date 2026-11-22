@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "entities": 253,
+  "reference": "yuku 0.28.1 f215d1f25322751162ec46219dfde5c7314396c4; https://www.w3.org/TR/xhtml1/dtds.html#h-A2",
+  "source": "D:/github/yuku/src/spec/jsx_entities.zig",
+  "source_sha256": "c330f31a6824cfeaf505b825e06c2df9a11dd4ded701bee85dfafafec62bad53",
+  "input": "schema/jsx.entities.tsv",
+  "input_sha256": "9d0a73d40e0f3bfea20e27c5078329dc8159253f23cd25ba8df0bc2d4f0c2179",
+  "license": "third_party/jsx_entities/LICENSE",
+  "license_sha256": "8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f"
+}

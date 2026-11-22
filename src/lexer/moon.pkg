@@ -1,0 +1,18 @@
+import {
+  "justjavac/ts/source",
+  "justjavac/ts/ast",
+  "justjavac/ts/diagnostics",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/v128",
+}
+
+supported_targets = "native"
+
+import {
+  "justjavac/ts/source",
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/string",
+} for "test"

@@ -1,0 +1,440 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/lexer"
+
+import {
+  "justjavac/ts/ast",
+  "justjavac/ts/diagnostics",
+  "justjavac/ts/source",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const ASCII_DECIMAL : UInt32 = 16
+
+pub const ASCII_HEX : UInt32 = 32
+
+pub const ASCII_ID_CONTINUE : UInt32 = 2
+
+pub const ASCII_ID_START : UInt32 = 1
+
+pub const ASCII_LINE_TERMINATOR : UInt32 = 8
+
+pub const ASCII_WHITE_SPACE : UInt32 = 4
+
+pub const BRACED_UNICODE_ESCAPE : UInt32 = 256
+
+pub const CATEGORY_ASSIGNMENT : UInt32 = 128
+
+pub const CATEGORY_AWAIT_CONTEXT : UInt32 = 8192
+
+pub const CATEGORY_BINARY : UInt32 = 32
+
+pub const CATEGORY_CONTEXTUAL : UInt32 = 8
+
+pub const CATEGORY_IDENTIFIER_NAME : UInt32 = 1024
+
+pub const CATEGORY_KEYWORD : UInt32 = 1
+
+pub const CATEGORY_LITERAL : UInt32 = 2048
+
+pub const CATEGORY_LOGICAL : UInt32 = 64
+
+pub const CATEGORY_PROPOSAL : UInt32 = 16384
+
+pub const CATEGORY_PUNCTUATOR : UInt32 = 4096
+
+pub const CATEGORY_RESERVED : UInt32 = 2
+
+pub const CATEGORY_STRICT : UInt32 = 4
+
+pub const CATEGORY_TYPESCRIPT : UInt32 = 16
+
+pub const CATEGORY_UNARY : UInt32 = 256
+
+pub const CATEGORY_UPDATE : UInt32 = 512
+
+pub const HAS_ENTITY : UInt32 = 1024
+
+pub const HAS_ESCAPE : UInt32 = 2
+
+pub const INVALID_ESCAPE : UInt32 = 4
+
+pub const JSX_ATTRIBUTE : UInt32 = 2048
+
+pub const JSX_ENTITY_COUNT : Int32 = 253
+
+pub const KEYWORD_COUNT : Int32 = 85
+
+pub const LEGACY_NON_OCTAL_DECIMAL : UInt32 = 16
+
+pub const LEGACY_NON_OCTAL_ESCAPE : UInt32 = 128
+
+pub const LEGACY_OCTAL : UInt32 = 8
+
+pub const LEGACY_OCTAL_ESCAPE : UInt32 = 64
+
+pub const LINE_CONTINUATION : UInt32 = 512
+
+pub const NEWLINE_BEFORE : UInt32 = 1
+
+pub const NUMERIC_SEPARATOR : UInt32 = 32
+
+pub const REGEXP_DOT_ALL : UInt32 = 16
+
+pub const REGEXP_GLOBAL : UInt32 = 2
+
+pub const REGEXP_HAS_INDICES : UInt32 = 1
+
+pub const REGEXP_IGNORE_CASE : UInt32 = 4
+
+pub const REGEXP_MULTILINE : UInt32 = 8
+
+pub const REGEXP_STICKY : UInt32 = 128
+
+pub const REGEXP_UNICODE : UInt32 = 32
+
+pub const REGEXP_UNICODE_SETS : UInt32 = 64
+
+pub const SCHEMA_VERSION : UInt32 = 3
+
+pub const TOKEN_FLAGS_MASK : UInt32 = 4095
+
+pub const TOKEN_KIND_COUNT : Int32 = 158
+
+pub const UNICODE_ID_CONTINUE_COUNT : Int32 = 149240
+
+pub const UNICODE_ID_START_COUNT : Int32 = 145916
+
+pub const UNICODE_VERSION : String = "17.0.0"
+
+pub fn ascii_flags(Byte) -> UInt32
+
+pub fn identifier_continue(UInt32) -> Bool
+
+pub fn identifier_start(UInt32) -> Bool
+
+pub fn keyword(BytesView) -> TokenKind?
+
+pub fn line_terminator(UInt32) -> Bool
+
+pub fn regexp_flag(Byte) -> UInt32
+
+pub fn unicode_id_continue(UInt32) -> Bool
+
+pub fn unicode_id_start(UInt32) -> Bool
+
+pub fn whitespace(UInt32) -> Bool
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror CheckpointError {
+  ForeignScanner
+  Expired
+  NotLatest
+  LimitExceeded
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror IdentifierError {
+  InvalidToken
+  InvalidIdentifier(Int32)
+  InvalidEscape(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror LiteralError {
+  InvalidToken
+  InvalidLiteral(Int32)
+  InvalidEscape(Int32)
+  InvalidUtf8(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror RegExpError {
+  InvalidToken
+  InvalidLiteral(Int32)
+  InvalidFlags(Int32)
+  InvalidUtf8(Int32)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum BulkPolicy {
+  Scalar
+  Simd
+}
+
+pub struct Checkpoint {
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Comment {
+  kind : CommentKind
+  span : @source.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CommentKind {
+  Line
+  Block
+  Hashbang
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CommentPolicy {
+  Collect
+  Skip
+}
+
+pub struct CookedStore {
+  // private fields
+}
+pub fn CookedStore::CookedStore(@source.SourceText) -> Self
+pub fn CookedStore::jsx_attribute_text(Self, Token) -> CookedText raise LiteralError
+pub fn CookedStore::jsx_text(Self, Token) -> CookedText raise LiteralError
+pub fn CookedStore::string_text(Self, Token) -> CookedText raise LiteralError
+pub fn CookedStore::template_raw_text(Self, Token) -> CookedText raise LiteralError
+pub fn CookedStore::template_text(Self, Token) -> CookedText? raise LiteralError
+pub fn CookedStore::token_count(Self) -> Int32
+pub fn CookedStore::value_count(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct CookedText(Array[UInt16])
+pub fn CookedText::length(Self) -> Int32
+pub fn CookedText::units(Self) -> ArrayView[UInt16]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum LexicalGoal {
+  Div
+  RegExp
+  TemplateTail
+  RegExpOrTemplateTail
+  JsxTag
+  JsxText
+  JsxAttribute
+}
+
+pub struct RegExpParts {
+  pattern : BytesView
+  flags : BytesView
+  mask : UInt32
+}
+
+pub struct Scanner {
+  // private fields
+}
+pub fn Scanner::Scanner(@source.SourceText, comments? : CommentPolicy, tokens? : Bool, html_comments? : Bool, max_checkpoints? : Int32, bulk? : BulkPolicy, token_capacity? : Int32, comment_capacity? : Int32) -> Self
+pub fn Scanner::checkpoint(Self) -> Checkpoint raise CheckpointError
+pub fn Scanner::comment_capacity(Self) -> Int32
+pub fn Scanner::comments(Self) -> ArrayView[Comment]
+pub fn Scanner::commit(Self, Checkpoint) -> Unit raise CheckpointError
+pub fn Scanner::diagnostic_capacity(Self) -> Int32
+pub fn Scanner::diagnostics(Self) -> ArrayView[@diagnostics.Diagnostic]
+pub fn Scanner::next(Self, goal? : LexicalGoal) -> Token
+pub fn Scanner::peek(Self, goal? : LexicalGoal) -> Token
+pub fn Scanner::position(Self) -> Int32
+pub fn Scanner::rescan_regexp(Self, Token) -> Token?
+pub fn Scanner::rescan_template(Self, Token) -> Token?
+pub fn Scanner::rewind(Self, Checkpoint) -> Unit raise CheckpointError
+pub fn Scanner::simd_prepared_bytes(Self) -> Int32
+pub fn Scanner::source(Self) -> @source.SourceText
+pub fn Scanner::token_capacity(Self) -> Int32
+pub fn Scanner::tokens(Self) -> ArrayView[Token]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Token {
+  kind : TokenKind
+  flags : UInt32
+  span : @source.Span
+}
+pub fn Token::identifier_text(Self, @source.SourceText) -> BytesView raise IdentifierError
+pub fn Token::is_valid(Self, @source.SourceText) -> Bool
+pub fn Token::jsx_attribute_text(Self, @source.SourceText) -> CookedText raise LiteralError
+pub fn Token::jsx_name(Self, @source.SourceText) -> BytesView raise IdentifierError
+pub fn Token::jsx_text(Self, @source.SourceText) -> CookedText raise LiteralError
+pub fn Token::newline_before(Self) -> Bool
+pub fn Token::regexp_parts(Self, @source.SourceText) -> RegExpParts raise RegExpError
+pub fn Token::string_text(Self, @source.SourceText) -> CookedText raise LiteralError
+pub fn Token::template_raw_text(Self, @source.SourceText) -> CookedText raise LiteralError
+pub fn Token::template_source(Self, @source.SourceText) -> BytesView raise LiteralError
+pub fn Token::template_text(Self, @source.SourceText) -> CookedText? raise LiteralError
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum TokenKind {
+  Eof
+  Identifier
+  NumericLiteral
+  StringLiteral
+  KwVar
+  KwLet
+  KwConst
+  KwFunction
+  KwReturn
+  LeftParen
+  RightParen
+  LeftBrace
+  RightBrace
+  Comma
+  Semicolon
+  Plus
+  Minus
+  Star
+  Slash
+  Equals
+  Unknown
+  BigIntLiteral
+  RegExpLiteral
+  NoSubstitutionTemplate
+  TemplateHead
+  TemplateMiddle
+  TemplateTail
+  PrivateIdentifier
+  JsxIdentifier
+  JsxText
+  LeftBracket
+  RightBracket
+  Dot
+  Ellipsis
+  Colon
+  QuestionMark
+  QuestionDot
+  At
+  Hash
+  Percent
+  Power
+  PlusPlus
+  MinusMinus
+  EqualsEquals
+  NotEquals
+  StrictEquals
+  StrictNotEquals
+  LessThan
+  GreaterThan
+  LessThanEquals
+  GreaterThanEquals
+  LogicalAnd
+  LogicalOr
+  LogicalNot
+  BitAnd
+  BitOr
+  BitXor
+  BitNot
+  ShiftLeft
+  ShiftRight
+  ShiftUnsigned
+  Nullish
+  Arrow
+  PlusEquals
+  MinusEquals
+  StarEquals
+  SlashEquals
+  PercentEquals
+  PowerEquals
+  BitAndEquals
+  BitOrEquals
+  BitXorEquals
+  ShiftLeftEquals
+  ShiftRightEquals
+  ShiftUnsignedEquals
+  NullishEquals
+  LogicalAndEquals
+  LogicalOrEquals
+  KwBreak
+  KwCase
+  KwCatch
+  KwClass
+  KwContinue
+  KwDebugger
+  KwDefault
+  KwDelete
+  KwDo
+  KwElse
+  KwEnum
+  KwExport
+  KwExtends
+  KwFalse
+  KwFinally
+  KwFor
+  KwIf
+  KwImport
+  KwIn
+  KwInstanceof
+  KwNew
+  KwNull
+  KwSuper
+  KwSwitch
+  KwThis
+  KwThrow
+  KwTrue
+  KwTry
+  KwTypeof
+  KwVoid
+  KwWhile
+  KwWith
+  KwImplements
+  KwInterface
+  KwPackage
+  KwPrivate
+  KwProtected
+  KwPublic
+  KwStatic
+  KwYield
+  KwAwait
+  KwAsync
+  KwOf
+  KwFrom
+  KwGet
+  KwSet
+  KwConstructor
+  KwAccessor
+  KwUsing
+  KwAssert
+  KwSource
+  KwDefer
+  KwAs
+  KwSatisfies
+  KwAbstract
+  KwAny
+  KwAsserts
+  KwBigInt
+  KwBoolean
+  KwDeclare
+  KwGlobal
+  KwInfer
+  KwIntrinsic
+  KwIs
+  KwKeyof
+  KwModule
+  KwNamespace
+  KwNever
+  KwNumber
+  KwObject
+  KwOut
+  KwOverride
+  KwReadonly
+  KwRequire
+  KwString
+  KwSymbol
+  KwType
+  KwUndefined
+  KwUnique
+  KwUnknown
+}
+pub fn TokenKind::from_id(UInt32) -> Self?
+pub fn TokenKind::id(Self) -> UInt32
+pub fn TokenKind::is_assignment_operator(Self) -> Bool
+pub fn TokenKind::is_binary_operator(Self) -> Bool
+pub fn TokenKind::is_identifier_name(Self) -> Bool
+pub fn TokenKind::is_keyword(Self) -> Bool
+pub fn TokenKind::is_right_associative(Self) -> Bool
+pub fn TokenKind::operator(Self) -> @ast.Operator?
+pub fn TokenKind::precedence(Self) -> Int32
+pub fn TokenKind::properties(Self) -> UInt32
+pub fn TokenKind::spelling(Self) -> Bytes?
+pub fn TokenKind::unary_operator(Self) -> @ast.Operator?
+pub fn TokenKind::update_operator(Self) -> @ast.Operator?
+
+// Type aliases
+
+// Traits

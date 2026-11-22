@@ -1,0 +1,41 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+/// Preserve a real command's stdout, stderr and exit code without replacing history.
+#cfg(target="native")
+async fn main {
+  guard @env.args()[1:] is [path, program, .. arguments] else {
+    abort("record_command <new-report.json> <program> [arguments...]")
+  }
+  assert_false(@fs.exists(path), msg="command evidence already exists")
+  let output = @shell.Cmd(program, arguments.to_owned()).output()
+  let command : Array[String] = [program, ..arguments]
+  let report : Json = {
+    "command": command,
+    "exit_code": output.exit_code(),
+    "stdout": output.stdout(),
+    "stderr": output.stderr(),
+  }
+  @fs.write_file(path, report.stringify(indent=2), create_mode=CreateNew)
+  println("Saved command evidence: \{path}")
+  if output.stdout() != "" {
+    println(output.stdout())
+  }
+  if output.exit_code() != 0 && output.stderr() != "" {
+    println(output.stderr())
+  }
+  @env.exit(output.exit_code())
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("record_command requires --target native")
+}

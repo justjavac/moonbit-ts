@@ -1,0 +1,86 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#cfg(target="native")
+async fn main {
+  let (executable, report_path, simd) = match @env.args()[1:] {
+    [executable] => (executable, "_build/lexer-fuzz.json", false)
+    [executable, "--report", path] => (executable, path, false)
+    [executable, "--simd"] => (executable, "_build/lexer-fuzz.json", true)
+    [executable, "--simd", "--report", path] => (executable, path, true)
+    _ => abort("fuzz_lexer <native-executable> [--simd] [--report <new-path>]")
+  }
+  let arguments = ["suite", "4096", "16384"]
+  if simd {
+    arguments.push("simd")
+  }
+  let result = @shell.Cmd(executable, arguments).output()
+  let output = @json.parse(result.stdout())
+  let command = [executable, ..arguments]
+  let report : Json = {
+    "command": command,
+    "exit_code": result.exit_code(),
+    "stdout": result.stdout(),
+    "stderr": result.stderr(),
+    "report": output,
+  }
+  if result.exit_code() != 0 {
+    @fs.write_file("_build/lexer-fuzz-failure.json", report.stringify(indent=2))
+    println(
+      "Saved exact failure and bounded reduction in _build/lexer-fuzz-failure.json",
+    )
+    @env.exit(result.exit_code())
+  }
+  guard output
+    is {
+      "backend": String("native"),
+      "fixed_cases": Number(fixed, ..),
+      "runs": Array(runs),
+      "failures": Number(0.0, ..),
+      ..
+    } &&
+    fixed >= 35.0 &&
+    runs.length() == 3 else {
+    abort("unexpected native fuzz report")
+  }
+  guard output is { "bulk_policy": String(policy), .. } &&
+    policy == (if simd { "Simd" } else { "Scalar" }) else {
+    abort("unexpected native bulk policy")
+  }
+  for run in runs {
+    guard run
+      is {
+        "grammar_cases": Number(4096.0, ..),
+        "mutation_cases": Number(16384.0, ..),
+        "grammar_tokens": Number(tokens, ..),
+        "failures": Number(0.0, ..),
+        ..
+      } &&
+      tokens > 4096.0 else {
+      abort("incomplete native fuzz run")
+    }
+  }
+  let create_mode : @fs.CreateMode = if report_path == "_build/lexer-fuzz.json" {
+    CreateOrTruncate
+  } else {
+    CreateNew
+  }
+  @fs.write_file(report_path, report.stringify(indent=2), create_mode~)
+  println(
+    "Saved native fixed traces, 12,288 grammar cases and 49,152 raw mutations: \{report_path}",
+  )
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("fuzz_lexer requires --target native")
+}

@@ -1,0 +1,896 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+struct Row {
+  line : Int32
+  cells : Array[String]
+}
+
+///|
+struct Definition {
+  dependencies : Array[String]
+  line : Int32
+}
+
+///|
+struct State {
+  status : String
+  owner : String
+  evidence : String
+  line : Int32
+}
+
+///|
+#derive(ToJson)
+struct Report {
+  schema_version : Int32
+  parents : Int32
+  children : Int32
+  gates : Int32
+  done : Array[String]
+  active : Array[String]
+  ready : Array[String]
+  eligible_todo : Array[String]
+  next : String?
+  evidence_files : Array[String]
+  errors : Array[String]
+}
+
+///|
+fn issue(
+  errors : Array[String],
+  code : String,
+  path : String,
+  line : Int32,
+  message : String,
+) -> Unit {
+  errors.push("\{code} \{path}:\{line}: \{message}")
+}
+
+///|
+/// Only collect data below the requested exact table header.
+fn rows(
+  text : String,
+  header : ArrayView[String],
+  path : String,
+  errors : Array[String],
+) -> Array[Row] {
+  let result : Array[Row] = []
+  let mut active = false
+  for index, source_line in text.split("\n").to_array() {
+    let line = source_line.to_owned().trim().to_owned()
+    if !line.has_prefix("|") || !line.has_suffix("|") {
+      active = false
+      continue
+    }
+    let pieces = line.split("|").to_array()
+    let cells : Array[String] = []
+    for index in 1..<(pieces.length() - 1) {
+      cells.push(pieces[index].to_owned().trim().to_owned())
+    }
+    if cells == header.to_owned() {
+      active = true
+      continue
+    }
+    if !active || cells.length() == 0 || cells[0].has_prefix("---") {
+      continue
+    }
+    if cells.length() != header.length() {
+      issue(
+        errors,
+        "E_COLUMNS",
+        path,
+        index + 1,
+        "expected \{header.length()} cells",
+      )
+      continue
+    }
+    result.push({ line: index + 1, cells, })
+  }
+  result
+}
+
+///|
+fn phase(id : String) -> Int32? {
+  if id.length() < 5 ||
+    id[0] != 'P' ||
+    id[1] < '0' ||
+    id[1] > '8' ||
+    id[2] != '-' {
+    return None
+  }
+  let parts = id.split(".").to_array()
+  if parts[0].length() != 5 {
+    return None
+  }
+  for index in 3..<5 {
+    if id[index] < '0' || id[index] > '9' {
+      return None
+    }
+  }
+  for index in 1..<parts.length() {
+    let part = parts[index]
+    if part.length() != 2 ||
+      part[0] < '0' ||
+      part[0] > '9' ||
+      part[1] < '0' ||
+      part[1] > '9' {
+      return None
+    }
+  }
+  Some(id[1].to_int() - 48)
+}
+
+///|
+fn parent(id : String) -> String? {
+  let parts = id.split(".").to_array()
+  if parts.length() == 1 {
+    return None
+  }
+  Some(parts[:parts.length() - 1].map(part => part.to_owned()).join("."))
+}
+
+///|
+fn valid_gate(id : String) -> Bool {
+  id.length() == 2 && id[0] == 'G' && id[1] >= '0' && id[1] <= '8'
+}
+
+///|
+fn evidence_paths(text : String) -> Array[String] {
+  let result : Array[String] = []
+  let parts = text.split("docs/evidence/").to_array()
+  for index in 1..<parts.length() {
+    let path = StringBuilder()
+    path.write_string("docs/evidence/")
+    for char in parts[index].to_owned() {
+      if char is ('a'..<='z' | 'A'..<='Z' | '0'..<='9' | '-' | '_' | '.' | '/') {
+        path.write_char(char)
+      } else {
+        break
+      }
+    }
+    let path = path.to_string()
+    if path != "docs/evidence/" &&
+      !path.contains("/../") &&
+      !path.contains("/./") &&
+      !path.has_suffix("/") {
+      result.push(path)
+    }
+  }
+  result
+}
+
+///|
+fn visit(
+  id : String,
+  edges : Map[String, Array[String]],
+  colors : Map[String, Int32],
+  errors : Array[String],
+) -> Unit {
+  match colors.get(id) {
+    Some(1) => {
+      issue(errors, "E_CYCLE", "IMPLEMENTATION.md", 0, "cycle through \{id}")
+      return
+    }
+    Some(2) => return
+    _ => ()
+  }
+  colors[id] = 1
+  match edges.get(id) {
+    Some(dependencies) =>
+      for dependency in dependencies {
+        if edges.contains(dependency) {
+          visit(dependency, edges, colors, errors)
+        }
+      }
+    None => ()
+  }
+  colors[id] = 2
+}
+
+///|
+fn dependencies_passed(
+  dependencies : ArrayView[String],
+  states : Map[String, State],
+  gates : Map[String, State],
+) -> Bool {
+  for dependency in dependencies {
+    if valid_gate(dependency) {
+      guard gates.get(dependency) is Some(state) && state.status == "PASSED" else {
+        return false
+      }
+    } else {
+      guard states.get(dependency) is Some(state) && state.status == "DONE" else {
+        return false
+      }
+    }
+  }
+  true
+}
+
+///|
+/// Validate metadata only; actual evidence files are loaded separately by main.
+/// A container is actionable for acceptance only after its registered children finish.
+fn first_actionable(
+  candidates : ArrayView[String],
+  states : Map[String, State],
+) -> String? {
+  for id in candidates {
+    let mut unfinished_child = false
+    for child_id, state in states {
+      if parent(child_id) == Some(id) && state.status != "DONE" {
+        unfinished_child = true
+        break
+      }
+    }
+    if !unfinished_child {
+      return Some(id)
+    }
+  }
+  None
+}
+
+///|
+fn analyze(
+  implementation : String,
+  progress : String,
+  expected_parents~ : Int32 = 72,
+  expected_gates~ : Int32 = 9,
+) -> Report {
+  let errors : Array[String] = []
+  let definitions : Map[String, Definition] = Map([])
+  let states : Map[String, State] = Map([])
+  let gates : Map[String, State] = Map([])
+  let gate_ids : Map[String, Int32] = Map([])
+  let blocks : Map[String, Row] = Map([])
+  for
+    row in rows(
+      implementation,
+      ["ID", "依赖", "工作及交付", "验收证据"],
+      "IMPLEMENTATION.md",
+      errors,
+    ) {
+    let id = row.cells[0]
+    if phase(id) is None {
+      issue(errors, "E_ID", "IMPLEMENTATION.md", row.line, id)
+    }
+    if definitions.contains(id) {
+      issue(errors, "E_DUPLICATE_ID", "IMPLEMENTATION.md", row.line, id)
+    }
+    let dependencies : Array[String] = []
+    if row.cells[1] != "—" {
+      for item in row.cells[1].split(",") {
+        dependencies.push(item.to_owned().trim().to_owned())
+      }
+    }
+    definitions[id] = { dependencies, line: row.line, }
+  }
+  for
+    row in rows(
+      implementation,
+      ["门禁", "关闭条件"],
+      "IMPLEMENTATION.md",
+      errors,
+    ) {
+    let id = row.cells[0]
+    if !valid_gate(id) {
+      issue(errors, "E_GATE_ID", "IMPLEMENTATION.md", row.line, id)
+    }
+    if gate_ids.contains(id) {
+      issue(errors, "E_DUPLICATE_GATE", "IMPLEMENTATION.md", row.line, id)
+    }
+    gate_ids[id] = row.line
+  }
+  for
+    row in rows(
+      progress,
+      ["ID", "任务 / 工作包", "状态", "负责人", "证据"],
+      "PROGRESS.md",
+      errors,
+    ) {
+    let id = row.cells[0]
+    if states.contains(id) {
+      issue(errors, "E_DUPLICATE_ID", "PROGRESS.md", row.line, id)
+    }
+    let status = row.cells[2]
+    match status {
+      "TODO" | "READY" | "IN_PROGRESS" | "REVIEW" | "DONE" | "BLOCKED" => ()
+      _ =>
+        issue(errors, "E_STATUS", "PROGRESS.md", row.line, "\{id}: \{status}")
+    }
+    states[id] = {
+      status,
+      owner: row.cells[3],
+      evidence: row.cells[4],
+      line: row.line,
+    }
+  }
+  for
+    row in rows(
+      progress,
+      ["门禁", "内容", "状态", "证据"],
+      "PROGRESS.md",
+      errors,
+    ) {
+    let id = row.cells[0]
+    if gates.contains(id) {
+      issue(errors, "E_DUPLICATE_GATE", "PROGRESS.md", row.line, id)
+    }
+    let status = row.cells[2]
+    match status {
+      "NOT_STARTED" | "IN_PROGRESS" | "PASSED" | "FAILED" => ()
+      _ =>
+        issue(
+          errors,
+          "E_GATE_STATUS",
+          "PROGRESS.md",
+          row.line,
+          "\{id}: \{status}",
+        )
+    }
+    gates[id] = { status, owner: "", evidence: row.cells[3], line: row.line, }
+  }
+  for
+    row in rows(
+      progress,
+      ["任务", "阻塞条件", "已尝试内容", "恢复条件", "下一步"],
+      "PROGRESS.md",
+      errors,
+    ) {
+    if blocks.contains(row.cells[0]) {
+      issue(errors, "E_DUPLICATE_BLOCK", "PROGRESS.md", row.line, row.cells[0])
+    }
+    blocks[row.cells[0]] = row
+  }
+  let mut parents = 0
+  let mut children = 0
+  let execution : Map[String, Array[String]] = Map([])
+  let graph : Map[String, Array[String]] = Map([])
+  for id, definition in definitions {
+    if parent(id) is None {
+      parents += 1
+    } else {
+      children += 1
+    }
+    if !states.contains(id) {
+      issue(errors, "E_MISSING_STATE", "IMPLEMENTATION.md", definition.line, id)
+    }
+    let dependencies = definition.dependencies.copy()
+    for ancestor = parent(id) {
+      match ancestor {
+        None => break
+        Some(parent_id) => {
+          match definitions.get(parent_id) {
+            None =>
+              issue(
+                errors,
+                "E_PARENT",
+                "IMPLEMENTATION.md",
+                definition.line,
+                "\{id}: \{parent_id}",
+              )
+            Some(parent_definition) =>
+              dependencies.append(parent_definition.dependencies)
+          }
+          continue parent(parent_id)
+        }
+      }
+    }
+    execution[id] = dependencies
+    graph[id] = dependencies.copy()
+    for dependency in dependencies {
+      if !definitions.contains(dependency) && !gate_ids.contains(dependency) {
+        issue(
+          errors,
+          "E_DEPENDENCY",
+          "IMPLEMENTATION.md",
+          definition.line,
+          "\{id}: \{dependency}",
+        )
+      }
+    }
+  }
+  if parents != expected_parents {
+    issue(
+      errors,
+      "E_PARENT_COUNT",
+      "IMPLEMENTATION.md",
+      0,
+      "\{parents} != \{expected_parents}",
+    )
+  }
+  if gate_ids.length() != expected_gates {
+    issue(
+      errors,
+      "E_GATE_COUNT",
+      "IMPLEMENTATION.md",
+      0,
+      "\{gate_ids.length()} != \{expected_gates}",
+    )
+  }
+  for id, state in states {
+    if !definitions.contains(id) {
+      issue(errors, "E_EXTRA_STATE", "PROGRESS.md", state.line, id)
+    }
+  }
+  for id, _ in gate_ids {
+    if !gates.contains(id) {
+      issue(errors, "E_MISSING_GATE", "PROGRESS.md", 0, id)
+    }
+    let required : Array[String] = []
+    for task_id, _ in definitions {
+      if phase(task_id) is Some(stage) && id == "G\{stage}" {
+        required.push(task_id)
+      }
+    }
+    graph[id] = required
+  }
+  for id, state in gates {
+    if !gate_ids.contains(id) {
+      issue(errors, "E_EXTRA_GATE", "PROGRESS.md", state.line, id)
+    }
+  }
+  for id, _ in definitions {
+    if parent(id) is Some(parent_id) && graph.contains(parent_id) {
+      graph[parent_id].push(id)
+    }
+  }
+  let colors : Map[String, Int32] = Map([])
+  for id, _ in graph {
+    visit(id, graph, colors, errors)
+  }
+  let done : Array[String] = []
+  let active : Array[String] = []
+  let ready : Array[String] = []
+  let eligible : Array[String] = []
+  let evidence : Map[String, Unit] = Map([])
+  for id, state in states {
+    let passed = dependencies_passed(
+      execution.get(id).unwrap_or([]),
+      states,
+      gates,
+    )
+    match state.status {
+      "READY" | "IN_PROGRESS" | "REVIEW" | "DONE" => {
+        if !passed {
+          issue(errors, "E_DEPENDENCY_STATUS", "PROGRESS.md", state.line, id)
+        }
+        if state.status != "READY" &&
+          (state.owner == "—" || state.owner == "") {
+          issue(errors, "E_OWNER", "PROGRESS.md", state.line, id)
+        }
+      }
+      _ => ()
+    }
+    match state.status {
+      "DONE" => {
+        done.push(id)
+        let paths = evidence_paths(state.evidence)
+        if paths.length() == 0 {
+          issue(errors, "E_EVIDENCE", "PROGRESS.md", state.line, id)
+        }
+        for path in paths {
+          evidence[path] = ()
+        }
+        for child_id, child_state in states {
+          if parent(child_id) is Some(parent_id) &&
+            parent_id == id &&
+            child_state.status != "DONE" {
+            issue(
+              errors,
+              "E_CHILD_STATUS",
+              "PROGRESS.md",
+              state.line,
+              "\{id}: \{child_id}",
+            )
+          }
+        }
+      }
+      "READY" => ready.push(id)
+      "IN_PROGRESS" | "REVIEW" => active.push(id)
+      "TODO" => if passed { eligible.push(id) }
+      "BLOCKED" =>
+        match blocks.get(id) {
+          None => issue(errors, "E_BLOCK", "PROGRESS.md", state.line, id)
+          Some(row) =>
+            for index in 1..<5 {
+              if row.cells[index] == "—" || row.cells[index] == "" {
+                issue(
+                  errors,
+                  "E_BLOCK",
+                  "PROGRESS.md",
+                  row.line,
+                  "\{id}: missing block/recovery fields",
+                )
+              }
+            }
+        }
+      _ => ()
+    }
+  }
+  for id, state in gates {
+    if state.status == "PASSED" {
+      for required in graph.get(id).unwrap_or([]) {
+        guard states.get(required) is Some(task) && task.status == "DONE" else {
+          issue(
+            errors,
+            "E_GATE_REQUIREMENT",
+            "PROGRESS.md",
+            state.line,
+            "\{id}: \{required}",
+          )
+          continue
+        }
+      }
+      let paths = evidence_paths(state.evidence)
+      if paths.length() == 0 {
+        issue(errors, "E_GATE_EVIDENCE", "PROGRESS.md", state.line, id)
+      }
+      for path in paths {
+        evidence[path] = ()
+      }
+    }
+    if state.status == "FAILED" &&
+      (state.evidence == "—" || state.evidence == "") {
+      issue(errors, "E_GATE_EVIDENCE", "PROGRESS.md", state.line, id)
+    }
+  }
+  done.sort()
+  active.sort()
+  ready.sort()
+  eligible.sort()
+  let files = evidence.keys().to_array()
+  files.sort()
+  let next = match first_actionable(active, states) {
+    Some(id) => Some(id)
+    None =>
+      match first_actionable(ready, states) {
+        Some(id) => Some(id)
+        None => first_actionable(eligible, states)
+      }
+  }
+  {
+    schema_version: 1,
+    parents,
+    children,
+    gates: gates.length(),
+    done,
+    active,
+    ready,
+    eligible_todo: eligible,
+    next,
+    evidence_files: files,
+    errors,
+  }
+}
+
+///|
+fn fixture(
+  definitions : ArrayView[String],
+  states : ArrayView[String],
+  gate_status : String,
+) -> (String, String) {
+  let implementation = "| ID | 依赖 | 工作及交付 | 验收证据 |\n| --- | --- | --- | --- |\n" +
+    definitions.to_owned().join("\n") +
+    "\n\n| 门禁 | 关闭条件 |\n| --- | --- |\n| G0 | all P0 |\n"
+  let progress = "| ID | 任务 / 工作包 | 状态 | 负责人 | 证据 |\n| --- | --- | --- | --- | --- |\n" +
+    states.to_owned().join("\n") +
+    "\n\n| 门禁 | 内容 | 状态 | 证据 |\n| --- | --- | --- | --- |\n| G0 | all P0 | " +
+    gate_status +
+    " | docs/evidence/G0.md |\n"
+  (implementation, progress)
+}
+
+///|
+/// Each malformed fixture must produce its intended diagnostic code.
+async fn self_test() -> Json {
+  let first = "| P0-01 | — | first | proof |"
+  let second = "| P0-02 | P0-01 | second | proof |"
+  let first_done = "| P0-01 | first | DONE | Codex | docs/evidence/P0-01.md |"
+  let second_active = "| P0-02 | second | IN_PROGRESS | Codex | — |"
+  let (implementation, progress) = fixture(
+    [first, second],
+    [first_done, second_active],
+    "IN_PROGRESS",
+  )
+  let valid = analyze(
+    implementation,
+    progress,
+    expected_parents=2,
+    expected_gates=1,
+  )
+  assert_eq(valid.errors.length(), 0)
+  assert_eq(valid.next, Some("P0-02"))
+  let all_done = "| P0-02 | second | DONE | Codex | docs/evidence/P0-02.md |"
+  let (all_definition, all_progress) = fixture(
+    [first, second],
+    [first_done, all_done],
+    "PASSED",
+  )
+  let all = analyze(
+    all_definition,
+    all_progress,
+    expected_parents=2,
+    expected_gates=1,
+  )
+  assert_eq(all.errors.length(), 0)
+  assert_eq(all.next, None)
+  let (ready_definition, ready_progress) = fixture(
+    [first, second],
+    [first_done, "| P0-02 | second | READY | — | — |"],
+    "IN_PROGRESS",
+  )
+  let ready = analyze(
+    ready_definition,
+    ready_progress,
+    expected_parents=2,
+    expected_gates=1,
+  )
+  assert_eq(ready.errors.length(), 0)
+  assert_eq(ready.ready, ["P0-02"])
+  let cases : Array[(String, Array[String], Array[String], String, String)] = [
+    (
+      "duplicate definition",
+      [first, first, second],
+      [first_done, second_active],
+      "IN_PROGRESS",
+      "E_DUPLICATE_ID",
+    ),
+    (
+      "duplicate progress row",
+      [first, second],
+      [first_done, first_done, second_active],
+      "IN_PROGRESS",
+      "E_DUPLICATE_ID",
+    ),
+    (
+      "missing progress row",
+      [first, second],
+      [first_done],
+      "IN_PROGRESS",
+      "E_MISSING_STATE",
+    ),
+    (
+      "unknown dependency",
+      [first, "| P0-02 | P9-99 | second | proof |"],
+      [first_done, second_active],
+      "IN_PROGRESS",
+      "E_DEPENDENCY",
+    ),
+    (
+      "dependency cycle",
+      ["| P0-01 | P0-02 | first | proof |", second],
+      [first_done, second_active],
+      "IN_PROGRESS",
+      "E_CYCLE",
+    ),
+    (
+      "invalid task state",
+      [first, second],
+      [first_done, "| P0-02 | second | BAD | Codex | — |"],
+      "IN_PROGRESS",
+      "E_STATUS",
+    ),
+    (
+      "premature ready",
+      [first, second],
+      [
+        "| P0-01 | first | TODO | — | — |", "| P0-02 | second | READY | Codex | — |",
+      ],
+      "IN_PROGRESS",
+      "E_DEPENDENCY_STATUS",
+    ),
+    (
+      "DONE before dependency",
+      [first, second],
+      ["| P0-01 | first | TODO | — | — |", all_done],
+      "IN_PROGRESS",
+      "E_DEPENDENCY_STATUS",
+    ),
+    (
+      "missing DONE evidence",
+      [first, second],
+      ["| P0-01 | first | DONE | Codex | — |", second_active],
+      "IN_PROGRESS",
+      "E_EVIDENCE",
+    ),
+    (
+      "premature gate",
+      [first, second],
+      [first_done, second_active],
+      "PASSED",
+      "E_GATE_REQUIREMENT",
+    ),
+    (
+      "orphan child",
+      [first, second, "| P0-03.01 | P0-01 | child | proof |"],
+      [first_done, second_active, "| P0-03.01 | child | TODO | — | — |"],
+      "IN_PROGRESS",
+      "E_PARENT",
+    ),
+    (
+      "parent before child",
+      [first, second, "| P0-01.01 | — | child | proof |"],
+      [first_done, second_active, "| P0-01.01 | child | TODO | — | — |"],
+      "IN_PROGRESS",
+      "E_CHILD_STATUS",
+    ),
+    (
+      "inherited ancestor dependency",
+      [
+        "| P0-01 | P0-02 | first | proof |", "| P0-02 | — | second | proof |",
+        "| P0-01.01 | — | child | proof |", "| P0-01.01.01 | — | nested | proof |",
+      ],
+      [
+        "| P0-01 | first | TODO | — | — |", "| P0-02 | second | TODO | — | — |",
+        "| P0-01.01 | child | TODO | — | — |", "| P0-01.01.01 | nested | READY | — | — |",
+      ],
+      "IN_PROGRESS",
+      "E_DEPENDENCY_STATUS",
+    ),
+    (
+      "gate dependency cycle",
+      [first, "| P0-02 | G0 | second | proof |"],
+      [first_done, second_active],
+      "IN_PROGRESS",
+      "E_CYCLE",
+    ),
+    (
+      "blocked without recovery",
+      [first, second],
+      [first_done, "| P0-02 | second | BLOCKED | Codex | actual blocker |"],
+      "IN_PROGRESS",
+      "E_BLOCK",
+    ),
+  ]
+  let checks : Array[Json] = [
+    { "case": "valid metadata", "passed": true },
+    { "case": "all DONE with gate evidence", "passed": true },
+    { "case": "unclaimed READY is valid", "passed": true },
+  ]
+  let child_definition = "| P0-01.01 | — | child | proof |"
+  let hierarchy_cases = [
+    (
+      "active child outranks its container", "IN_PROGRESS", "IN_PROGRESS", "P0-01.01",
+    ),
+    (
+      "ready child outranks an active container", "IN_PROGRESS", "READY", "P0-01.01",
+    ),
+    ("eligible child outranks its TODO container", "TODO", "TODO", "P0-01.01"),
+    ("finished children expose parent acceptance", "REVIEW", "DONE", "P0-01"),
+  ]
+  for (name, parent_status, child_status, expected) in hierarchy_cases {
+    let parent_owner = if parent_status == "TODO" { "—" } else { "Codex" }
+    let child_owner = if child_status == "TODO" || child_status == "READY" {
+      "—"
+    } else {
+      "Codex"
+    }
+    let proof = if child_status == "DONE" {
+      "docs/evidence/P0-01.md"
+    } else {
+      "—"
+    }
+    let (definitions, progress) = fixture(
+      [first, child_definition],
+      [
+        "| P0-01 | container | \{parent_status} | \{parent_owner} | — |",
+        "| P0-01.01 | child | \{child_status} | \{child_owner} | \{proof} |",
+      ],
+      "IN_PROGRESS",
+    )
+    let actual = analyze(
+      definitions,
+      progress,
+      expected_parents=1,
+      expected_gates=1,
+    )
+    assert_eq(actual.errors.length(), 0)
+    assert_eq(actual.next, Some(expected))
+    checks.push({ "case": name, "passed": true })
+  }
+  for (name, definitions, states, gate_status, code) in cases {
+    let (implementation, progress) = fixture(definitions, states, gate_status)
+    let report = analyze(
+      implementation,
+      progress,
+      expected_parents=2,
+      expected_gates=1,
+    )
+    assert_true(report.errors.any(error => error.has_prefix(code + " ")))
+    checks.push({
+      "case": name,
+      "expected_code": code,
+      "errors": report.errors,
+      "passed": true,
+    })
+  }
+  assert_eq(
+    evidence_paths("[proof](docs/evidence/P0-01.md)、docs/evidence/p0-01.json"),
+    ["docs/evidence/P0-01.md", "docs/evidence/p0-01.json"],
+  )
+  assert_eq(evidence_paths("docs/evidence/../outside.md"), [])
+  checks.push({ "case": "evidence path boundaries", "passed": true })
+  let missing = verify_files(["_build/progress-self-test/absent/evidence.md"])
+  assert_true(missing.any(error => error.has_prefix("E_MISSING_EVIDENCE ")))
+  let empty_path = "_build/progress-empty-evidence.md"
+  @fs.write_file(empty_path, b"")
+  let empty = verify_files([empty_path])
+  assert_true(empty.any(error => error.has_prefix("E_EMPTY_EVIDENCE ")))
+  @fs.write_file(empty_path, b"real nonempty evidence probe")
+  assert_eq(verify_files([empty_path]).length(), 0)
+  checks.push({
+    "case": "actual missing/empty/nonempty file reads",
+    "passed": true,
+  })
+  {
+    "schema_version": 1,
+    "passed": checks.length(),
+    "failed": 0,
+    "checks": checks,
+  }
+}
+
+///|
+async fn verify_files(paths : ArrayView[String]) -> Array[String] {
+  let errors : Array[String] = []
+  for path in paths {
+    try {
+      let bytes = @fs.read_file(path).binary()
+      if bytes.length() == 0 {
+        errors.push("E_EMPTY_EVIDENCE \{path}")
+      }
+    } catch {
+      _ => errors.push("E_MISSING_EVIDENCE \{path}")
+    }
+  }
+  errors
+}
+
+///|
+#cfg(target="native")
+async fn main {
+  let args = @env.args()
+  @fs.mkdir("_build", recursive=true, allow_exist=true)
+  match args[1:] {
+    ["self-test"] => {
+      let report = self_test()
+      @fs.write_file(
+        "_build/progress-self-test.json",
+        report.stringify(indent=2),
+      )
+      println(report.stringify(indent=2))
+    }
+    ["check"] => {
+      let implementation = @fs.read_file("IMPLEMENTATION.md").text()
+      let progress = @fs.read_file("PROGRESS.md").text()
+      let report = analyze(implementation, progress)
+      report.errors.append(verify_files(report.evidence_files))
+      @fs.write_file(
+        "_build/progress-report.json",
+        @json.to_json(report).stringify(indent=2),
+      )
+      println(@json.to_json(report).stringify(indent=2))
+      if report.errors.length() > 0 {
+        @env.exit(1)
+      }
+    }
+    _ =>
+      abort(
+        "usage: moon run --target native tools/progress.mbtx <check|self-test>",
+      )
+  }
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("progress requires --target native")
+}

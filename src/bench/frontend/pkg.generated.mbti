@@ -1,0 +1,54 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/bench/frontend"
+
+import {
+  "justjavac/ts/lexer",
+  "justjavac/ts/parser",
+  "justjavac/ts/source",
+}
+
+// Values
+pub fn assignment_corpus(Int32) -> Bytes?
+
+pub fn bytes_checksum(BytesView) -> UInt64
+
+pub fn checksum(@parser.ParseResult) -> UInt64
+
+pub fn clause_corpus(Int32) -> Bytes?
+
+pub fn collection_corpus(Int32) -> Bytes?
+
+pub fn control_corpus(Int32) -> Bytes?
+
+pub fn corpus(Int32) -> Bytes?
+
+pub fn declaration_corpus(Int32) -> Bytes?
+
+pub fn directive_corpus(Int32) -> Bytes?
+
+pub fn expression_corpus(Int32) -> Bytes?
+
+pub fn operator_corpus(Int32) -> Bytes?
+
+pub fn postfix_corpus(Int32) -> Bytes?
+
+pub fn primary_corpus(Int32) -> Bytes?
+
+pub fn statement_corpus(Int32) -> Bytes?
+
+pub fn template_corpus(Int32) -> Bytes?
+
+// Errors
+
+// Types and methods
+pub struct Retained {
+  // private fields
+}
+pub fn Retained::Retained(@source.SourceText, source_type? : @parser.SourceType, comments? : @lexer.CommentPolicy, tokens? : Bool) -> Self
+pub fn Retained::checksum(Self) -> UInt64?
+pub fn Retained::load(Self) -> Unit
+pub fn Retained::release(Self) -> Unit
+
+// Type aliases
+
+// Traits

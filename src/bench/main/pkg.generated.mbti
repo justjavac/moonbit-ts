@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/bench/main"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+type DriverReport
+
+#derive(@json.ToJson)
+type StartupReport
+
+// Type aliases
+
+// Traits

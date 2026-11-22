@@ -1,0 +1,79 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#cfg(target="native")
+async fn main {
+  guard @env.get_env_var("OS") is Some("Windows_NT") else {
+    abort("this ABI evidence collector uses the locked Windows MSVC")
+  }
+  let schema = @env.args()[1:] is ["schema"]
+  let extended = @env.args()[1:] is ["p0-07"]
+  let source_path = if schema { "_build/native/release/build/examples/ast/ast.c" } else {
+    "_build/native/release/build/bench/layout_main/layout_main.c"
+  }
+  let source = (@fs.read_file(source_path)).text()
+  let prototype_assertions =
+    #|
+    #|_Static_assert(sizeof(struct _M0TP49justjavac2ts5bench6layout4Data) == 36, "Data ABI");
+    #|_Static_assert(sizeof(struct _M0TP49justjavac2ts5bench6layout4Node) == 44, "Node ABI");
+    #|_Static_assert(sizeof(struct _M0TP49justjavac2ts5bench6layout7RawNode) == 24, "raw accessor ABI");
+    #|_Static_assert(sizeof(struct moonbit_object) == 8, "runtime header ABI");
+    #|
+  let schema_assertions =
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast7HotNode) == 16, "AST hot ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6source4Span) == 8, "AST span ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast10IndexRange) == 8, "AST range ABI");
+    #|_Static_assert(sizeof(struct moonbit_object) == 8, "runtime header ABI");
+    #|
+  let base_assertions = if schema { schema_assertions } else { prototype_assertions }
+  let additional_assertions =
+    #|_Static_assert(sizeof(struct _M0TP49justjavac2ts5bench6layout9HotRecord) == 16, "hot ABI");
+    #|_Static_assert(sizeof(struct _M0TP49justjavac2ts5bench6layout8ColdSpan) == 8, "cold ABI");
+    #|
+  let assertions = if extended {
+    base_assertions + additional_assertions
+  } else { base_assertions }
+  let path = "_build/layout-size-probe.c"
+  @fs.write_file(path, source + assertions)
+  let compiler = "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe"
+  let arguments = [
+    "/nologo", "/c", "/O2", "/std:c11",
+    "/IC:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/include",
+    "/IC:/Program Files (x86)/Windows Kits/10/include/10.0.26100.0/ucrt",
+    "/IC:/Program Files (x86)/Windows Kits/10/include/10.0.26100.0/shared",
+    "/IC:/Program Files (x86)/Windows Kits/10/include/10.0.26100.0/um",
+    "/ID:/App/.moon/include", "/Fo_build/layout-size-probe.obj", path,
+  ]
+  let output = @shell.Cmd(compiler, arguments).output()
+  output.check()
+  let report : Json = {
+    "backend": "native", "compiler": compiler, "arguments": arguments,
+    "exit_code": output.exit_code(), "stdout": output.stdout(), "stderr": output.stderr(),
+    "source": source_path,
+    "sizeof": if schema { { "HotNode": 16, "Span": 8, "IndexRange": 8, "runtime_header": 8 } } else {
+      if extended { { "Data": 36, "Node": 44, "RawNode": 24, "HotRecord": 16, "ColdSpan": 8, "runtime_header": 8 } } else {
+        { "Data": 36, "Node": 44, "RawNode": 24, "runtime_header": 8 }
+      }
+    },
+    "assertions": assertions,
+  }
+  let output_path = if schema { "docs/evidence/p0-07-schema-c-audit.json" } else {
+    if extended { "docs/evidence/p0-07-c-audit.json" } else { "docs/evidence/p0-05-c-audit.json" }
+  }
+  @fs.write_file(output_path, report.stringify(indent=2))
+  println("MSVC verified the layout assertions in \{output_path}")
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("audit_layout_c requires --target native")
+}

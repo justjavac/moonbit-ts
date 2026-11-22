@@ -1,0 +1,153 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Preserve two real native runs and summarize all untrimmed budget-failure samples.
+#cfg(target="native")
+async fn main {
+  guard @env.args()[1:] is [executable] else {
+    abort("run_expression_limits <native-executable>")
+  }
+  let path = "docs/evidence/p2-01-09-limits.json"
+  assert_false(@fs.exists(path))
+  let records : Array[Json] = []
+  let pools : Map[String, Array[Double]] = Map([])
+  let checksums : Map[String, String] = Map([])
+  let sources : Map[String, String] = Map([])
+  for round in 0..<2 {
+    let arguments = if round == 0 { [] } else { ["reverse"] }
+    let output = @shell.Cmd(executable, arguments).output()
+    output.check()
+    let report = @json.parse(output.stdout())
+    guard report
+      is {
+        "task": String("P2-01.09"),
+        "backend": String("native"),
+        "raw_samples": Number(2000.0, ..),
+        "records": Array(runs),
+        ..
+      } &&
+      runs.length() == 10 else {
+      abort("invalid bounded-expression report")
+    }
+    for run in runs {
+      guard run
+        is {
+          "fixture": String(fixture),
+          "source_utf8": String(source),
+          "tokens": tokens,
+          "nodes": Number(1.0, ..),
+          "diagnostics": Array(diagnostics),
+          "measurements": Array(measurements),
+          ..
+        } &&
+        diagnostics.length() == 1 &&
+        measurements.length() == 2 else {
+        abort("invalid budget result")
+      }
+      let policy = if tokens is True {
+        "on"
+      } else if tokens is False {
+        "off"
+      } else {
+        abort("invalid token policy")
+      }
+      if sources.get(fixture) is Some(previous) {
+        assert_eq(source, previous)
+      } else {
+        assert_true(fixture.iter().all(c => c is ('a'..<='z' | '-')))
+        sources[fixture] = source
+        @fs.write_file(
+          "bench/fixtures/p2-01-09-\{fixture}.js",
+          source,
+          create_mode=CreateNew,
+        )
+      }
+      for measurement in measurements {
+        guard measurement
+          is {
+            "name": String(name),
+            "raw_samples": Array(raw),
+            "warmups": Number(50.0, ..),
+            "checksum": String(checksum),
+            "statistics": { "count": Number(100.0, ..), .. },
+            ..
+          } &&
+          raw.length() == 100 else {
+          abort("invalid raw budget samples")
+        }
+        let key = "\{fixture}:\{policy}:\{name}"
+        if checksums.get(key) is Some(previous) {
+          assert_eq(checksum, previous)
+        } else {
+          checksums[key] = checksum
+        }
+        let values = match pools.get(key) {
+          Some(values) => values
+          None => {
+            let values : Array[Double] = []
+            pools[key] = values
+            values
+          }
+        }
+        for sample in raw {
+          guard sample is Number(value, ..) && value.is_finite() && value >= 0.0 else {
+            abort("invalid elapsed microseconds")
+          }
+          values.push(value)
+        }
+      }
+    }
+    let command : Array[String] = [executable, ..arguments]
+    records.push({
+      "command": command,
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+      "report": report,
+    })
+    println("Recorded bounded native expression samples: round=\{round}")
+  }
+  assert_eq(sources.length(), 5)
+  assert_eq(pools.length(), 20)
+  let summary : Array[Json] = []
+  let keys = pools.keys().to_array()
+  keys.sort()
+  for key in keys {
+    let values = pools[key]
+    values.sort()
+    assert_eq(values.length(), 200)
+    summary.push({
+      "condition": key,
+      "unit": "microseconds",
+      "count": 200,
+      "median": (values[99] + values[100]) / 2.0,
+      "p95": values[189],
+      "p99": values[197],
+    })
+  }
+  let result : Json = {
+    "task": "P2-01.09",
+    "backend": "native",
+    "raw_samples": 4000,
+    "independent_runs": 2,
+    "fixtures": 5,
+    "records": records,
+    "summary": summary,
+  }
+  @fs.write_file(path, result.stringify(indent=2), create_mode=CreateNew)
+  println("Saved 4000 bounded native samples: \{path}")
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("run_expression_limits requires --target native")
+}

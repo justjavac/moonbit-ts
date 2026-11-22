@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "unicode_version": "17.0.0",
+  "sources": [
+    {
+      "path": "third_party/unicode/17.0.0/DerivedCoreProperties.txt",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt",
+      "sha256": "24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08",
+      "bytes": 1134783
+    },
+    {
+      "path": "third_party/unicode/17.0.0/UnicodeData.txt",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/UnicodeData.txt",
+      "sha256": "2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c",
+      "bytes": 2198209
+    },
+    {
+      "path": "third_party/unicode/17.0.0/ReadMe.txt",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/ReadMe.txt",
+      "sha256": "9fe1a90bd32659d7953616283dc2bffaa165518aae9ace026040c42c559ba606",
+      "bytes": 740
+    },
+    {
+      "path": "third_party/unicode/17.0.0/LICENSE.txt",
+      "url": "https://www.unicode.org/license.txt",
+      "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+      "bytes": 1995
+    }
+  ],
+  "reference": "yuku f215d1f25322751162ec46219dfde5c7314396c4 tools/gen_unicode_id.zig also fixes Unicode 17.0.0; our generator matches exact ID_Start / ID_Continue property fields"
+}

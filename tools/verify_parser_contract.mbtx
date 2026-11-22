@@ -1,0 +1,297 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+#derive(ToJson)
+struct OperatorEntry {
+  id : Int32
+  name : String
+  token : String
+  token_id : Int32
+  position : String
+  spelling : String
+  precedence : Int32
+  right_associative : Bool
+}
+
+///|
+struct LexicalEntry {
+  id : Int32
+  spelling : String
+  categories : Array[String]
+  precedence : Int32
+  right_associative : Bool
+}
+
+///|
+suberror ContractError {
+  Invalid(String)
+}
+
+///|
+fn require(condition : Bool, code : String) -> Unit raise ContractError {
+  if !condition {
+    raise Invalid(code)
+  }
+}
+
+///|
+fn lexical_entries(text : String) -> Map[String, LexicalEntry] raise {
+  let entries : Map[String, LexicalEntry] = Map([])
+  for line in text.split("\n") {
+    let line = line.trim().to_owned()
+    if line == "" || line.has_prefix("#") {
+      continue
+    }
+    let cells = line.split("\t").to_array()
+    require(cells.length() == 6, "LEXICAL_COLUMNS")
+    let name = cells[1].to_owned()
+    require(!entries.contains(name), "LEXICAL_DUPLICATE")
+    entries[name] = {
+      id: @string.parse_int(cells[0]),
+      spelling: cells[2].to_owned(),
+      categories: cells[3].split(",").map(value => value.to_owned()).to_array(),
+      precedence: @string.parse_int(cells[4]),
+      right_associative: cells[5] == "1",
+    }
+  }
+  entries
+}
+
+///|
+fn contract(text : String, lexical_text : String) -> Array[OperatorEntry] raise {
+  let lexical = lexical_entries(lexical_text)
+  let entries : Array[OperatorEntry] = []
+  let names : Map[String, Unit] = Map([])
+  let positions : Map[String, Unit] = Map([])
+  let counts : Map[String, Int32] = Map([])
+  for line in text.split("\n") {
+    let line = line.trim().to_owned()
+    if line == "" || line.has_prefix("#") {
+      continue
+    }
+    let cells = line.split("\t").to_array()
+    require(cells.length() == 7, "COLUMNS")
+    let id = @string.parse_int(cells[0])
+    let name = cells[1].to_owned()
+    let token = cells[2].to_owned()
+    let position = cells[3].to_owned()
+    let spelling = cells[4].to_owned()
+    let precedence = @string.parse_int(cells[5])
+    require(cells[6] == "0" || cells[6] == "1", "ASSOCIATIVITY_VALUE")
+    let right_associative = cells[6] == "1"
+    require(id == entries.length() + 1, "IDS")
+    require(!names.contains(name), "DUPLICATE_NAME")
+    require(name.length() > 0 && name[0] is ('A'..<='Z'), "NAME")
+    require(
+      name.iter().all(c => c is ('A'..<='Z' | 'a'..<='z' | '0'..<='9')),
+      "NAME",
+    )
+    let source = match lexical.get(token) {
+      Some(source) => source
+      None => raise Invalid("TOKEN")
+    }
+    require(!source.categories.contains("typescript"), "TYPESCRIPT_POSITION")
+    require(token != "KwAwait", "DEDICATED_CONTEXT_NODE")
+    require(
+      position is ("binary" | "logical" | "assignment" | "unary" | "update"),
+      "POSITION",
+    )
+    require(source.categories.contains(position), "POSITION")
+    require(spelling == source.spelling, "SPELLING")
+    let effective = if position == "unary" {
+      15
+    } else if position == "update" {
+      16
+    } else {
+      source.precedence
+    }
+    require(precedence == effective, "PRECEDENCE")
+    require(right_associative == source.right_associative, "ASSOCIATIVITY")
+    let key = position + "/" + token
+    require(!positions.contains(key), "DUPLICATE_POSITION")
+    positions[key] = ()
+    names[name] = ()
+    counts[position] = counts.get(position).unwrap_or(0) + 1
+    entries.push({
+      id,
+      name,
+      token,
+      token_id: source.id,
+      position,
+      spelling,
+      precedence,
+      right_associative,
+    })
+  }
+  require(entries.length() == 50, "COUNT")
+  for
+    (position, count) in [
+      ("binary", 22),
+      ("logical", 3),
+      ("assignment", 16),
+      ("unary", 7),
+      ("update", 2),
+    ] {
+    require(counts.get(position) == Some(count), "POSITION_COUNT")
+  }
+  for token, source in lexical {
+    if token == "KwAwait" || source.categories.contains("typescript") {
+      continue
+    }
+    for position in ["binary", "logical", "assignment", "unary", "update"] {
+      if source.categories.contains(position) {
+        require(positions.contains(position + "/" + token), "MISSING_POSITION")
+      }
+    }
+  }
+  for index, name in ["Add", "Subtract", "Multiply", "Divide", "Assign"] {
+    require(entries[index].name == name, "LEGACY_IDS")
+  }
+  entries
+}
+
+///|
+fn self_test(catalog : String, lexical : String) -> Json raise {
+  require(contract(catalog, lexical).length() == 50, "SELF_TEST_VALID")
+  let checks : Array[Json] = [
+    { "case": "complete registered positions and legacy IDs", "passed": true },
+  ]
+  let cases = [
+    ("noncontiguous IDs", "1\tAdd", "2\tAdd", "IDS"),
+    ("duplicate AST name", "2\tSubtract", "2\tAdd", "DUPLICATE_NAME"),
+    ("unknown token", "Add\tPlus", "Add\tNoSuchToken", "TOKEN"),
+    (
+      "wrong spelling", "Add\tPlus\tbinary\t+", "Add\tPlus\tbinary\t-", "SPELLING",
+    ),
+    (
+      "wrong operator role", "Add\tPlus\tbinary", "Add\tPlus\tassignment", "POSITION",
+    ),
+    (
+      "unary plus uses prefix binding", "Positive\tPlus\tunary\t+\t15", "Positive\tPlus\tunary\t+\t12",
+      "PRECEDENCE",
+    ),
+    (
+      "power remains right associative", "Exponent\tPower\tbinary\t**\t14\t1", "Exponent\tPower\tbinary\t**\t14\t0",
+      "ASSOCIATIVITY",
+    ),
+    (
+      "TS words excluded from JS operators", "In\tKwIn\tbinary\tin", "In\tKwAs\tbinary\tas",
+      "TYPESCRIPT_POSITION",
+    ),
+    ("legacy stable names retained", "1\tAdd", "1\tAdded", "LEGACY_IDS"),
+  ]
+  for (name, old, replacement, expected) in cases {
+    require(catalog.contains(old), "SELF_TEST_INPUT")
+    let changed = catalog.replace(old~, new=replacement)
+    try contract(changed, lexical) catch {
+      Invalid(code) => require(code == expected, "SELF_TEST_DIAGNOSTIC")
+      _ => fail("unexpected contract error")
+    } noraise {
+      _ => fail("invalid operator contract was accepted")
+    }
+    checks.push({ "case": name, "expected_code": expected, "passed": true })
+  }
+  { "passed": checks.length(), "failed": 0, "checks": checks }
+}
+
+///|
+async fn source_hash(path : String) -> Json {
+  let windows = @env.get_env_var("OS") == Some("Windows_NT")
+  let command = if windows {
+    ["certutil.exe", "-hashfile", path, "SHA256"]
+  } else {
+    ["shasum", "-a", "256", path]
+  }
+  let output = @shell.Cmd(command[0], command[1:].to_owned()).output()
+  output.check()
+  let mut hash : String? = None
+  for line in output.stdout().split("\n") {
+    let value = line.trim().to_owned()
+    let value = if !windows && value.length() >= 64 {
+      value[:64].to_owned()
+    } else {
+      value
+    }
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      hash = Some(value.to_lower())
+    }
+  }
+  {
+    "path": path,
+    "sha256": hash.unwrap(),
+    "command": command,
+    "exit_code": output.exit_code(),
+  }
+}
+
+///|
+#cfg(target="native")
+async fn main {
+  let arguments = @env.args()[1:]
+  let (report_path, explicit) = match arguments {
+    [] | ["self-test"] => ("_build/parser-contract.json", false)
+    ["--report", path] => (path, true)
+    _ => abort("verify_parser_contract [self-test | --report <new-report>]")
+  }
+  if explicit {
+    require(!@fs.exists(report_path), "REPORT_EXISTS")
+  }
+  let catalog_path = "schema/ast.operators.tsv"
+  let lexical_path = "schema/lexer.tokens.tsv"
+  let catalog = @fs.read_file(catalog_path).text()
+  let lexical = @fs.read_file(lexical_path).text()
+  let entries = contract(catalog, lexical)
+  let checks = self_test(catalog, lexical)
+  let lexical_definitions = lexical_entries(lexical)
+  let mut words = 0
+  for entry in entries {
+    let token = lexical_definitions[entry.token]
+    if token.categories.contains("keyword") {
+      words += 1
+    }
+  }
+  let report : Json = {
+    "schema_version": 1,
+    "backend": "native",
+    "phase": "P2-01.01 design and generation contract",
+    "implemented_grammar": false,
+    "operators": entries,
+    "positions": {
+      "binary": 22,
+      "logical": 3,
+      "assignment": 16,
+      "unary": 7,
+      "update": 2,
+    },
+    "word_operators": words,
+    "checks": checks,
+    "inputs": [source_hash(catalog_path), source_hash(lexical_path)],
+    "boundary": "This verifies the registered source contract; AST v2 and JS grammar implementation are accepted by later tasks",
+  }
+  @fs.mkdir("_build", recursive=true, allow_exist=true)
+  @fs.write_file(
+    report_path,
+    report.stringify(indent=2),
+    create_mode=if explicit { CreateNew } else { CreateOrTruncate },
+  )
+  println(
+    "Validated 50 JS operator positions, legacy IDs and native contract self-tests",
+  )
+  println(checks.stringify(indent=2))
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("verify_parser_contract requires --target native")
+}

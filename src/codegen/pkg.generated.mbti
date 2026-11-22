@@ -1,0 +1,18 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/codegen"
+
+import {
+  "justjavac/ts/ast",
+  "justjavac/ts/lexer",
+}
+
+// Values
+pub fn print(@ast.Tree, comments? : ArrayView[@lexer.Comment], compact? : Bool, max_output? : Int32, max_depth? : Int32) -> Bytes raise @ast.AstError
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

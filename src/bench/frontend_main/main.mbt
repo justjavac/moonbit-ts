@@ -1,0 +1,220 @@
+///|
+/// Core emit result keeps both actual AST and byte output alive after timing.
+#valtype
+priv struct Emitted {
+  result : @ts.ParseResult
+  output : Bytes
+}
+
+///|
+#derive(ToJson)
+struct Report {
+  schema_version : Int32
+  backend : String
+  workload : String
+  source_type : String
+  groups : Int32
+  source_bytes : Int32
+  nodes : Int32
+  extras : Int32
+  comments : String
+  tokens : Bool
+  node_reserved_payload_bytes : UInt64
+  input_checksum : UInt64
+  output_bytes : Int32
+  measurements : Array[@support.Measurement]
+}
+
+///|
+fn main raise {
+  let args = @env.args()[1:]
+  let (mode, args) = match args {
+    ["primary", .. args] => ("primary", args)
+    ["operators", .. args] => ("operators", args)
+    ["postfix", .. args] => ("postfix", args)
+    ["collections", .. args] => ("collections", args)
+    ["templates", .. args] => ("templates", args)
+    ["assignments", .. args] => ("assignments", args)
+    ["expressions", .. args] => ("expressions", args)
+    ["statements", .. args] => ("statements", args)
+    ["declarations", .. args] => ("declarations", args)
+    ["controls", .. args] => ("controls", args)
+    ["clauses", .. args] => ("clauses", args)
+    ["directives", .. args] => ("directives", args)
+    _ => ("p0", args)
+  }
+  if args is ["fixture", count] {
+    let groups = @string.parse_int(count)
+    let bytes = match mode {
+      "primary" => @frontend.primary_corpus(groups).unwrap()
+      "operators" => @frontend.operator_corpus(groups).unwrap()
+      "postfix" => @frontend.postfix_corpus(groups).unwrap()
+      "collections" => @frontend.collection_corpus(groups).unwrap()
+      "templates" => @frontend.template_corpus(groups).unwrap()
+      "assignments" => @frontend.assignment_corpus(groups).unwrap()
+      "expressions" => @frontend.expression_corpus(groups).unwrap()
+      "statements" => @frontend.statement_corpus(groups).unwrap()
+      "declarations" => @frontend.declaration_corpus(groups).unwrap()
+      "controls" => @frontend.control_corpus(groups).unwrap()
+      "clauses" => @frontend.clause_corpus(groups).unwrap()
+      "directives" => @frontend.directive_corpus(groups).unwrap()
+      _ => @frontend.corpus(groups).unwrap()
+    }
+    let fixture : Json = {
+      "groups": groups,
+      "source": @utf8.decode(bytes),
+      "input_checksum": @frontend.bytes_checksum(bytes).to_string(),
+    }
+    println(fixture.stringify())
+    return
+  }
+  guard args is [groups, comments, tokens, samples] else {
+    abort(
+      "usage: frontend_main [primary|operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives] <groups> <collect|skip> <on|off> <samples>",
+    )
+  }
+  let groups = @string.parse_int(groups)
+  let samples = @string.parse_int(samples)
+  if groups < 1 || groups > 16384 || samples < 1 || samples > 10000 {
+    abort("invalid benchmark size")
+  }
+  let policy : @ts.CommentPolicy = match comments {
+    "collect" => Collect
+    "skip" => Skip
+    _ => abort("invalid comments option")
+  }
+  let tokens = match tokens {
+    "on" => true
+    "off" => false
+    _ => abort("invalid tokens option")
+  }
+  let bytes = match mode {
+    "primary" => @frontend.primary_corpus(groups).unwrap()
+    "operators" => @frontend.operator_corpus(groups).unwrap()
+    "postfix" => @frontend.postfix_corpus(groups).unwrap()
+    "collections" => @frontend.collection_corpus(groups).unwrap()
+    "templates" => @frontend.template_corpus(groups).unwrap()
+    "assignments" => @frontend.assignment_corpus(groups).unwrap()
+    "expressions" => @frontend.expression_corpus(groups).unwrap()
+    "statements" => @frontend.statement_corpus(groups).unwrap()
+    "declarations" => @frontend.declaration_corpus(groups).unwrap()
+    "controls" => @frontend.control_corpus(groups).unwrap()
+    "clauses" => @frontend.clause_corpus(groups).unwrap()
+    "directives" => @frontend.directive_corpus(groups).unwrap()
+    _ => @frontend.corpus(groups).unwrap()
+  }
+  let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
+  let source_type : @ts.SourceType = if mode == "directives" {
+    Script
+  } else {
+    Module
+  }
+  let parse = () => {
+    @ts.parse(source, lang=JavaScript, source_type~, comments=policy, tokens~)
+  }
+  let baseline = parse()
+  assert_false(baseline.has_errors())
+  baseline.tree.validate()
+  let nodes_per_group = match mode {
+    "primary" => 33
+    "operators" => 167
+    "postfix" => 95
+    "collections" => 84
+    "templates" => 68
+    "assignments" => 296
+    "expressions" => 743
+    "statements" => 24
+    "declarations" => 49
+    "controls" => 53
+    "clauses" => 60
+    "directives" => 71
+    _ => 23
+  }
+  assert_eq(baseline.tree.node_count(), groups * nodes_per_group + 1)
+  let baseline_output = @ts.print(baseline.tree, comments=baseline.comments())
+  let core = @support.measure("parse-core", parse, @frontend.checksum, samples~).unwrap()
+  let full = @support.measure(
+    "parse-consume-release",
+    () => @frontend.checksum(parse()),
+    value => value,
+    samples~,
+  ).unwrap()
+  let emit = @support.measure(
+    "parse-print-core",
+    () => {
+      let result = parse()
+      let output = try! @ts.print(result.tree, comments=result.comments())
+      Emitted::{ result, output, }
+    },
+    emitted => {
+      @frontend.checksum(emitted.result) ^
+      @frontend.bytes_checksum(emitted.output)
+    },
+    samples~,
+  ).unwrap()
+  let emitted_full = @support.measure(
+    "parse-print-consume-release",
+    () => {
+      let result = parse()
+      let output = try! @ts.print(result.tree, comments=result.comments())
+      @frontend.bytes_checksum(output)
+    },
+    value => value,
+    samples~,
+  ).unwrap()
+  let batch = @support.measure(
+    "batch10-parse-consume-release",
+    () => {
+      let mut sum = 0UL
+      for _ in 0..<10 {
+        sum += @frontend.checksum(parse())
+      }
+      sum
+    },
+    value => value,
+    samples~,
+  ).unwrap()
+  let report : Report = {
+    schema_version: 1,
+    backend: "native",
+    workload: match mode {
+      "primary" =>
+        "p2-01-03-native-ordinary-primary-parser-and-printer-not-full-js"
+      "operators" => "p2-01-04-native-operator-parser-and-printer-not-full-js"
+      "postfix" => "p2-01-05-native-postfix-parser-and-printer-not-full-js"
+      "collections" =>
+        "p2-01-06-native-collection-parser-and-printer-not-full-js"
+      "templates" => "p2-01-07-native-template-parser-and-printer-not-full-js"
+      "assignments" =>
+        "p2-01-08-native-assignment-parser-and-printer-not-full-js"
+      "statements" =>
+        "p2-02-01-native-statement-framework-parser-and-printer-not-full-js"
+      "declarations" =>
+        "p2-02-02-native-declaration-parser-and-printer-not-full-js"
+      "controls" =>
+        "p2-02-03-native-control-statement-parser-and-printer-not-full-js"
+      "clauses" => "p2-02-04-native-clause-jump-parser-and-printer-not-full-js"
+      "directives" =>
+        "p2-02-05-native-Script-directive-parser-and-printer-not-full-js"
+      "expressions" =>
+        "p2-01-10-native-ordinary-expression-parser-and-printer-not-full-js"
+      _ => "actual-p0-js-parser-and-byte-printer-not-full-language"
+    },
+    source_type: if source_type == Script {
+      "script"
+    } else {
+      "module"
+    },
+    groups,
+    source_bytes: source.length(),
+    nodes: baseline.tree.node_count(),
+    extras: baseline.tree.extras_count(),
+    comments,
+    tokens,
+    node_reserved_payload_bytes: baseline.tree.reserved_payload_bytes(),
+    input_checksum: @frontend.bytes_checksum(bytes),
+    output_bytes: baseline_output.length(),
+    measurements: [core, full, emit, emitted_full, batch],
+  }
+  println(@json.to_json(report).stringify())
+}

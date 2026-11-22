@@ -1,0 +1,120 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/process",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Query the acknowledged child by PID with one read-only OS command.
+async fn memory(pid : Int32) -> Json {
+  let output = @shell.Cmd("powershell.exe", [
+    "-NoProfile",
+    "-NonInteractive",
+    "-Command",
+    "Get-Process -Id \{pid} | Select-Object Id,WorkingSet64,PrivateMemorySize64,PeakWorkingSet64 | ConvertTo-Json -Compress",
+  ]).output()
+  output.check()
+  let result = @json.parse(output.stdout())
+  guard result is { "Id": Number(id, ..), .. } else {
+    abort("invalid process memory report")
+  }
+  assert_eq(id, pid.to_double())
+  result
+}
+
+///|
+#cfg(target="native")
+async fn main {
+  guard @env.get_env_var("OS") is Some("Windows_NT") else {
+    abort("Windows memory collector")
+  }
+  let args = @env.args()
+  guard args[1:] is [executable] else {
+    abort("expected native frontend_memory executable")
+  }
+  let records : Array[Json] = []
+  let hashes : Map[String, String] = Map([])
+  for round in 0..<3 {
+    for pair in [("collect", "off"), ("skip", "off"), ("collect", "on")] {
+      let (comments, tokens) = pair
+      let record = @async.with_task_group(group => {
+        let (reader, stdout) = @process.read_from_process()
+        let (stdin, writer) = @process.write_to_process()
+        let child = @process.spawn(
+          group,
+          executable,
+          ["bench/fixtures/p0-4096.js", comments, tokens],
+          stdin~,
+          stdout~,
+          no_console_window=true,
+        )
+        guard reader.read_until("\n") is Some(ready) else {
+          abort("no ready ack")
+        }
+        assert_true(ready.has_prefix("ready"))
+        let baseline = memory(child.pid)
+        writer.write(b"b")
+        guard reader.read_until("\n") is Some(built) else {
+          abort("no built ack")
+        }
+        assert_true(built.has_prefix("built "))
+        let retained = memory(child.pid)
+        writer.write(b"r")
+        guard reader.read_until("\n") is Some(released) else {
+          abort("no released ack")
+        }
+        assert_true(released.has_prefix("released"))
+        let after_release = memory(child.pid)
+        writer.write(b"q")
+        let code = child.wait()
+        assert_eq(code, 0)
+        reader.close()
+        writer.close()
+        let result : Json = {
+          "round": round,
+          "comments": comments,
+          "tokens": tokens,
+          "pid": child.pid,
+          "baseline": baseline,
+          "retained": retained,
+          "after_release": after_release,
+          "built_ack": built,
+          "exit_code": code,
+        }
+        result
+      })
+      guard record is { "built_ack": String(built), .. } else {
+        abort("invalid built ack")
+      }
+      let key = comments + ":" + tokens
+      match hashes.get(key) {
+        None => hashes[key] = built
+        Some(expected) => assert_eq(built, expected)
+      }
+      records.push(record)
+      println(
+        "Measured actual parser memory round=\{round} comments=\{comments} tokens=\{tokens}",
+      )
+    }
+  }
+  let report : Json = {
+    "schema_version": 1,
+    "backend": "native",
+    "os": "Windows",
+    "unit": "bytes",
+    "boundary": "fresh process; input file preloaded before baseline; AST and optional tables retained after parse acknowledgment; source remains after release; allocator may retain freed pages",
+    "records": records,
+  }
+  @fs.write_file("docs/evidence/p0-09-memory.json", report.stringify(indent=2))
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("measure_frontend_memory requires --target native")
+}

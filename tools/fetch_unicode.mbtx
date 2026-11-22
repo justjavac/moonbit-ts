@@ -1,0 +1,103 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/async/stdio",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+/// This maintenance entry fixes the upstream data version independently of the toolchain.
+#cfg(target="native")
+async fn main {
+  guard @env.args()[1:] is [] else { abort("fetch_unicode takes no arguments") }
+  let folder = "third_party/unicode/17.0.0"
+  @fs.mkdir(folder, recursive=true, allow_exist=true)
+  let sources : Array[(String, String)] = [
+    (
+      "DerivedCoreProperties.txt", "https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt",
+    ),
+    (
+      "UnicodeData.txt", "https://www.unicode.org/Public/17.0.0/ucd/UnicodeData.txt",
+    ),
+    ("ReadMe.txt", "https://www.unicode.org/Public/17.0.0/ucd/ReadMe.txt"),
+    ("LICENSE.txt", "https://www.unicode.org/license.txt"),
+  ]
+  let windows = @env.get_env_var("OS") == Some("Windows_NT")
+  let curl = if windows { "curl.exe" } else { "curl" }
+  let records : Array[Json] = []
+  for (name, url) in sources {
+    let path = folder + "/" + name
+    let existing = try @fs.read_file(path).binary().length() > 0 catch {
+      _ => false
+    }
+    if !existing {
+      let arguments = [
+        "--fail", "--location", "--silent", "--show-error", "--retry", "2", "--max-time",
+        "60", "--output", path, url,
+      ]
+      // Schannel reports CRYPT_E_REVOCATION_OFFLINE on this host. This option
+      // tolerates an unavailable revocation service while retaining TLS checks.
+      if windows {
+        arguments.push("--ssl-revoke-best-effort")
+      }
+      let result = @shell.Cmd(curl, arguments).output()
+      if result.exit_code() != 0 {
+        @stdio.stderr.write(result.stderr())
+      }
+      result.check()
+    }
+    let bytes = @fs.read_file(path).binary()
+    assert_true(bytes.length() > 0)
+    let hash = if windows {
+      let result = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+      if result.exit_code() != 0 {
+        @stdio.stderr.write(result.stderr())
+      }
+      result.check()
+      let mut digest : String? = None
+      for line in result.stdout().split("\n") {
+        let value = line.to_owned().trim().to_owned().to_lower()
+        if value.length() == 64 &&
+          value.iter().all(char => char is ('0'..<='9' | 'a'..<='f')) {
+          digest = Some(value)
+        }
+      }
+      digest.unwrap()
+    } else {
+      let result = @shell.Cmd("shasum", ["-a", "256", path]).output()
+      result.check()
+      result.stdout().split(" ").to_array()[0].to_owned().to_lower()
+    }
+    assert_eq(hash.length(), 64)
+    records.push({
+      "path": path,
+      "url": url,
+      "sha256": hash,
+      "bytes": bytes.length(),
+    })
+    println(
+      "Pinned Unicode 17.0.0 \{name}: \{bytes.length()} bytes, sha256 \{hash}",
+    )
+  }
+  let header = @fs.read_file(folder + "/DerivedCoreProperties.txt").text()
+  assert_true(header.has_prefix("# DerivedCoreProperties-17.0.0.txt"))
+  let lock : Json = {
+    "schema_version": 1,
+    "unicode_version": "17.0.0",
+    "sources": records,
+    "reference": "yuku f215d1f25322751162ec46219dfde5c7314396c4 tools/gen_unicode_id.zig also fixes Unicode 17.0.0; our generator matches exact ID_Start / ID_Continue property fields",
+  }
+  @fs.write_file(
+    "third_party/unicode/unicode.lock.json",
+    lock.stringify(indent=2),
+  )
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("fetch_unicode requires --target native")
+}

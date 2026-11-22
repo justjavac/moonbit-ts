@@ -1,0 +1,218 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+async fn digest(path : String) -> String {
+  let windows = @env.get_env_var("OS") == Some("Windows_NT")
+  let output = if windows {
+    @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+  } else {
+    @shell.Cmd("shasum", ["-a", "256", path]).output()
+  }
+  output.check()
+  for line in output.stdout().split("\n") {
+    let value = line.trim().to_owned()
+    let value = if !windows && value.length() >= 64 {
+      value[:64].to_owned()
+    } else {
+      value
+    }
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      return value.to_lower()
+    }
+  }
+  abort("SHA256 missing")
+}
+
+///|
+fn entries(text : String) -> Array[(String, Int32)] raise {
+  let result : Array[(String, Int32)] = []
+  let seen : Map[String, Unit] = Map([])
+  for line in text.split("\n") {
+    let line = line.trim().to_owned()
+    if line == "" || line.has_prefix("#") {
+      continue
+    }
+    let cells = line.split("\t").to_array()
+    assert_eq(cells.length(), 2)
+    let name = cells[0].to_owned()
+    let code = @string.parse_int(cells[1], radix=0)
+    assert_true(
+      name.length() > 0 &&
+      name.iter().all(c => c is ('a'..<='z' | 'A'..<='Z' | '0'..<='9')),
+    )
+    assert_true(
+      code >= 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff),
+    )
+    assert_false(seen.contains(name))
+    seen[name] = ()
+    result.push((name, code))
+  }
+  assert_eq(result.length(), 253)
+  result
+}
+
+///|
+fn generated(values : ArrayView[(String, Int32)]) -> String {
+  let text = StringBuilder()
+  text.write_string(
+    "// Generated from schema/jsx.entities.tsv; do not edit.\n// Entity facts derived from Yuku under MIT; see third_party/jsx_entities/LICENSE.\n\n///|\n/// Number of supported XHTML JSX entity names, including apos.\npub const JSX_ENTITY_COUNT : Int32 = 253\n\n///|\n/// Match a case-sensitive entity name without creating a String.\nfn jsx_entity_name(bytes : BytesView) -> UInt32? {\n  match bytes.length() {\n",
+  )
+  for length in 1..<=32 {
+    let selected = values.filter(pair => pair.0.length() == length)
+    if selected.length() == 0 {
+      continue
+    }
+    text.write_string("    \{length} => match bytes[0] {\n")
+    for first in 0..<128 {
+      let group = selected.filter(pair => pair.0[0].to_int() == first)
+      if group.length() == 0 {
+        continue
+      }
+      let lead = group[0].0[:1].to_owned()
+      text.write_string("      b'\{lead}' => {\n")
+      for (name, code) in group {
+        text.write_string(
+          "        if bytes == b\{@json.to_json(name).stringify()} { return Some(\{code}U) }\n",
+        )
+      }
+      text.write_string("        None\n      }\n")
+    }
+    text.write_string("      _ => None\n    }\n")
+  }
+  text.write_string("    _ => None\n  }\n}\n")
+  text.to_string()
+}
+
+///|
+#cfg(target="native")
+async fn main {
+  let input_path = "schema/jsx.entities.tsv"
+  let lock_path = "third_party/jsx_entities/lock.json"
+  let license_path = "third_party/jsx_entities/LICENSE"
+  let arguments = @env.args()[1:]
+  match arguments {
+    ["import-yuku", source, license] => {
+      for path in [input_path, lock_path, license_path] {
+        assert_false(
+          @fs.exists(path),
+          msg="import must not replace existing data",
+        )
+      }
+      let output = StringBuilder()
+      output.write_string(
+        "# XHTML entity facts from yuku f215d1f25322751162ec46219dfde5c7314396c4\n# name\tcode point\n",
+      )
+      for line in @fs.read_file(source).text().split("\n") {
+        let line = line.trim().to_owned()
+        if !line.has_prefix(".{ \"") {
+          continue
+        }
+        let quoted = line.split("\"").to_array()
+        let name = quoted[1].to_owned()
+        let rest = quoted[2].to_owned().split(",").to_array()[1]
+          .trim()
+          .to_owned()
+        let hex = rest.split(" ").to_array()[0].to_owned()
+        let code = @string.parse_int(hex, radix=0)
+        output.write_string("\{name}\t0x\{code.to_string(radix=16)}\n")
+      }
+      let text = output.to_string()
+      ignore(entries(text))
+      @fs.mkdir("third_party/jsx_entities", recursive=true, allow_exist=true)
+      @fs.write_file(input_path, text, create_mode=CreateNew)
+      @fs.write_file(
+        license_path,
+        @fs.read_file(license).text(),
+        create_mode=CreateNew,
+      )
+      let lock : Json = {
+        "schema_version": 1,
+        "entities": 253,
+        "reference": "yuku 0.28.1 f215d1f25322751162ec46219dfde5c7314396c4; https://www.w3.org/TR/xhtml1/dtds.html#h-A2",
+        "source": source,
+        "source_sha256": digest(source),
+        "input": input_path,
+        "input_sha256": digest(input_path),
+        "license": license_path,
+        "license_sha256": digest(license_path),
+      }
+      @fs.write_file(lock_path, lock.stringify(indent=2), create_mode=CreateNew)
+      println("Imported 253 XHTML entities and their MIT license")
+    }
+    [] | ["--check"] | ["--check", "--report", _] => {
+      let check = arguments.length() > 0
+      let report_path = match arguments {
+        [_, _, path] => path
+        _ => "_build/jsx-entities-generation.json"
+      }
+      let explicit_report = arguments.length() == 3
+      if explicit_report {
+        assert_true(
+          report_path.has_prefix("docs/evidence/") &&
+          !report_path.contains(".."),
+        )
+        assert_false(
+          @fs.exists(report_path),
+          msg="entity evidence already exists",
+        )
+      }
+      let lock = @json.parse(@fs.read_file(lock_path).text())
+      guard lock
+        is {
+          "input_sha256": String(expected),
+          "license_sha256": String(license_hash),
+          ..
+        } else {
+        abort("invalid entity lock")
+      }
+      assert_eq(digest(input_path), expected)
+      assert_eq(digest(license_path), license_hash)
+      let values = entries(@fs.read_file(input_path).text())
+      @fs.mkdir("_build", recursive=true, allow_exist=true)
+      let candidate = "_build/jsx-entities-generated.mbtx"
+      @fs.write_file(candidate, generated(values))
+      @shell.Cmd("moon", ["fmt", candidate]).output().check()
+      let text = @fs.read_file(candidate).text()
+      let destination = "src/lexer/jsx_entities_generated.mbt"
+      if check {
+        assert_eq(@fs.read_file(destination).text(), text)
+      } else {
+        @fs.write_file(destination, text)
+      }
+      let report : Json = {
+        "backend": "native",
+        "check_only": check,
+        "entities": values.length(),
+        "input_sha256": expected,
+        "generated_sha256": digest(candidate),
+        "lock": lock,
+      }
+      @fs.write_file(
+        report_path,
+        report.stringify(indent=2),
+        create_mode=if explicit_report { CreateNew } else { CreateOrTruncate },
+      )
+      println(report.stringify(indent=2))
+    }
+    _ =>
+      abort(
+        "generate_jsx_entities [--check [--report <new-path>]|import-yuku <source> <license>]",
+      )
+  }
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("generate_jsx_entities requires --target native")
+}

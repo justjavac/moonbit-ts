@@ -1,0 +1,13 @@
+import {
+  "justjavac/ts/lexer",
+  "justjavac/ts/source",
+  "justjavac/ts/bench/support",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")

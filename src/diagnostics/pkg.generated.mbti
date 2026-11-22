@@ -1,0 +1,89 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/diagnostics"
+
+import {
+  "justjavac/ts/source",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const SCHEMA_VERSION : UInt32 = 15
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Code {
+  UnexpectedToken
+  ExpectedToken
+  ExpectedExpression
+  UnterminatedComment
+  UnterminatedString
+  InvalidUtf8
+  UnsupportedSyntax
+  UnsupportedLanguage
+  NodeBudgetExceeded
+  WorkBudgetExceeded
+  InvalidAst
+  InvalidIdentifier
+  InvalidIdentifierEscape
+  InvalidNumber
+  InvalidStringEscape
+  UnterminatedRegExp
+  InvalidRegExpFlags
+  UnterminatedTemplate
+  InvalidJsxText
+  InvalidAssignmentTarget
+  InvalidExponentiation
+  InvalidNullishMix
+  InvalidDelete
+  InvalidEscapedOperator
+  InvalidOptionalChain
+  InvalidNewCallee
+  InvalidImportCall
+  InvalidMetaProperty
+  InvalidPrivateName
+  InvalidObjectProperty
+  DuplicateProto
+  InvalidTemplateEscape
+  InvalidBindingIdentifier
+  MissingInitializer
+  InvalidForHead
+  InvalidJumpTarget
+  DuplicateLabel
+  LineTerminatorAfterThrow
+  DuplicateDefault
+  StrictWith
+  InvalidTry
+  DuplicateParameter
+}
+pub fn Code::id(Self) -> UInt32
+
+#derive(@debug.Debug)
+pub struct Diagnostic {
+  code : Code
+  severity : Severity
+  span : @source.Span
+  // private fields
+}
+pub fn Diagnostic::Diagnostic(Code, @source.Span, severity? : Severity, parameters? : ArrayView[Parameter]) -> Self
+pub fn Diagnostic::message(Self) -> String
+pub fn Diagnostic::parameters(Self) -> ArrayView[Parameter]
+pub impl @json.ToJson for Diagnostic
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum Parameter {
+  Text(String)
+  Number(Int32)
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum Severity {
+  Error
+  Warning
+}
+
+// Type aliases
+
+// Traits

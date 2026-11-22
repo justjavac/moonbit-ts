@@ -1,0 +1,6 @@
+import {
+  "justjavac/ts/ast",
+  "justjavac/ts/source",
+}
+
+supported_targets = "native"

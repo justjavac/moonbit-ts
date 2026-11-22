@@ -1,0 +1,14 @@
+import {
+  "justjavac/ts/ast",
+  "justjavac/ts/lexer",
+  "moonbitlang/core/buffer",
+}
+
+import {
+  "justjavac/ts/parser",
+  "justjavac/ts/source",
+  "justjavac/ts/ast",
+  "moonbitlang/core/encoding/utf8",
+} for "test"
+
+supported_targets = "native"

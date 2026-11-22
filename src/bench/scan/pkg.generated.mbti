@@ -1,0 +1,32 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/bench/scan"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn accepts(Class, Byte) -> Bool
+
+pub fn mask(Class, V128) -> Int32
+
+pub fn scalar_bytes(Class, BytesView, Int32, Int32) -> Int32?
+
+pub fn scalar_fixed(Class, FixedArray[Byte], Int32, Int32) -> Int32?
+
+pub fn vector_fixed(Class, FixedArray[Byte], Int32, Int32) -> Int32?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Class {
+  IdentifierContinue
+  HorizontalWhitespace
+  DoubleQuotedString
+  LineComment
+}
+
+// Type aliases
+
+// Traits

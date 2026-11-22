@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-11-21",
+  "moon": "0.1.20261118",
+  "moon_commit": "7556e21",
+  "moonc": "0.10.21+dee3bb8d7-nightly",
+  "core": "0.10.21+dee3bb8d7-nightly",
+  "native_io_dependency": {
+    "module": "moonbitlang/async",
+    "version": "0.22.4"
+  },
+  "verified_host": {
+    "os": "Windows 11",
+    "version": "10.0.26300",
+    "architecture": "x64",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "physical_cores": 14,
+    "logical_processors": 20,
+    "physical_memory_bytes": 25480257536
+  },
+  "native_compiler": {
+    "name": "MSVC",
+    "toolset_directory": "14.44.35207",
+    "flags": [
+      "/O2",
+      "/std:c11",
+      "/MT"
+    ],
+    "allocator": "MOONBIT_ALLOCATOR_SYSTEM"
+  },
+  "references": {
+    "yuku_commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+    "yuku_version": "0.28.1",
+    "typescript_reference": "6.0.3"
+  },
+  "note": "Records the observed toolchain and native baseline; the compiler does not consume this file automatically."
+}
+

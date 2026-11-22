@@ -1,0 +1,79 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#derive(ToJson)
+struct RunReport {
+  backend : String
+  workload : String
+  driver : Json
+  startup_wall_microseconds : Array[Double]
+  startup_boundary : String
+}
+
+///|
+#cfg(target="native")
+async fn main {
+  let args = @env.args()
+  guard args.length() == 2 else {
+    abort("run_driver requires the built native benchmark executable")
+  }
+  let executable = args[1]
+  let run = @shell.Cmd(executable, ["32768", "300"]).output()
+  run.check()
+  let driver = @json.parse(run.stdout())
+  match driver {
+    { "backend": String(backend), "measurements": Array(measurements), .. } => {
+      assert_eq(backend, "native")
+      assert_eq(measurements.length(), 3)
+      for item in measurements {
+        match item {
+          { "statistics": { "count": Number(count, ..), .. }, "raw_samples": Array(raw), .. } => {
+            assert_eq(count, 300.0)
+            assert_eq(raw.length(), 300)
+          }
+          _ => abort("unexpected measurement schema")
+        }
+      }
+    }
+    _ => abort("unexpected driver report")
+  }
+  let startup : Array[Double] = Array(capacity=10)
+  for _ in 0..<10 {
+    let stamp = @bench.monotonic_clock_start()
+    let child = @shell.Cmd(executable, ["startup"]).output()
+    let elapsed = @bench.monotonic_clock_end(stamp)
+    child.check()
+    match @json.parse(child.stdout()) {
+      { "backend": String("native"), "checksum": String("523776"), .. } => ()
+      _ => abort("startup process returned an invalid result")
+    }
+    startup.push(elapsed)
+  }
+  let report = RunReport::{
+    backend: "native",
+    workload: "p0-driver-validation-not-a-parser-benchmark",
+    driver,
+    startup_wall_microseconds: startup,
+    startup_boundary: "spawn + loader + one buffer + stdout capture + process exit; OS disk cache is not flushed",
+  }
+  let text = @json.to_json(report).stringify(indent=2)
+  @fs.mkdir("docs/evidence", recursive=true, allow_exist=true)
+  @fs.write_file("docs/evidence/p0-04-driver.json", text)
+  println("Saved docs/evidence/p0-04-driver.json")
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("run_driver requires --target native")
+}
+

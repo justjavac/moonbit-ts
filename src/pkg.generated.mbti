@@ -1,0 +1,144 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts"
+
+import {
+  "justjavac/ts/ast",
+  "justjavac/ts/diagnostics",
+  "justjavac/ts/lexer",
+  "justjavac/ts/parser",
+  "justjavac/ts/source",
+}
+
+// Values
+pub const DIRECTIVE : UInt32 = 2048
+
+pub const FOR_AWAIT : UInt32 = 1024
+
+pub const LEGACY_NON_OCTAL_NUMBER : UInt32 = 32
+
+pub const LEGACY_NON_OCTAL_STRING_ESCAPE : UInt32 = 128
+
+pub const LEGACY_OCTAL_NUMBER : UInt32 = 16
+
+pub const LEGACY_OCTAL_STRING_ESCAPE : UInt32 = 64
+
+pub const NEW_WITH_ARGUMENTS : UInt32 = 512
+
+pub const NULL_NODE : UInt32 = 0xffffffff
+
+pub const OPTIONAL_CALL : UInt32 = 256
+
+pub const USE_STRICT_DIRECTIVE : UInt32 = 4096
+
+pub const VERSION : String = "0.1.0"
+
+pub fn decode_rune(BytesView, Int32) -> @source.Rune
+
+pub fn parse(@source.SourceText, lang~ : @parser.Lang, source_type? : @parser.SourceType, resource_management? : @parser.ResourceManagement, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_work? : Int32, max_depth? : Int32) -> @parser.ParseResult
+
+pub fn print(@ast.Tree, comments? : ArrayView[@lexer.Comment], compact? : Bool, max_output? : Int32, max_depth? : Int32) -> Bytes raise @ast.AstError
+
+pub fn validate_utf8(BytesView) -> Unit raise @source.Utf8Error
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @ast {type AstError}
+
+pub using @ast {type Builder}
+
+pub using @lexer {type BulkPolicy}
+
+pub using @lexer {type Checkpoint}
+
+pub using @lexer {type CheckpointError}
+
+pub using @diagnostics {type Code}
+
+pub using @lexer {type Comment}
+
+pub using @lexer {type CommentKind}
+
+pub using @lexer {type CommentPolicy}
+
+pub using @lexer {type CookedStore}
+
+pub using @lexer {type CookedText}
+
+pub using @diagnostics {type Diagnostic}
+
+pub using @source {type FileId}
+
+pub using @source {type Generation}
+
+pub using @lexer {type IdentifierError}
+
+pub using @ast {type IdentifierRole}
+
+pub using @ast {type IndexRange}
+
+pub using @source {type InvalidUtf8Policy}
+
+pub using @parser {type Lang}
+
+pub using @lexer {type LexicalGoal}
+
+pub using @source {type LineMap}
+
+pub using @source {type LineMapError}
+
+pub using @lexer {type LiteralError}
+
+pub using @ast {type NodeData}
+
+pub using @ast {type NodeId}
+
+pub using @ast {type NodeKind}
+
+pub using @ast {type NodeRef}
+
+pub using @ast {type Operator}
+
+pub using @ast {type OperatorPosition}
+
+pub using @diagnostics {type Parameter}
+
+pub using @parser {type ParseResult}
+
+pub using @source {type Position}
+
+pub using @ast {type PropertyKind}
+
+pub using @lexer {type RegExpError}
+
+pub using @lexer {type RegExpParts}
+
+pub using @parser {type ResourceManagement}
+
+pub using @source {type Rune}
+
+pub using @lexer {type Scanner}
+
+pub using @diagnostics {type Severity}
+
+pub using @source {type SourceText}
+
+pub using @parser {type SourceType}
+
+pub using @source {type Span}
+
+pub using @ast {type TemplateRole}
+
+pub using @lexer {type Token}
+
+pub using @lexer {type TokenKind}
+
+pub using @ast {type Tree}
+
+pub using @source {type Utf8Error}
+
+pub using @ast {type VariableKind}
+
+// Traits

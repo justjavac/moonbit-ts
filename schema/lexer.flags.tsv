@@ -1,0 +1,13 @@
+# value	name	meaning
+1	NEWLINE_BEFORE	Trivia before the token contains a line terminator.
+2	HAS_ESCAPE	Source spelling contains a lexical escape.
+4	INVALID_ESCAPE	Template escape requires contextual validation.
+8	LEGACY_OCTAL	Numeric spelling uses Annex B legacy octal form.
+16	LEGACY_NON_OCTAL_DECIMAL	Numeric spelling uses Annex B non-octal decimal form.
+32	NUMERIC_SEPARATOR	Numeric spelling contains a separator.
+64	LEGACY_OCTAL_ESCAPE	String spelling contains an Annex B octal escape.
+128	LEGACY_NON_OCTAL_ESCAPE	String spelling contains an Annex B non-octal decimal escape.
+256	BRACED_UNICODE_ESCAPE	Spelling contains a braced Unicode escape.
+512	LINE_CONTINUATION	String or template contains an escaped line terminator.
+1024	HAS_ENTITY	JSX spelling contains an entity reference.
+2048	JSX_ATTRIBUTE	String literal uses JSX quoted-attribute spelling semantics.

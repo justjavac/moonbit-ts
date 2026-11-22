@@ -1,0 +1,272 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#derive(ToJson)
+struct Stats {
+  count : Int32
+  median : Double
+  p95 : Double
+  p99 : Double
+}
+
+///|
+fn stats(values : Array[Double], expected : Int32) -> Stats raise {
+  assert_eq(values.length(), expected)
+  let sorted = values[:].to_owned()
+  sorted.sort()
+  let count = sorted.length()
+  assert_true(count > 0)
+  {
+    count,
+    median: if count % 2 == 0 {
+      (sorted[count / 2 - 1] + sorted[count / 2]) / 2.0
+    } else {
+      sorted[count / 2]
+    },
+    p95: sorted[(count * 95 + 99) / 100 - 1],
+    p99: sorted[(count * 99 + 99) / 100 - 1],
+  }
+}
+
+///|
+/// Validate completed raw artifacts and summarize comparable native processes.
+async fn main {
+  let (arguments, suffix) = match @env.args()[1:] {
+    [mode, revision] => {
+      assert_true(
+        revision.length() > 0 &&
+        revision.length() <= 32 &&
+        revision.iter().all(c => c is ('a'..<='z' | '0'..<='9' | '-')),
+      )
+      ([mode], "-" + revision)
+    }
+    arguments => (arguments.to_owned(), "")
+  }
+  let (task, task_id, profile, sizes, nodes_per_group) = match arguments[:] {
+    [] => ("p2-01-03", "P2-01.03", "primary", [1, 128, 2048], 33)
+    ["operators"] => ("p2-01-04", "P2-01.04", "operators", [1, 64, 512], 167)
+    ["postfix"] => ("p2-01-05", "P2-01.05", "postfix", [1, 64, 512], 95)
+    ["collections"] => ("p2-01-06", "P2-01.06", "collections", [1, 64, 512], 84)
+    ["templates"] => ("p2-01-07", "P2-01.07", "templates", [1, 64, 512], 68)
+    ["assignments"] =>
+      ("p2-01-08", "P2-01.08", "assignments", [1, 16, 128], 296)
+    ["expressions"] =>
+      ("p2-01-10", "P2-01.10", "expressions", [1, 16, 128], 743)
+    ["statements"] => ("p2-02-01", "P2-02.01", "statements", [1, 64, 512], 24)
+    ["declarations"] =>
+      ("p2-02-02", "P2-02.02", "declarations", [1, 64, 512], 49)
+    ["controls"] => ("p2-02-03", "P2-02.03", "controls", [1, 64, 512], 53)
+    ["clauses"] => ("p2-02-04", "P2-02.04", "clauses", [1, 64, 512], 60)
+    ["directives"] => ("p2-02-05", "P2-02.05", "directives", [1, 64, 512], 71)
+    _ =>
+      abort(
+        "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives] [revision]",
+      )
+  }
+  let base = "docs/evidence/\{task}-summary\{suffix}"
+  assert_false(@fs.exists(base + ".json") || @fs.exists(base + ".md"))
+  guard @json.parse(@fs.read_file("_build/native-verification.json").text())
+    is Array(checks) &&
+    checks.length() >= 13 else {
+    abort("full native verification missing")
+  }
+  for check in checks {
+    guard check is { "exit_code": Number(0.0, ..), .. } else {
+      abort("native verification failed")
+    }
+  }
+  let report = @json.parse(
+    @fs.read_file("docs/evidence/\{task}-timing.json").text(),
+  )
+  guard report
+    is { "task": String(actual_task), "profile": String(actual_profile), .. } else {
+    abort("timing task/profile metadata missing")
+  }
+  assert_eq(actual_task, task_id)
+  assert_eq(actual_profile, profile)
+  guard report
+    is {
+      "raw_timing_samples": Number(6000.0, ..),
+      "records": Array(records),
+      "cli_results": Array(cli),
+      "fixtures": Array(fixtures),
+      ..
+    } else {
+    abort("invalid primary evidence")
+  }
+  assert_eq(records.length(), 12)
+  assert_eq(cli.length(), 5)
+  assert_eq(fixtures.length(), 3)
+  let pools : Map[String, Array[Double]] = Map([])
+  for record in records {
+    guard record
+      is {
+        "exit_code": Number(0.0, ..),
+        "result": {
+          "groups": Number(groups, ..),
+          "tokens": tokens,
+          "measurements": Array(measurements),
+          ..
+        },
+        ..
+      } else {
+      abort("invalid native measurement")
+    }
+    let policy = if tokens is True {
+      "on"
+    } else if tokens is False {
+      "off"
+    } else {
+      abort("invalid token policy")
+    }
+    for item in measurements {
+      guard item is { "name": String(name), "raw_samples": Array(raw), .. } else {
+        abort("missing raw samples")
+      }
+      assert_eq(raw.length(), 100)
+      let key = "\{groups.to_int()}:\{policy}:\{name}"
+      let values = match pools.get(key) {
+        Some(values) => values
+        None => {
+          let values : Array[Double] = []
+          pools[key] = values
+          values
+        }
+      }
+      for sample in raw {
+        guard sample is Number(value, ..) && value.is_finite() && value >= 0.0 else {
+          abort("invalid microseconds")
+        }
+        values.push(value)
+      }
+    }
+  }
+  assert_eq(pools.length(), 30)
+  let text = StringBuilder()
+  text.write_string(
+    "# \{task} 实际 native 语法基准\n\nWindows x64 / MSVC。生成真实 JS 在计时前，profile 由 task 指定；每组 \{nodes_per_group} nodes。每组合池化两进程的 200 个样本，未裁剪，median 偶数中点、p95/p99 nearest rank。单位 microseconds；batch10 包含十次实际 parse/consume/release。\n\n| Groups | Nodes | Tokens | Scenario | Median us | p95 us | p99 us |\n| ---: | ---: | --- | --- | ---: | ---: | ---: |\n",
+  )
+  let timing_rows : Array[Json] = []
+  for groups in sizes {
+    for tokens in ["off", "on"] {
+      for
+        scenario in [
+          "parse-core", "parse-consume-release", "parse-print-core", "parse-print-consume-release",
+          "batch10-parse-consume-release",
+        ] {
+        let result = stats(pools["\{groups}:\{tokens}:\{scenario}"], 200)
+        text.write_string(
+          "| \{groups} | \{groups * nodes_per_group + 1} | \{tokens} | \{scenario} | \{result.median} | \{result.p95} | \{result.p99} |\n",
+        )
+        timing_rows.push({
+          "groups": groups,
+          "tokens": tokens,
+          "scenario": scenario,
+          "unit": "microseconds",
+          "statistics": result,
+        })
+      }
+    }
+  }
+  let memory = @json.parse(
+    @fs.read_file("docs/evidence/\{task}-memory\{suffix}.json").text(),
+  )
+  guard memory
+    is {
+      "task": String(memory_task),
+      "independent_processes": Number(6.0, ..),
+      "records": Array(records),
+      "source_bytes": Number(source_bytes, ..),
+      ..
+    } else {
+    abort("missing process memory")
+  }
+  assert_eq(memory_task, task_id)
+  assert_eq(records.length(), 6)
+  text.write_string(
+    "\n\{sizes[2] * nodes_per_group + 1} nodes / \{source_bytes} source bytes；source 在 memory baseline 前载入。每种 token 策略三个新进程，以下为 private memory 相对 baseline 的中位数。\n\n| Tokens | Processes | Retained private Δ MiB | After release private Δ MiB |\n| --- | ---: | ---: | ---: |\n",
+  )
+  let memory_rows : Array[Json] = []
+  for tokens in ["off", "on"] {
+    let retained : Array[Double] = []
+    let released : Array[Double] = []
+    for row in records {
+      guard row
+        is {
+          "tokens": String(actual),
+          "exit_code": Number(0.0, ..),
+          "baseline": { "PrivateMemorySize64": Number(before, ..), .. },
+          "retained": { "PrivateMemorySize64": Number(alive, ..), .. },
+          "after_release": { "PrivateMemorySize64": Number(after, ..), .. },
+          ..
+        } else {
+        abort("invalid memory transitions")
+      }
+      if actual == tokens {
+        retained.push((alive - before) / 1048576.0)
+        released.push((after - before) / 1048576.0)
+      }
+    }
+    let alive = stats(retained, 3)
+    let after = stats(released, 3)
+    text.write_string("| \{tokens} | 3 | \{alive.median} | \{after.median} |\n")
+    memory_rows.push({
+      "tokens": tokens,
+      "unit": "MiB",
+      "private_retained_delta": alive,
+      "private_after_release_delta": after,
+    })
+  }
+  let c = @json.parse(
+    @fs.read_file("docs/evidence/\{task}-c-audit.json").text(),
+  )
+  guard c
+    is {
+      "records": Array(probes),
+      "sizeof": {
+        "HotNode": Number(16.0, ..),
+        "Span": Number(8.0, ..),
+        "NodeData": Number(48.0, ..),
+        "Parsed": Number(16.0, ..),
+        ..
+      },
+      ..
+    } else {
+    abort("missing real C ABI")
+  }
+  assert_eq(probes.length(), 2)
+  for probe in probes {
+    guard probe is { "exit_code": Number(0.0, ..), .. } else {
+      abort("C probe failed")
+    }
+  }
+  text.write_string(
+    "\nCore 在观察/释放前停表；complete 包含语义字段消费和释放，不能混为同一吞吐。Token 表关闭/打开分别记录。实际 ABI 与静态调用/临时表示见该 task 的 C audit；未宣称无分配 parser。OS allocator 可能保留释放后的页面。完整 JS 与 regexp pattern grammar 待后续门禁，不按本语料推导跨编译器或跨系统比值。\n",
+  )
+  let result : Json = {
+    "task": task_id,
+    "backend": "native",
+    "native_verification_commands": checks.length(),
+    "raw_samples": 6000,
+    "memory_processes": 6,
+    "cli_entries": cli.length(),
+    "timing": timing_rows,
+    "memory": memory_rows,
+  }
+  @fs.write_file(
+    base + ".json",
+    result.stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(base + ".md", text.to_string(), create_mode=CreateNew)
+  println(
+    "Verified and summarized actual native primary operation/CLI/memory/C evidence",
+  )
+}

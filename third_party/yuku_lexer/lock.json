@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "source_commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+  "reference_version": "Yuku 0.28.1",
+  "sources": [
+    {
+      "path": "third_party/yuku_lexer/tokens.test.ts",
+      "upstream_path": "test/parser/tokens.test.ts",
+      "sha256": "6080824921c68fb938e09fe4d66bbf659b0564464eabb3775a2816d4dae8fb53",
+      "bytes": 6652
+    },
+    {
+      "path": "third_party/yuku_lexer/tokens.zig",
+      "upstream_path": "src/parser/testing/cases/tokens.zig",
+      "sha256": "4cf64d9b6e636a953d832b401b2b2c9624fc6ea2dfc07b639a953f073055724f",
+      "bytes": 2991
+    },
+    {
+      "path": "third_party/yuku_lexer/LICENSE",
+      "upstream_path": "LICENSE",
+      "sha256": "8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f",
+      "bytes": 1061
+    }
+  ],
+  "boundary": "pinned reference source and expected snapshots used as test data; native tests do not run Bun, Node, NAPI or a Yuku package"
+}

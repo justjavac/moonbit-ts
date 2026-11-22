@@ -1,0 +1,10 @@
+import {
+  "justjavac/ts",
+  "moonbitlang/core/buffer",
+}
+
+import {
+  "justjavac/ts/lexer",
+} for "test"
+
+supported_targets = "native"

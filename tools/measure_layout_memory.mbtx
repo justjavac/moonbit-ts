@@ -1,0 +1,107 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/process",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// One read-only OS process query; orchestration stays in this MoonBit script.
+async fn memory(pid : Int32) -> Json {
+  let output = @shell.Cmd("powershell.exe", [
+    "-NoProfile", "-NonInteractive", "-Command",
+    "Get-Process -Id \{pid} | Select-Object Id,WorkingSet64,PrivateMemorySize64,PeakWorkingSet64 | ConvertTo-Json -Compress",
+  ]).output()
+  output.check()
+  let result = @json.parse(output.stdout())
+  guard result is { "Id": Number(id, ..), "WorkingSet64": Number(_, ..),
+    "PrivateMemorySize64": Number(_, ..), "PeakWorkingSet64": Number(_, ..), .. } else {
+    abort("unexpected Windows process memory report")
+  }
+  assert_eq(id, pid.to_double())
+  result
+}
+
+///|
+#cfg(target="native")
+async fn main {
+  guard @env.get_env_var("OS") is Some("Windows_NT") else {
+    abort("this evidence collector uses Windows Get-Process")
+  }
+  let args = @env.args()
+  let (executable, extended) = match args[1:] {
+    [executable] => (executable, false)
+    [executable, "p0-07"] => (executable, true)
+    _ => abort("expected the native layout_memory executable and optional p0-07")
+  }
+  let records : Array[Json] = []
+  for round in 0..<3 {
+    let layouts = if extended {
+      if round == 1 { ["compact", "interleaved", "typed"] } else {
+        ["typed", "interleaved", "compact"]
+      }
+    } else {
+      if round == 1 { ["interleaved", "soa", "typed"] } else {
+        ["typed", "soa", "interleaved"]
+      }
+    }
+    for reserve in [0, 100, 200] {
+      for layout in layouts {
+        let record = @async.with_task_group(group => {
+          let (reader, stdout) = @process.read_from_process()
+          let (stdin, writer) = @process.write_to_process()
+          let child = @process.spawn(group, executable, [
+            layout, "32768", reserve.to_string(),
+          ], stdin~, stdout~, no_console_window=true)
+          guard reader.read_until("\n") is Some(ready) else { abort("no ready ack") }
+          assert_true(ready.has_prefix("ready"))
+          let baseline = memory(child.pid)
+          writer.write(b"b")
+          guard reader.read_until("\n") is Some(built) else { abort("no built ack") }
+          assert_true(built.has_prefix("built "))
+          let retained = memory(child.pid)
+          writer.write(b"r")
+          guard reader.read_until("\n") is Some(released) else { abort("no released ack") }
+          assert_true(released.has_prefix("released"))
+          let after_release = memory(child.pid)
+          writer.write(b"q")
+          let code = child.wait()
+          assert_eq(code, 0)
+          reader.close()
+          writer.close()
+          let record : Json = {
+            "round": round, "layout": layout, "groups": 32768,
+            "node_count": 425985, "reserve_percent": reserve, "pid": child.pid,
+            "baseline": baseline, "retained": retained,
+            "after_release": after_release, "built_ack": built,
+            "exit_code": code,
+          }
+          record
+        })
+        records.push(record)
+        println("Measured memory round=\{round} \{layout} reserve=\{reserve}")
+      }
+    }
+  }
+  let report : Json = {
+    "schema_version": 1, "backend": "native", "os": "Windows",
+    "unit": "bytes", "samples_per_layout_and_capacity": 3,
+    "boundary": "independent fresh processes; parent reads WorkingSet64/PrivateMemorySize64/PeakWorkingSet64 after child acknowledgments; OS allocator may retain freed pages",
+    "records": records,
+  }
+  let path = if extended { "docs/evidence/p0-07-memory.json" } else {
+    "docs/evidence/p0-05-memory.json"
+  }
+  @fs.write_file(path, report.stringify(indent=2))
+  println("Saved \{path}")
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("measure_layout_memory requires --target native")
+}

@@ -1,0 +1,73 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+fn rounded(value : Double) -> Double {
+  (value * 100.0).round() / 100.0
+}
+
+///|
+async fn main {
+  let extended = @env.args()[1:] is ["p0-07"]
+  let prefix = if extended { "docs/evidence/p0-07" } else { "docs/evidence/p0-05" }
+  let times = @json.parse((@fs.read_file(prefix + "-layouts.json")).text())
+  guard times is { "reports": Array(reports), .. } else { abort("missing reports") }
+  assert_eq(reports.length(), if extended { 36 } else { 72 })
+  let text = StringBuilder()
+  let title = if extended { "P0-07" } else { "P0-05" }
+  text.write_string("# \{title} 原始结果摘要\n\n时间单位 µs；每行各场景预热 50、样本 300。仅列出精确预留组，其他容量组在 JSON。\n\n")
+  text.write_string("| round | nodes | layout | build | walk hot | walk + spans | full | reuse | release | live payload B |\n| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
+  for item in reports {
+    guard item is { "round": Number(round, ..), "result": {
+      "node_count": Number(nodes, ..), "layout": String(layout),
+      "reserve_percent": Number(reserve, ..), "buffers": Array(buffers),
+      "measurements": Array(measurements), ..
+    }, .. } else { abort("invalid result") }
+    if reserve != 100.0 { continue }
+    let medians : Map[String, Double] = Map([])
+    let mut live = 0UL
+    for buffer in buffers {
+      guard buffer is { "live_payload_bytes": String(bytes), .. } else {
+        abort("invalid buffer report")
+      }
+      live += @string.parse_uint64(bytes)
+    }
+    for measurement in measurements {
+      guard measurement is { "name": String(name), "statistics": {
+        "median": Number(median, ..), ..
+      }, .. } else { abort("invalid measurement") }
+      medians[name] = rounded(median)
+    }
+    text.write_string("| \{round} | \{nodes} | \{layout} | \{medians["build-core"]} | \{medians["walk-without-spans"]} | \{medians["walk-with-spans"]} | \{medians["build-walk-release"]} | \{medians["reset-rebuild-core"]} | \{medians["release-only"]} | \{live} |\n")
+  }
+  text.write_string("\nWindows 独立进程内存，单位 bytes。delta 是 retained 减 baseline；released 是释放后的完整进程值。Peak 是进程的峰值 working set。\n\n")
+  text.write_string("| round | reserve % | layout | WS delta | private delta | peak WS | released WS | released private |\n| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |\n")
+  let memory = @json.parse((@fs.read_file(prefix + "-memory.json")).text())
+  guard memory is { "records": Array(records), .. } else { abort("missing memory records") }
+  assert_eq(records.length(), 27)
+  let mut expected : String? = None
+  for record in records {
+    guard record is {
+      "round": Number(round, ..), "reserve_percent": Number(reserve, ..), "layout": String(layout),
+      "built_ack": String(built),
+      "baseline": { "WorkingSet64": Number(baseline_ws, ..), "PrivateMemorySize64": Number(baseline_private, ..), .. },
+      "retained": { "WorkingSet64": Number(retained_ws, ..), "PrivateMemorySize64": Number(retained_private, ..), "PeakWorkingSet64": Number(peak_ws, ..), .. },
+      "after_release": { "WorkingSet64": Number(released_ws, ..), "PrivateMemorySize64": Number(released_private, ..), .. }, ..
+    } else { abort("invalid memory record") }
+    match expected {
+      None => expected = Some(built)
+      Some(previous) => assert_eq(built, previous)
+    }
+    text.write_string("| \{round} | \{reserve} | \{layout} | \{retained_ws - baseline_ws} | \{retained_private - baseline_private} | \{peak_ws} | \{released_ws} | \{released_private} |\n")
+  }
+  let output = text.to_string()
+  @fs.write_file(prefix + "-summary.md", output)
+  println(output)
+}

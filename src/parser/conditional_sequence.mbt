@@ -1,0 +1,53 @@
+///|
+/// The consequent always permits In; the alternate inherits its caller's goal.
+fn Context::conditional(
+  self : Context,
+  condition : Parsed,
+  allow_in~ : Bool,
+) -> Parsed raise {
+  self.advance()
+  let consequent = self.expression(2)
+  ignore(self.expect(Colon, "':'"))
+  let alternate = self.expression(2, allow_in~)
+  let span : @source.Span = { start: condition.start, end: alternate.end, }
+  {
+    id: self.builder.conditional(
+      condition.id,
+      consequent.id,
+      alternate.id,
+      span,
+    ),
+    start: span.start,
+    end: span.end,
+    facts: 0U,
+  }
+}
+
+///|
+/// Publish one flat comma list; each item is an AssignmentExpression.
+fn Context::sequence(
+  self : Context,
+  first : Parsed,
+  allow_in~ : Bool,
+) -> Parsed raise {
+  let base = self.scratch.length()
+  self.scratch.push(first.id)
+  let mut end = first.end
+  for ;; {
+    self.advance()
+    let value = self.expression(2, allow_in~)
+    self.scratch.push(value.id)
+    end = value.end
+    if self.current.kind != Comma {
+      break
+    }
+  }
+  let expressions = self.list(base)
+  let span : @source.Span = { start: first.start, end, }
+  {
+    id: self.builder.sequence(expressions, span),
+    start: span.start,
+    end,
+    facts: 0U,
+  }
+}

@@ -1,0 +1,9 @@
+import {
+  "moonbitlang/core/v128",
+}
+
+import {
+  "moonbitlang/core/v128",
+} for "test"
+
+supported_targets = "native"

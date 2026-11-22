@@ -1,0 +1,177 @@
+# Native printer
+
+Directive flags 保存真实 prologue 语法；省略 parentheses 时，printer 为 prologue 中非 directive 的 StringLiteral 恢复分组，防止误激活 strict。普通 block 和已结束 prologue 的文字不受该规则影响。
+
+```mbt check
+///|
+test "native printer preserves grouped non-directive with paren nodes omitted" {
+  let source = @source.SourceText(
+    b"('use strict');with(x);",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let parsed = @parser.parse(
+    source,
+    lang=JavaScript,
+    source_type=Script,
+    preserve_parens=false,
+  )
+  assert_false(parsed.has_errors())
+  let output = @codegen.print(parsed.tree, compact=true)
+  assert_eq(output, b"('use strict');with(x);")
+  assert_false(
+    @parser.parse(
+      source.revise(output).unwrap(),
+      lang=JavaScript,
+      source_type=Script,
+    ).has_errors(),
+  )
+}
+```
+
+print 接收 immutable Tree，返回连续 Bytes。它直接复制源区间和注释；输出使用 core/buffer，避免把每个 token 构造为 String。compact 只改变空白，保留必需的 token 分隔与 line-comment 换行。
+
+当前支持 ordinary primary、全部 binary/logical/unary/update/assignment、conditional/sequence、members/calls/spread/new/optional chain、array/object/template/tagged template、meta/import，以及 P0 的变量/简单函数/block。Boolean/null/this 使用语义值输出，regexp/String/BigInt/private name 保留 raw 源区间。输出重建 power 左侧 unary、nullish/logical、constructor、numeric member 与已完成 chain 作为新 postfix base 的必要分组；即使输入省略 paren nodes 也保持语义。无效 assignment/update targets、recovery nodes、TS payload 等返回 AstError；完整 printer/maps 在 P4 验收。
+
+普通 var/let/const 的 initializer 使用 AssignmentExpression，逗号分隔 declarators；Script/CommonJs 的合法 let reference 由 parser source-goal 决定。省略括号节点时，printer 会恢复导致 statement lookahead 歧义的分组：`(let)[x]` 输出 `(let[x]);`，避免重解析成 lexical binding pattern。原始 escaped let、optional member 和已存在的 postfix 分组边界保持原语法；scope/strict 合法性仍由相应 parse result/后续语义阶段提供。
+
+六种普通控制语句保留 header/body 的源顺序和注释，支持 pretty/compact。Classic for 只输出三个 nullable clause 的实际内容，两个 semicolons 始终存在；initializer 和 declaration initializer 在需要时恢复 NoIn 分组。For-of 的 literal let prefix 和 bare async 恢复必要分组。任意 builder 树的 if consequent 若沿 statement tail 留下未匹配 if，打印器增加 block 保持外层 else 的绑定。ForOf AST 的 await bit 可以打印，parser 的 for-await 接入仍归 P2-03.06。
+
+Switch/case、try/catch/finally、with、throw/debugger 和 labels/break/continue 已接入同一 statement printer。Default/catch/jump 的空字段不制造 placeholder；source-order comments 和 label 的原始 escape spelling 保留。With 和 label 的 tails 参与 dangling-else 检查。Throw 与 jumps 使用必要空格和显式 semicolon；当前 catch printer 接受普通 Identifier parameter，patterns 后续接入。新 missing-block recovery 使用 RECOVERED，statement printer 拒绝该 flag，避免把已诊断的缺失 block 打印成合法源码。
+
+```mbt check
+///|
+test "native clause printer retains optional catch and ordered finalizer" {
+  let source = @source.SourceText(
+    b"try{}catch{}finally{debugger;}",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  let output = @codegen.print(result.tree, compact=true)
+  assert_eq(output, b"try{}catch{}finally{debugger;}")
+  assert_false(
+    @parser.parse(source.revise(output).unwrap(), lang=JavaScript).has_errors(),
+  )
+}
+```
+
+```mbt check
+///|
+test "native control printer restores NoIn grouping without paren nodes" {
+  let source = @source.SourceText(
+    b"for(var x=(a in b);;);",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let parsed = @parser.parse(source, lang=JavaScript, preserve_parens=false)
+  assert_false(parsed.has_errors())
+  let output = @codegen.print(parsed.tree, compact=true)
+  assert_eq(output, b"for(var x=(a in b);;);")
+  assert_false(
+    @parser.parse(source.revise(output).unwrap(), lang=JavaScript).has_errors(),
+  )
+}
+```
+
+```mbt check
+///|
+test "native printer restores required let statement grouping" {
+  let source = @source.SourceText(
+    b"(let)[x];",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let parsed = @parser.parse(
+    source,
+    lang=JavaScript,
+    source_type=Script,
+    preserve_parens=false,
+  )
+  assert_false(parsed.has_errors())
+  let output = @codegen.print(parsed.tree, compact=true)
+  assert_eq(output, b"(let[x]);")
+  assert_false(
+    @parser.parse(
+      source.revise(output).unwrap(),
+      lang=JavaScript,
+      source_type=Script,
+      preserve_parens=false,
+    ).has_errors(),
+  )
+}
+```
+
+```mbt check
+///|
+test "native parser and printer preserve grouping" {
+  let source = @source.SourceText(
+    b"const x=(1+2)*3;",
+    file_id=@source.FileId::from_index(4).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  assert_eq(@codegen.print(result.tree), b"const x = (1 + 2) * 3;\n")
+  assert_eq(@codegen.print(result.tree, compact=true), b"const x=(1+2)*3;")
+}
+```
+
+调用时显式传入 result.comments() 以保留注释；skip 收集的结果不含注释。除号紧邻 comment 或 regexp opener 时插入安全分隔，compact 输出如 6/ /x/ 保留两个 slash 的词法角色。右子树同优先级的分组得到必要括号，赋值按右结合打印。
+
+Operator bytes 不转换为逐节点 String；word operators 保留分隔，连续 + 或 - 不合并成 update token。例如 a + +b 输出 a+ +b，a++ + b 输出 a++ +b。Unary/update 与 exponent 的语法分组和 metadata binding strengths 分开处理。
+
+Conditional 的 test 使用高于 conditional 的绑定力，两个分支使用 AssignmentExpression；每个 sequence item 也使用 AssignmentExpression，因此 `(a,b)` 在参数、条件分支、数组元素、赋值右侧等位置自动保留必要括号。所有 assignment positions 使用共同的 simple target 校验和右结合输出，continuous optional chain 不能作为目标；grouped chain 后的新 member 可以作为目标。
+
+```mbt check
+///|
+test "native conditional printer keeps comma grouping and assignment precedence" {
+  let source = @source.SourceText(
+    b"a?(b,c):d??=e;",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let parsed = @parser.parse(source, lang=JavaScript, preserve_parens=false)
+  assert_false(parsed.has_errors())
+  let output = @codegen.print(parsed.tree, compact=true)
+  assert_eq(output, b"a?(b,c):d??=e;")
+  assert_false(
+    @parser.parse(source.revise(output).unwrap(), lang=JavaScript).has_errors(),
+  )
+}
+```
+
+max_output 默认 64,000,000 bytes，max_depth 默认 512；任意 builder 图也受输出 / 深度限制。达到限制返回 CapacityLimit；包含 ErrorNode 的恢复树返回 InvalidPayload。失败的输出 buffer 丢弃，原 Tree 与 SourceText 仍可读取和再次打印。打印不产生类型擦除或运行时 lowering，不能用它替代 TS 转译。
+
+Template printer 直接复制 quasi raw bytes，保留 CR/CRLF、escape 与 surrogate spelling；每个 substitution 使用 expression printer。Tagged 允许 invalid-escape 的 undefined TV，untagged/recovered template 拒绝。Constructor、grouped chain 与连续 tag/call 的分组按同一 AST 边界恢复，不把字符串内容当作注释或普通 token 格式化。
+
+Array/object 输出保留孔洞、shorthand、computed/spread 和必要的 statement 分组；最后一个孔洞额外输出 comma，普通尾逗号可省略。字面量 key 使用源字节，shorthand key/value 必须对应同一 raw spelling；不完整 method/accessor 或 recovery payload 会返回 AstError。
+
+```mbt check
+///|
+test "native collection printing preserves holes and object grouping" {
+  let source = @source.SourceText(
+    b"[a,,];({x,[k]:v,...rest});",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let parsed = @parser.parse(source, lang=JavaScript, preserve_parens=false)
+  assert_false(parsed.has_errors())
+  let output = @codegen.print(parsed.tree, compact=true)
+  assert_eq(output, b"[a,,];({x,[k]:v,...rest});")
+  assert_false(
+    @parser.parse(source.revise(output).unwrap(), lang=JavaScript).has_errors(),
+  )
+}
+```
+
+```mbt check
+///|
+test "native printer restores grouped chain and constructor callee syntax" {
+  let source = @source.SourceText(
+    b"new (f().Ctor)(x);(a?.b).c;",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let parsed = @parser.parse(source, lang=JavaScript, preserve_parens=false)
+  assert_false(parsed.has_errors())
+  let output = @codegen.print(parsed.tree, compact=true)
+  assert_eq(output, b"new (f().Ctor)(x);(a?.b).c;")
+  assert_false(
+    @parser.parse(source.revise(output).unwrap(), lang=JavaScript).has_errors(),
+  )
+}
+```

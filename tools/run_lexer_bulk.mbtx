@@ -1,0 +1,159 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Fingerprint the exact code and native executable before collecting any timing.
+async fn fingerprints(paths : Array[String]) -> Array[Json] {
+  let records : Array[Json] = []
+  let windows = @env.get_env_var("OS") == Some("Windows_NT")
+  for path in paths {
+    let command = if windows {
+      ["certutil.exe", "-hashfile", path, "SHA256"]
+    } else {
+      ["shasum", "-a", "256", path]
+    }
+    let result = @shell.Cmd(command[0], command[1:].to_owned()).output()
+    result.check()
+    let mut hash : String? = None
+    for line in result.stdout().split("\n") {
+      let value = line.trim().to_owned().to_lower()
+      let value = if !windows && value.length() >= 64 {
+        value[:64].to_owned()
+      } else {
+        value
+      }
+      if value.length() == 64 &&
+        value.iter().all(c => c is ('0'..<='9' | 'a'..<='f')) {
+        hash = Some(value)
+      }
+    }
+    records.push({
+      "path": path,
+      "sha256": hash.unwrap(),
+      "command": command,
+      "exit_code": result.exit_code(),
+      "stdout": result.stdout(),
+      "stderr": result.stderr(),
+    })
+  }
+  records
+}
+
+///|
+#cfg(target="native")
+async fn main {
+  let (executable, output_path) = match @env.args()[1:] {
+    [executable] => (executable, "_build/lexer-bulk.json")
+    [executable, "--report", path] => (executable, path)
+    _ => abort("run_lexer_bulk <native-executable> [--report <new-path>]")
+  }
+  if output_path != "_build/lexer-bulk.json" {
+    assert_false(@fs.exists(output_path))
+  }
+  let measured_files = fingerprints([
+    "src/lexer/ascii_bulk.mbt", "src/lexer/scanner.mbt", "src/lexer/identifiers.mbt",
+    "src/lexer/strings.mbt", "src/lexer/jsx.mbt", "src/bench/lexer_bulk_main/main.mbt",
+    "src/bench/support/measure.mbt", executable, "_build/native/release/build/bench/lexer_bulk_main/lexer_bulk_main.c",
+  ])
+  let records : Array[Json] = []
+  let workloads = [
+    "identifier", "whitespace", "single-string", "double-string", "line-comment",
+    "block-comment", "jsx-name", "jsx-text", "jsx-single-attribute", "jsx-double-attribute",
+  ]
+  for round in 0..<2 {
+    let order = if round == 0 {
+      workloads
+    } else {
+      Array::makei(workloads.length(), i => {
+        workloads[workloads.length() - 1 - i]
+      })
+    }
+    for length in [256, 1024, 8192, 65536] {
+      for name in order {
+        let arguments = [name, length.to_string(), round.to_string()]
+        let output = @shell.Cmd(executable, arguments).output()
+        output.check()
+        let result = @json.parse(output.stdout())
+        guard result
+          is {
+            "backend": String("native"),
+            "source_bytes": Number(source_bytes, ..),
+            "batch": Number(8.0, ..),
+            "measurements": Array(measurements),
+            ..
+          } &&
+          source_bytes > 0.0 &&
+          measurements.length() == 2 else {
+          abort("invalid complete lexer benchmark")
+        }
+        let mut checksum : String? = None
+        for measurement in measurements {
+          guard measurement
+            is {
+              "name": String(mode),
+              "checksum": String(sum),
+              "raw_samples": Array(raw),
+              "statistics": {
+                "count": Number(300.0, ..),
+                "median": Number(median, ..),
+                ..
+              },
+              ..
+            } &&
+            raw.length() == 300 else {
+            abort("invalid native samples")
+          }
+          match checksum {
+            None => checksum = Some(sum)
+            Some(value) => assert_eq(value, sum)
+          }
+          if length >= 8192 {
+            println(
+              "round=\{round} \{name} run=\{length} \{mode}: \{median / 8.0} us/file",
+            )
+          }
+        }
+        let command = [executable, ..arguments]
+        records.push({
+          "command": command,
+          "exit_code": output.exit_code(),
+          "stderr": output.stderr(),
+          "result": result,
+        })
+      }
+    }
+  }
+  let report : Json = {
+    "schema_version": 1,
+    "backend": "native",
+    "toolchain": @json.parse(@fs.read_file("toolchain.lock.json").text()),
+    "reports": records,
+    "measured_files": measured_files,
+    "boundary": "complete-scanner stress calibration, not a representative full language or parser speed comparison",
+  }
+  @fs.write_file(
+    output_path,
+    report.stringify(indent=2),
+    create_mode=if output_path == "_build/lexer-bulk.json" {
+      CreateOrTruncate
+    } else {
+      CreateNew
+    },
+  )
+  println(
+    "Saved 80 complete-scanner combinations with 48,000 raw native batch samples",
+  )
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("run_lexer_bulk requires --target native")
+}

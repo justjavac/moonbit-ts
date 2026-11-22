@@ -1,0 +1,39 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/bench/support"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn[T] measure(String, () -> T, (T) -> UInt64, warmups? : Int32, samples? : Int32) -> Measurement?
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug, @json.ToJson)
+pub(all) struct Measurement {
+  name : String
+  unit : String
+  warmups : Int32
+  statistics : Statistics
+  raw_samples : Array[Double]
+  checksum : UInt64
+}
+
+#derive(@debug.Debug, @json.ToJson)
+pub(all) struct Statistics {
+  count : Int32
+  min : Double
+  median : Double
+  mean : Double
+  p95 : Double
+  p99 : Double
+  max : Double
+}
+pub fn Statistics::from_samples(ArrayView[Double]) -> Self?
+
+// Type aliases
+
+// Traits

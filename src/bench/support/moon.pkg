@@ -1,0 +1,9 @@
+import {
+  "moonbitlang/core/bench",
+}
+
+import {
+  "moonbitlang/core/double",
+} for "test"
+
+supported_targets = "native"

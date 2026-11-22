@@ -1,0 +1,53 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/bench/layout"
+
+import {
+  "justjavac/ts/bench/support",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn run(String, Int32, Int32, Int32) -> Report?
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug, @json.ToJson)
+pub(all) struct BufferReport {
+  name : String
+  elements : Int32
+  initial_capacity : Int32
+  final_capacity : Int32
+  element_bytes : Int32
+  growths : Int32
+  buffer_allocations : Int32
+  copied_payload_bytes : UInt64
+  cumulative_allocated_payload_bytes : UInt64
+  live_payload_bytes : UInt64
+}
+
+#derive(@json.ToJson)
+pub(all) struct Report {
+  schema_version : Int32
+  backend : String
+  workload : String
+  layout : String
+  groups : Int32
+  node_count : Int32
+  reserve_percent : Int32
+  buffers : Array[BufferReport]
+  measurements : Array[@support.Measurement]
+}
+
+pub struct Retained {
+  // private fields
+}
+pub fn Retained::Retained() -> Self
+pub fn Retained::checksum(Self) -> UInt64?
+pub fn Retained::load(Self, String, Int32, Int32) -> Bool
+pub fn Retained::release(Self) -> Unit
+
+// Type aliases
+
+// Traits

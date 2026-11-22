@@ -1,0 +1,133 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#derive(ToJson)
+struct Row {
+  name : String
+  bytes : Int32
+  round : Int32
+  copied_bytes : Int32
+  scalar_us : Double
+  simd_us : Double
+  scalar_p95_us : Double
+  simd_p95_us : Double
+  speedup : Double
+}
+
+///|
+async fn main {
+  let path = "docs/evidence/p1-12-final-bulk.json"
+  guard @json.parse(@fs.read_file(path).text())
+    is { "reports": Array(records), "measured_files": Array(hashes), .. } else {
+    abort("invalid bulk calibration report")
+  }
+  assert_eq(records.length(), 80)
+  assert_eq(hashes.length(), 9)
+  let rows : Array[Row] = []
+  let mut min_long = 1.0e9
+  let mut samples = 0
+  for record in records {
+    guard record
+      is {
+        "result": {
+          "workload": String(name),
+          "run_bytes": Number(bytes, ..),
+          "round": Number(round, ..),
+          "simd_prepared_bytes_per_scan": Number(copied, ..),
+          "batch": Number(8.0, ..),
+          "measurements": Array(measurements),
+          ..
+        },
+        ..
+      } else {
+      abort("invalid bulk combination")
+    }
+    let mut scalar : (Double, Double)? = None
+    let mut simd : (Double, Double)? = None
+    for measurement in measurements {
+      guard measurement
+        is {
+          "name": String(mode),
+          "raw_samples": Array(raw),
+          "statistics": {
+            "count": Number(300.0, ..),
+            "median": Number(median, ..),
+            "p95": Number(p95, ..),
+            ..
+          },
+          ..
+        } else {
+        abort("invalid raw statistics")
+      }
+      assert_eq(raw.length(), 300)
+      samples += raw.length()
+      if mode == "scalar-complete-batch8-release" {
+        scalar = Some((median / 8.0, p95 / 8.0))
+      } else if mode == "simd-complete-batch8-release" {
+        simd = Some((median / 8.0, p95 / 8.0))
+      } else {
+        abort("unexpected bulk mode")
+      }
+    }
+    let (scalar_us, scalar_p95_us) = scalar.unwrap()
+    let (simd_us, simd_p95_us) = simd.unwrap()
+    assert_true(scalar_us > 0.0 && simd_us > 0.0)
+    let speedup = scalar_us / simd_us
+    if bytes >= 8192.0 {
+      min_long = Double::min(min_long, speedup)
+    }
+    if bytes == 256.0 {
+      assert_eq(copied, 0.0)
+    }
+    rows.push({
+      name,
+      bytes: bytes.to_int(),
+      round: round.to_int(),
+      copied_bytes: copied.to_int(),
+      scalar_us,
+      simd_us,
+      scalar_p95_us,
+      simd_p95_us,
+      speedup,
+    })
+  }
+  assert_eq(samples, 48000)
+  assert_true(min_long > 1.0)
+  let text = StringBuilder()
+  text.write_string(
+    "# P1-12 native 完整 scanner 压力基准\n\n输入构造与进程启动不计时；每个原始样本为八个新 Scanner 的完整扫描、token / comment 表、UTF-8 consumed 校验、SIMD 准备、结果读取与释放。下面的 µs/file 仅将原始 batch 时间除以 8，未过滤样本。\n\n",
+  )
+  text.write_string(
+    "80 个组合，48,000 个原始样本，两种相反顺序，预热 50 / 采样 300。8,192 / 65,536 字节连续 run 的最差两轮 median 加速为 \{min_long}×；256 字节输入均未复制。\n\n",
+  )
+  text.write_string(
+    "| 区间 | run bytes | round | Scalar µs | Simd µs | Scalar p95 | Simd p95 | 比值 | SIMD copied bytes |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n",
+  )
+  for row in rows {
+    text.write_string(
+      "| \{row.name} | \{row.bytes} | \{row.round} | \{row.scalar_us} | \{row.simd_us} | \{row.scalar_p95_us} | \{row.simd_p95_us} | \{row.speedup} | \{row.copied_bytes} |\n",
+    )
+  }
+  text.write_string(
+    "\n原始报告：p1-12-final-bulk.json，含 measured_files 的实际 source / native exe / C SHA256。连续 ASCII 压力用例不能推断为真实 JS / TS / JSX 项目速度比。JSX 的较大收益包含 ASCII bulk 替代逐 byte decoder 的收益；SIMD 与 ASCII 分类改善不混称为单一指令加速。默认仍为 Scalar，完整普通语料与内存在 P1-13 测量。\n",
+  )
+  @fs.write_file(
+    "docs/evidence/p1-12-summary.md",
+    text.to_string(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    "docs/evidence/p1-12-summary.json",
+    @json.to_json(rows).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "Summarized 48,000 actual samples; worst long-run median speedup \{min_long}x",
+  )
+}

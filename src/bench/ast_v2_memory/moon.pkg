@@ -1,0 +1,11 @@
+import {
+  "justjavac/ts/ast",
+  "justjavac/ts/bench/ast_v2",
+  "moonbitlang/async",
+  "moonbitlang/async/stdio",
+  "moonbitlang/core/env",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")

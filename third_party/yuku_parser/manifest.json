@@ -1,0 +1,544 @@
+{
+  "schema_version": 1,
+  "upstream": "https://github.com/yuku-toolchain/yuku",
+  "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+  "license": "third_party/yuku_parser/upstream/LICENSE",
+  "cases": [
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/no-parens-in-ast.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/no-parens-in-ast.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": false,
+      "ascii_source": true,
+      "source_bytes": 7,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/assignment-callee.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/assignment-callee.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": false,
+      "ascii_source": true,
+      "source_bytes": 13,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/binary-member-access.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/binary-member-access.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": false,
+      "ascii_source": true,
+      "source_bytes": 20,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/logical-callee.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/logical-callee.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": false,
+      "ascii_source": true,
+      "source_bytes": 13,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/conditional-callee.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/conditional-callee.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": false,
+      "ascii_source": true,
+      "source_bytes": 16,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/sequence-callee.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-callee.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": false,
+      "ascii_source": true,
+      "source_bytes": 15,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/sequence-callee-nested.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-callee-nested.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": false,
+      "ascii_source": true,
+      "source_bytes": 60,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/sequence-computed-member.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-computed-member.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": false,
+      "ascii_source": true,
+      "source_bytes": 18,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/sequence-optional-chain.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-optional-chain.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": false,
+      "ascii_source": true,
+      "source_bytes": 17,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/sequence-tagged-template.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-tagged-template.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": false,
+      "ascii_source": true,
+      "source_bytes": 17,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/simple-paren-call.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/simple-paren-call.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": false,
+      "ascii_source": true,
+      "source_bytes": 6,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/import-expression-call.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/snapshots/import-expression-call.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true,
+      "ascii_source": true,
+      "source_bytes": 21,
+      "snapshot_diagnostics": 0
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/await-expression-in-non-async-arrow-function.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/snapshots/await-expression-in-non-async-arrow-function.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true,
+      "ascii_source": true,
+      "source_bytes": 51,
+      "snapshot_diagnostics": 1
+    },
+    {
+      "source": "third_party/yuku_parser/upstream/test/parser/misc/js/commonjs/return-expression.js",
+      "snapshot": "third_party/yuku_parser/upstream/test/parser/misc/js/commonjs/snapshots/return-expression.snapshot.json",
+      "source_type": "commonjs",
+      "preserve_parens": true,
+      "ascii_source": true,
+      "source_bytes": 14,
+      "snapshot_diagnostics": 0
+    }
+  ],
+  "files": [
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/no-parens-in-ast.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/no-parens-in-ast.js",
+      "bytes": 7,
+      "sha256": "d9b94e49aaebd475f13fd5e5e234f276f9af872115ead771ee8be8d8a537070a",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/no-parens-in-ast.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/snapshots/no-parens-in-ast.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/no-parens-in-ast.snapshot.json",
+      "bytes": 692,
+      "sha256": "7df84d2acbaebdc8df6e1752d9bfd98cb9abb1c1b322f3e50c11f9d856316588",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/snapshots/no-parens-in-ast.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/assignment-callee.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/assignment-callee.js",
+      "bytes": 13,
+      "sha256": "6fe56550f4916ad7324a06577a63218c026445523288777d13d1648a20ccb812",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/assignment-callee.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/snapshots/assignment-callee.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/assignment-callee.snapshot.json",
+      "bytes": 1052,
+      "sha256": "fbe53eb8fac1d0ae35106607b20f3ba9eceb29f2e5c48242ad57d11e58623585",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/snapshots/assignment-callee.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/binary-member-access.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/binary-member-access.js",
+      "bytes": 20,
+      "sha256": "f8f5ce22ea351be7c431d27199ab08c7075b03cd690dbcbd613f7e9c3d7bb311",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/binary-member-access.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/snapshots/binary-member-access.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/binary-member-access.snapshot.json",
+      "bytes": 1275,
+      "sha256": "b630cf47d761b5a65cf7670403bc73cbde16ee991179e9336368a372af79ea81",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/snapshots/binary-member-access.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/logical-callee.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/logical-callee.js",
+      "bytes": 13,
+      "sha256": "3edbb82dff9ac0d7e073c21ab3dbfacaee0391e676146594478465a56627e850",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/logical-callee.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/snapshots/logical-callee.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/logical-callee.snapshot.json",
+      "bytes": 1049,
+      "sha256": "76fc8ab35e87b032b46788912ae597f784e47f04ae172a5c8347838fba45cdf7",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/snapshots/logical-callee.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/conditional-callee.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/conditional-callee.js",
+      "bytes": 16,
+      "sha256": "caac9b101bfdc2e98af569d254ca00c1ad469c64f6618ba3224ad701c2bf8ac9",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/conditional-callee.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/snapshots/conditional-callee.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/conditional-callee.snapshot.json",
+      "bytes": 1185,
+      "sha256": "4f7369ff05015a03d08b3fb988b4c4d1e54d95f5d76a4e5432ae7d2927f12161",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/snapshots/conditional-callee.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/sequence-callee.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/sequence-callee.js",
+      "bytes": 15,
+      "sha256": "a5f7a659ed933d3ab20b7b86e10c3774af74e76474bb6a38781eccf2e891d0e1",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/sequence-callee.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-callee.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-callee.snapshot.json",
+      "bytes": 1098,
+      "sha256": "e5977d50a1370a00da02be079c4f54ff5853b633e5aaa969a57fdd1806c17acc",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-callee.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/sequence-callee-nested.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/sequence-callee-nested.js",
+      "bytes": 60,
+      "sha256": "656fad34517ab8050dcb7064390c9cadc1bc0a548fa7f830ec9ff50e6a594be8",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/sequence-callee-nested.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-callee-nested.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-callee-nested.snapshot.json",
+      "bytes": 3955,
+      "sha256": "f543c99d35268e30ba219dbec6e1351ba281681191347639ca130b1275c75443",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-callee-nested.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/sequence-computed-member.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/sequence-computed-member.js",
+      "bytes": 18,
+      "sha256": "fae37b7b44d66847e0d36e4c187d6cde9095584d45b28fa871f926e860d70d96",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/sequence-computed-member.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-computed-member.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-computed-member.snapshot.json",
+      "bytes": 1495,
+      "sha256": "5bfb2de96d2ee87338ca4a719c2e305c9f965dee4bc5c08fea776dda7792a6fd",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-computed-member.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/sequence-optional-chain.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/sequence-optional-chain.js",
+      "bytes": 17,
+      "sha256": "d52d3da023b2088c05b03ee6f7c883e0561749c1fa98451528a6c907e3201ac8",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/sequence-optional-chain.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-optional-chain.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-optional-chain.snapshot.json",
+      "bytes": 1280,
+      "sha256": "f011239b4f9cd1801a88e0f658a4a45f1e48a2834539add6b520175a8dd3bb65",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-optional-chain.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/sequence-tagged-template.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/sequence-tagged-template.js",
+      "bytes": 17,
+      "sha256": "d84b1397729c56bbf64b34084695784195c8754395cd57c69d2f7730599c6c05",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/sequence-tagged-template.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-tagged-template.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-tagged-template.snapshot.json",
+      "bytes": 1359,
+      "sha256": "f2b22fb7bed06f66f9f27597fd52aa936809b2f65d901902f549fd3042d7de41",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/snapshots/sequence-tagged-template.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/simple-paren-call.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/simple-paren-call.js",
+      "bytes": 6,
+      "sha256": "66b4433e0f47bd224d2328bac1b0c1556b04d899c544c3ffb781fc1387a4a451",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/simple-paren-call.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/preserve-parens-disabled/snapshots/simple-paren-call.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/preserve-parens-disabled/snapshots/simple-paren-call.snapshot.json",
+      "bytes": 734,
+      "sha256": "04460def386a100e4c4fe4b47d0d6166cdead572f94eddff2d83fbe43a06e949",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/preserve-parens-disabled/snapshots/simple-paren-call.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/import-expression-call.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/import-expression-call.js",
+      "bytes": 21,
+      "sha256": "fd2579dddce6200684267f9d3c2bc5a8a25958f7875a92f9cf4a950a6e758291",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/import-expression-call.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/snapshots/import-expression-call.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/snapshots/import-expression-call.snapshot.json",
+      "bytes": 785,
+      "sha256": "780cd12e77040cb629a077ea419bcdf6dd5e98b7ff8a652a8fe991d554f8ef38",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/import-expression-call.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/await-expression-in-non-async-arrow-function.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/await-expression-in-non-async-arrow-function.js",
+      "bytes": 51,
+      "sha256": "7304231cd1d40055325ec2e43e1641d1d9c632fd251c108f597da40b61ff7ec5",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/await-expression-in-non-async-arrow-function.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/snapshots/await-expression-in-non-async-arrow-function.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/snapshots/await-expression-in-non-async-arrow-function.snapshot.json",
+      "bytes": 1491,
+      "sha256": "01f381c4046237423bf52040c23dd0f8f8d14bdcb20e42ff1d71bce1a6d00d8a",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/await-expression-in-non-async-arrow-function.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/commonjs/return-expression.js",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/commonjs/return-expression.js",
+      "bytes": 14,
+      "sha256": "48c2dab5f5dbacc8cc92fe4d01d4ea256572dc28c4c13038ab4b124b904150e5",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/commonjs/return-expression.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/commonjs/snapshots/return-expression.snapshot.json",
+      "path": "third_party/yuku_parser/upstream/test/parser/misc/js/commonjs/snapshots/return-expression.snapshot.json",
+      "bytes": 691,
+      "sha256": "04292489f24c036d724615cad68ecbed536306f33c12d0c41d582265d08cbd62",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/commonjs/snapshots/return-expression.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "LICENSE",
+      "path": "third_party/yuku_parser/upstream/LICENSE",
+      "bytes": 1061,
+      "sha256": "8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:LICENSE"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "coordinates": "Upstream snapshot UTF-16 coordinates equal byte coordinates for these canonical ASCII Git blobs; no normalization is performed",
+  "boundary": "Pinned reference inputs and snapshots only; this import does not execute Yuku or assert new MoonBit grammar support"
+}

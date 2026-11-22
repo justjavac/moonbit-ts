@@ -1,0 +1,284 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Classify all source files without including generated tables or harnesses in core.
+fn coverage_group(name : String) -> String {
+  if name.has_suffix("_test.mbt") ||
+    name.has_suffix("_wbtest.mbt") ||
+    name.has_suffix(".mbt.md") {
+    "test"
+  } else if name
+    is ("src/lexer/token_registry_generated.mbt"
+    | "src/lexer/token_flags_generated.mbt"
+    | "src/lexer/unicode_tables_generated.mbt"
+    | "src/lexer/punctuators_generated.mbt"
+    | "src/lexer/jsx_entities_generated.mbt"
+    | "src/lexer/operator_adapters_generated.mbt"
+    | "src/ast/operators_generated.mbt") {
+    "generated"
+  } else if name.has_suffix("_generated.mbt") {
+    "unclassified"
+  } else if name.has_prefix("src/bench/") ||
+    name.has_prefix("src/internal/lexcheck/") ||
+    name.has_prefix("src/examples/") {
+    "harness"
+  } else if name.has_prefix("src/lexer/") {
+    "lexer"
+  } else if name.has_prefix("src/source/") ||
+    name.has_prefix("src/ast/") ||
+    name.has_prefix("src/diagnostics/") ||
+    name.has_prefix("src/parser/") ||
+    name.has_prefix("src/codegen/") ||
+    name.has_prefix("src/cmd/") ||
+    name == "src/ts.mbt" {
+    "frontend"
+  } else {
+    "unclassified"
+  }
+}
+
+///|
+fn analyze(report : Json) -> Json raise {
+  guard report is { "source_files": Array(sources), .. } && sources.length() > 0 else {
+    fail("coverage report must contain source_files")
+  }
+  let seen : Map[String, Unit] = Map([])
+  let files : Array[Json] = []
+  let mut lexer_hit = 0
+  let mut lexer_total = 0
+  let mut core_hit = 0
+  let mut core_total = 0
+  let mut generated_hit = 0
+  let mut generated_total = 0
+  for source in sources {
+    guard source
+      is {
+        "name": String(raw_name),
+        "source_digest": String(digest),
+        "coverage": Array(lines),
+        ..
+      } else {
+      fail("coverage file entry is incomplete")
+    }
+    let name = raw_name.replace_all(old="\\", new="/")
+    assert_false(seen.contains(name), msg="duplicate coverage source")
+    seen[name] = ()
+    let group = coverage_group(name)
+    assert_false(group == "unclassified", msg="unclassified source: \{name}")
+    let missed : Array[Int32] = []
+    let mut hit = 0
+    let mut total = 0
+    for index, line in lines {
+      match line {
+        Null => ()
+        Number(count, ..) if count >= 0.0 => {
+          total += 1
+          if count > 0.0 {
+            hit += 1
+          } else {
+            missed.push(index + 1)
+          }
+        }
+        _ => fail("invalid coverage counter in \{name}")
+      }
+    }
+    if group == "lexer" {
+      lexer_hit += hit
+      lexer_total += total
+    }
+    if group == "lexer" || group == "frontend" {
+      core_hit += hit
+      core_total += total
+    }
+    if group == "generated" {
+      generated_hit += hit
+      generated_total += total
+    }
+    files.push({
+      "path": name,
+      "source_digest": digest,
+      "group": group,
+      "covered": hit,
+      "tracked": total,
+      "missed_lines": missed,
+    })
+  }
+  assert_true(lexer_total > 0 && core_total > 0)
+  {
+    "schema_version": 1,
+    "provenance": "Backend and clean-run provenance are recorded by verify_coverage.mbtx",
+    "metric": "MoonBit coverage tracked source lines; null lines excluded",
+    "lexer": {
+      "covered": lexer_hit,
+      "tracked": lexer_total,
+      "percent": lexer_hit.to_double() * 100.0 / lexer_total.to_double(),
+      "passed_95": lexer_hit.to_int64() * 100L >= lexer_total.to_int64() * 95L,
+    },
+    "core": {
+      "covered": core_hit,
+      "tracked": core_total,
+      "percent": core_hit.to_double() * 100.0 / core_total.to_double(),
+      "passed_95": core_hit.to_int64() * 100L >= core_total.to_int64() * 95L,
+    },
+    "generated": { "covered": generated_hit, "tracked": generated_total },
+    "files": files,
+  }
+}
+
+///|
+/// Every current core/table source must appear, including zero-tracked-line files.
+async fn check_source_inventory(summary : Json) -> Unit {
+  guard summary is { "files": Array(files), .. } else { fail("missing files") }
+  let seen : Map[String, Unit] = Map([])
+  for file in files {
+    guard file is { "path": String(path), .. } else { fail("missing path") }
+    seen[path] = ()
+  }
+  let folders = ["src"]
+  for index = 0; index < folders.length(); index = index + 1 {
+    let folder = folders[index]
+    for name in @fs.readdir(folder, sort=true) {
+      let path = folder + "/" + name
+      match @fs.kind(path, follow_symlink=false) {
+        Directory => folders.push(path)
+        Regular if name.has_suffix(".mbt") => {
+          let group = coverage_group(path)
+          assert_false(
+            group == "unclassified",
+            msg="unclassified source: \{path}",
+          )
+          if group == "lexer" || group == "frontend" || group == "generated" {
+            assert_true(
+              seen.contains(path),
+              msg="coverage source missing: \{path}",
+            )
+          }
+        }
+        SymLink =>
+          fail("source inventory needs explicit symlink handling: \{path}")
+        _ => ()
+      }
+    }
+  }
+}
+
+///|
+#cfg(target="native")
+async fn main {
+  let args = @env.args()
+  let (input, output, require_95) = match args[1:] {
+    [input] => (input, "_build/coverage-summary.json", false)
+    [input, output] => (input, output, false)
+    [input, output, "--require-95"] => (input, output, true)
+    _ =>
+      abort("analyze_coverage <coveralls-json> [summary-json [--require-95]]")
+  }
+  let summary = analyze(@json.parse(@fs.read_file(input).text()))
+  check_source_inventory(summary)
+  @fs.write_file(output, summary.stringify(indent=2))
+  guard summary is { "lexer": lexer, "core": core, "generated": generated, .. } else {
+    fail("missing summary")
+  }
+  let displayed : Json = {
+    "lexer": lexer,
+    "core": core,
+    "generated": generated,
+  }
+  println(displayed.stringify(indent=2))
+  if require_95 {
+    guard summary
+      is {
+        "lexer": { "passed_95": True, .. },
+        "core": { "passed_95": True, .. },
+        ..
+      } else {
+      @env.exit(1)
+    }
+  }
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("analyze_coverage requires --target native")
+}
+
+///|
+fn test_file(name : String, coverage : Array[Json]) -> Json {
+  { "name": name, "source_digest": "test-fixture", "coverage": coverage }
+}
+
+///|
+test "generated and harness hits cannot inflate missing handwritten coverage" {
+  let report : Json = {
+    "source_files": [
+      test_file("src\\lexer\\scanner.mbt", [1, @json.parse("null"), 0]),
+      test_file("src/source/utf8.mbt", [1]),
+      test_file("src/lexer/unicode_tables_generated.mbt", [1000, 1000]),
+      test_file("src/bench/main/main.mbt", [1000, 1000]),
+    ],
+  }
+  guard analyze(report)
+    is {
+      "lexer": {
+        "covered": Number(1.0, ..),
+        "tracked": Number(2.0, ..),
+        "passed_95": False,
+        ..
+      },
+      "core": {
+        "covered": Number(2.0, ..),
+        "tracked": Number(3.0, ..),
+        "passed_95": False,
+        ..
+      },
+      ..
+    } else {
+    fail("generated/harness counters changed the core result")
+  }
+}
+
+///|
+test "the 95 percent gate does not round an insufficient result upward" {
+  for missed in [5, 6] {
+    let counters : Array[Json] = [
+      for i in 0..<100 => if i < missed { 0 } else { 1 }
+    ]
+    let summary = analyze({
+      "source_files": [test_file("src/lexer/scanner.mbt", counters)],
+    })
+    guard summary is { "core": { "passed_95": passed, .. }, .. } else {
+      fail("missing core")
+    }
+    assert_eq(passed, @json.to_json(missed == 5))
+  }
+}
+
+///|
+test "incomplete duplicate unknown and invalid-counter coverage reports are rejected" {
+  let valid = test_file("src/lexer/scanner.mbt", [1])
+  let reports : Array[Json] = [
+    Json::empty_object(),
+    { "source_files": [] },
+    { "source_files": [valid, valid] },
+    { "source_files": [test_file("src/lexer/new_generated.mbt", [1])] },
+    { "source_files": [test_file("src/unknown/a.mbt", [1])] },
+    { "source_files": [test_file("src/lexer/scanner.mbt", [-1])] },
+    { "source_files": [test_file("src/lexer/scanner.mbt", ["bad"])] },
+    { "source_files": [{ "name": "src/lexer/scanner.mbt", "coverage": [1] }] },
+  ]
+  for report in reports {
+    try analyze(report) catch {
+      _ => ()
+    } noraise {
+      _ => fail("invalid coverage report was accepted")
+    }
+  }
+}

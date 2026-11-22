@@ -1,0 +1,310 @@
+///|
+/// Decode only operators registered for the requested grammar position.
+fn checked_operator(
+  raw : UInt32,
+  position : OperatorPosition,
+) -> Operator raise AstError {
+  guard Operator::from_id(raw) is Some(operator) &&
+    operator.position() == position else {
+    raise InvalidPayload
+  }
+  operator
+}
+
+///|
+/// Project new expression records without allocating text or child arrays.
+fn Tree::expression_data(
+  self : Tree,
+  kind : NodeKind,
+  node : HotNode,
+  text : @source.Span,
+) -> NodeData raise AstError {
+  match kind {
+    BooleanLiteral => {
+      if node.p0 > 1U {
+        raise InvalidPayload
+      }
+      NodeData::BooleanLiteral(node.p0 == 1U)
+    }
+    NullLiteral => NodeData::NullLiteral
+    BigIntLiteral => NodeData::BigIntLiteral(text)
+    RegExpLiteral => {
+      if node.p2 > 255U {
+        raise InvalidPayload
+      }
+      NodeData::RegExpLiteral(text, node.p2)
+    }
+    ThisExpression => NodeData::ThisExpression
+    SuperExpression => NodeData::SuperExpression
+    UnaryExpression =>
+      NodeData::UnaryExpression(
+        NodeId(node.p0),
+        checked_operator(node.p1, Unary),
+      )
+    UpdateExpression => {
+      if node.p2 > 1U {
+        raise InvalidPayload
+      }
+      NodeData::UpdateExpression(
+        NodeId(node.p0),
+        checked_operator(node.p1, Update),
+        node.p2 == 1U,
+      )
+    }
+    LogicalExpression =>
+      NodeData::LogicalExpression(
+        NodeId(node.p0),
+        NodeId(node.p1),
+        checked_operator(node.p2, Logical),
+      )
+    ConditionalExpression =>
+      NodeData::ConditionalExpression(
+        NodeId(node.p0),
+        NodeId(node.p1),
+        NodeId(node.p2),
+      )
+    SequenceExpression =>
+      NodeData::SequenceExpression(self.payload_range(node.p0, node.p1))
+    MemberExpression => {
+      if node.p2 > 3U {
+        raise InvalidPayload
+      }
+      NodeData::MemberExpression(
+        NodeId(node.p0),
+        NodeId(node.p1),
+        (node.p2 & 1U) != 0U,
+        (node.p2 & 2U) != 0U,
+      )
+    }
+    NewExpression =>
+      NodeData::NewExpression(
+        NodeId(node.p0),
+        self.payload_range(node.p1, node.p2),
+        ((node.kind_flags >> 16) & NEW_WITH_ARGUMENTS) != 0U,
+      )
+    ChainExpression => NodeData::ChainExpression(NodeId(node.p0))
+    ArrayExpression =>
+      NodeData::ArrayExpression(self.payload_range(node.p0, node.p1))
+    ArrayHole => NodeData::ArrayHole
+    ObjectExpression =>
+      NodeData::ObjectExpression(self.payload_range(node.p0, node.p1))
+    ObjectProperty => {
+      guard node.p2 <= 31U && PropertyKind::from_id(node.p2 & 3U) is Some(form) else {
+        raise InvalidPayload
+      }
+      NodeData::ObjectProperty(
+        NodeId(node.p0),
+        NodeId(node.p1),
+        form,
+        (node.p2 & 4U) != 0U,
+        (node.p2 & 8U) != 0U,
+        (node.p2 & 16U) != 0U,
+      )
+    }
+    SpreadElement => NodeData::SpreadElement(NodeId(node.p0))
+    TemplateLiteral => {
+      let first = node.p0.reinterpret_as_int()
+      if first < 0 ||
+        first > self.extras.length() ||
+        4 > self.extras.length() - first {
+        raise InvalidPayload
+      }
+      NodeData::TemplateLiteral(
+        self.payload_range(self.extras[first], self.extras[first + 1]),
+        self.payload_range(self.extras[first + 2], self.extras[first + 3]),
+      )
+    }
+    TemplateElement => {
+      guard node.p2 <= 7U && TemplateRole::from_id(node.p2 & 3U) is Some(role) else {
+        raise InvalidPayload
+      }
+      NodeData::TemplateElement(text, role, (node.p2 & 4U) != 0U)
+    }
+    TaggedTemplateExpression =>
+      NodeData::TaggedTemplateExpression(NodeId(node.p0), NodeId(node.p1))
+    ImportExpression =>
+      NodeData::ImportExpression(NodeId(node.p0), optional_node(node.p1))
+    MetaProperty => NodeData::MetaProperty(NodeId(node.p0), NodeId(node.p1))
+    PrivateIdentifier => NodeData::PrivateIdentifier(text)
+    _ => raise InvalidPayload
+  }
+}
+
+///|
+/// Read the source-name role without constructing a second identifier node.
+pub fn Tree::identifier_role(
+  self : Tree,
+  id : NodeId,
+) -> IdentifierRole raise AstError {
+  if self.kind(id) != Identifier {
+    raise InvalidPayload
+  }
+  match IdentifierRole::from_id(self.record(id).p2) {
+    Some(role) => role
+    None => raise InvalidPayload
+  }
+}
+
+///|
+/// Check reserved words and expression-specific range/role invariants.
+fn Tree::validate_payload(
+  self : Tree,
+  id : NodeId,
+  kind : NodeKind,
+  span : @source.Span,
+) -> Unit raise AstError {
+  let node = self.record(id)
+  match kind {
+    NullLiteral
+    | ThisExpression
+    | SuperExpression
+    | ArrayHole
+    | EmptyStatement
+    | ErrorNode
+    | DebuggerStatement =>
+      if node.p0 != 0U || node.p1 != 0U || node.p2 != 0U {
+        raise InvalidPayload
+      }
+    BooleanLiteral =>
+      if node.p0 > 1U || node.p1 != 0U || node.p2 != 0U {
+        raise InvalidPayload
+      }
+    Identifier => ignore(self.identifier_role(id))
+    NumericLiteral
+    | StringLiteral
+    | BigIntLiteral
+    | PrivateIdentifier
+    | Program
+    | Block
+    | SequenceExpression
+    | ArrayExpression
+    | ObjectExpression
+    | UnaryExpression => if node.p2 != 0U { raise InvalidPayload }
+    FunctionDeclaration | TemplateLiteral | ForStatement =>
+      if node.p1 != 0U || node.p2 != 0U {
+        raise InvalidPayload
+      }
+    ParenthesizedExpression
+    | ExpressionStatement
+    | ReturnStatement
+    | ChainExpression
+    | SpreadElement
+    | ThrowStatement
+    | BreakStatement
+    | ContinueStatement =>
+      if node.p1 != 0U || node.p2 != 0U {
+        raise InvalidPayload
+      }
+    TaggedTemplateExpression
+    | ImportExpression
+    | MetaProperty
+    | WhileStatement
+    | DoWhileStatement
+    | CatchClause
+    | WithStatement
+    | LabeledStatement => if node.p2 != 0U { raise InvalidPayload }
+    _ => ()
+  }
+  match self.data(id) {
+    RegExpLiteral(raw, _) | TemplateElement(raw, _, _) =>
+      if self.source.slice(raw) is None ||
+        raw.start < span.start ||
+        raw.end > span.end {
+        raise InvalidSpan(raw)
+      }
+    TemplateLiteral(quasis, expressions) => {
+      if quasis.length() != expressions.length() + 1 {
+        raise InvalidPayload
+      }
+      for index in 0..<quasis.length() {
+        let quasi = self.list_at(quasis, index)
+        let expected : TemplateRole = if expressions.length() == 0 {
+          NoSubstitution
+        } else if index == 0 {
+          Head
+        } else if index + 1 == quasis.length() {
+          Tail
+        } else {
+          Middle
+        }
+        guard self.data(quasi) is TemplateElement(_, role, _) &&
+          role == expected else {
+          raise InvalidPayload
+        }
+      }
+    }
+    SequenceExpression(values) =>
+      if values.length() < 2 {
+        raise InvalidPayload
+      }
+    TaggedTemplateExpression(_, quasi) =>
+      if self.kind(quasi) != TemplateLiteral {
+        raise InvalidPayload
+      }
+    MemberExpression(_, property, false, _) =>
+      if self.kind(property) != Identifier &&
+        self.kind(property) != PrivateIdentifier &&
+        !(self.kind(property) == ErrorNode && (self.flags(id) & RECOVERED) != 0U) {
+        raise InvalidPayload
+      }
+    NewExpression(_, arguments, false) =>
+      if arguments.length() != 0 {
+        raise InvalidPayload
+      }
+    MetaProperty(meta, property) =>
+      if self.kind(meta) != Identifier || self.kind(property) != Identifier {
+        raise InvalidPayload
+      }
+    ExpressionStatement(expression) => {
+      let flags = self.flags(id)
+      if (flags & USE_STRICT_DIRECTIVE) != 0U && (flags & DIRECTIVE) == 0U {
+        raise InvalidPayload
+      }
+      if (flags & DIRECTIVE) != 0U && self.kind(expression) != StringLiteral {
+        raise InvalidPayload
+      }
+      if (flags & USE_STRICT_DIRECTIVE) != 0U {
+        let raw = self.raw_text(expression)
+        if raw != b"'use strict'" && raw != b"\"use strict\"" {
+          raise InvalidPayload
+        }
+      }
+    }
+    SwitchStatement(_, cases) =>
+      for index in 0..<cases.length() {
+        if self.kind(self.list_at(cases, index)) != SwitchCase {
+          raise InvalidPayload
+        }
+      }
+    SwitchCase(_, consequent) =>
+      for index in 0..<consequent.length() {
+        if !self.kind(self.list_at(consequent, index)).is_statement_list_item() {
+          raise InvalidPayload
+        }
+      }
+    TryStatement(block, handler, finalizer) => {
+      if self.kind(block) != Block ||
+        (
+          handler is None &&
+          finalizer is None &&
+          (self.flags(id) & RECOVERED) == 0U
+        ) {
+        raise InvalidPayload
+      }
+      if handler is Some(handler) && self.kind(handler) != CatchClause {
+        raise InvalidPayload
+      }
+      if finalizer is Some(finalizer) && self.kind(finalizer) != Block {
+        raise InvalidPayload
+      }
+    }
+    CatchClause(_, body) => if self.kind(body) != Block { raise InvalidPayload }
+    BreakStatement(Some(label))
+    | ContinueStatement(Some(label))
+    | LabeledStatement(label, _) =>
+      if self.kind(label) != Identifier {
+        raise InvalidPayload
+      }
+    _ => ()
+  }
+}

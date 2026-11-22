@@ -1,0 +1,47 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn main {
+  let source = @json.parse((@fs.read_file("docs/evidence/p0-06-scans.json")).text())
+  guard source is { "reports": Array(reports), .. } else { abort("missing scan reports") }
+  assert_eq(reports.length(), 96)
+  let text = StringBuilder()
+  text.write_string("# P0-06 ASCII 扫描原始结果摘要\n\n时间单位 µs；每场景预热 50、样本 300。batch16 的时间是整批时间；复制只在 prepare 场景内。\n\n")
+  text.write_string("| round | class | run B | scalar bytes | scalar prepared | SIMD prepared | prepare SIMD release | scalar batch16 | prepare SIMD batch16 release |\n| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
+  let threshold : Map[String, Bool] = Map([])
+  for item in reports {
+    guard item is { "round": Number(round, ..), "result": {
+      "class": String(class), "run_bytes": Number(length, ..),
+      "measurements": Array(measurements), ..
+    }, .. } else { abort("invalid report") }
+    let medians : Map[String, Double] = Map([])
+    for item in measurements {
+      guard item is { "name": String(name), "statistics": {
+        "median": Number(median, ..), ..
+      }, .. } else { abort("invalid measurement") }
+      medians[name] = (median * 100.0).round() / 100.0
+    }
+    if length == 512.0 {
+      let key = "\{round}:\{class}"
+      threshold[key] = medians["scalar-bytes"] >= 0.3 &&
+        medians["prepare-simd-release"] <= medians["scalar-bytes"] * 0.8
+    }
+    if length >= 128.0 {
+      text.write_string("| \{round} | \{class} | \{length} | \{medians["scalar-bytes"]} | \{medians["scalar-prepared"]} | \{medians["simd-prepared"]} | \{medians["prepare-simd-release"]} | \{medians["scalar-bytes-batch16"]} | \{medians["prepare-simd-batch16-release"]} |\n")
+    }
+  }
+  assert_eq(threshold.length(), 8)
+  for key, passed in threshold {
+    assert_true(passed, msg="512-byte prototype threshold failed for \{key}")
+  }
+  text.write_string("\n512 B 是当前原型保守候选阈值：两个顺序轮次、四类输入均在计入一次完整复制后减少至少 20% median；不是完整 lexer 的自动启用阈值。0 µs 表示样本低于时钟分辨率，不能据此计算速度比。\n")
+  let result = text.to_string()
+  @fs.write_file("docs/evidence/p0-06-summary.md", result)
+  println(result)
+}

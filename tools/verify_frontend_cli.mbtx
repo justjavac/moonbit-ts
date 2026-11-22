@@ -1,0 +1,73 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#cfg(target="native")
+async fn main {
+  let args = @env.args()
+  guard args[1:] is [executable] else { abort("expected the native main executable") }
+  let folder = "_build/p0-08-cli"
+  @fs.mkdir(folder, recursive=true, allow_exist=true)
+  let valid = folder + "/valid.JS"
+  let syntax = folder + "/syntax.js"
+  let ts = folder + "/unsupported.ts"
+  let utf8 = folder + "/invalid-utf8.js"
+  @fs.write_file(valid, "// native\nconst answer=(1+2)*3;")
+  @fs.write_file(syntax, "const x=(")
+  @fs.write_file(ts, "const x: number=1;")
+  @fs.write_file(utf8, b"// \xff\nconst x=1;")
+  let results : Array[Json] = []
+  let cases : Array[(Array[String], Int32)] = [
+    (["parse", valid, "--summary", "--tokens"], 0),
+    (["parse", valid, "--comments", "skip"], 0),
+    (["print", valid], 0),
+    (["print", valid, "--compact"], 0),
+    (["parse", syntax], 1),
+    (["print", syntax], 1),
+    (["parse", ts], 1),
+    (["parse", utf8, "--comments", "skip"], 1),
+    (["parse", valid, "--bad"], 2),
+    (["parse", folder + "/missing.js"], 2),
+    (["unknown-command"], 2),
+  ]
+  for item in cases {
+    let (arguments, expected) = item
+    let output = @shell.Cmd(executable, arguments).output()
+    assert_eq(output.exit_code(), expected)
+    if arguments is ["parse", path, "--summary", "--tokens"] && path == valid {
+      guard @json.parse(output.stdout()) is {
+        "backend": String("native"), "prototype": True,
+        "nodes": Number(10.0, ..), "tokens": Number(12.0, ..),
+        "comments": Number(1.0, ..), "diagnostics": Array(diagnostics), ..
+      } else { abort("invalid native parse summary") }
+      assert_eq(diagnostics.length(), 0)
+    }
+    if arguments is ["print", path] && path == valid {
+      assert_eq(output.stdout(), "// native\nconst answer = (1 + 2) * 3;\n")
+    }
+    if arguments is ["print", path, "--compact"] && path == valid {
+      assert_eq(output.stdout(), "// native\nconst answer=(1+2)*3;")
+    }
+    if expected != 0 {
+      assert_true(output.stderr().length() > 0)
+      if arguments[0] != "parse" || expected == 2 { assert_eq(output.stdout(), "") }
+    }
+    results.push({ "arguments": arguments, "exit_code": output.exit_code(),
+      "stdout": output.stdout(), "stderr": output.stderr() })
+  }
+  @fs.write_file("docs/evidence/p0-08-cli.json", @json.to_json(results).stringify(indent=2))
+  println("Passed 11 native frontend CLI cases")
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("verify_frontend_cli requires --target native")
+}

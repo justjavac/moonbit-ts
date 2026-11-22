@@ -1,0 +1,79 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/bench/lexer"
+
+import {
+  "justjavac/ts/source",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn decode(Fixture, @justjavac/ts/lexer.CookedStore) -> UInt64 raise
+
+pub fn profile(Fixture, @justjavac/ts/lexer.BulkPolicy, Bool, @justjavac/ts/lexer.CommentPolicy, Capacity) -> Profile
+
+pub fn run(Fixture, bulk? : @justjavac/ts/lexer.BulkPolicy, tokens? : Bool, comments? : @justjavac/ts/lexer.CommentPolicy, capacity? : Capacity, access? : Access) -> Output
+
+pub fn verify(Fixture, Output, Bool, @justjavac/ts/lexer.CommentPolicy) -> Unit raise
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Access {
+  Next
+  Peek
+  Rescan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Capacity {
+  Dynamic
+  Hint
+  Exact
+}
+
+pub(all) struct Fixture {
+  id : String
+  path : String
+  sha256 : String
+  source : @source.SourceText
+  goals : Array[@justjavac/ts/lexer.LexicalGoal]
+  tokens : Array[@justjavac/ts/lexer.Token]
+  comments : Array[@justjavac/ts/lexer.Comment]
+  token_checksum : UInt64
+  full_checksum : UInt64
+}
+pub async fn Fixture::load(String) -> Self
+
+pub(all) struct Output {
+  scanner : @justjavac/ts/lexer.Scanner
+  checksum : UInt64
+  count : Int32
+}
+
+#derive(@json.ToJson)
+pub(all) struct Profile {
+  token_count : Int32
+  comment_count : Int32
+  token_capacity : Int32
+  comment_capacity : Int32
+  diagnostic_capacity : Int32
+  token_growths : Int32
+  comment_growths : Int32
+  modeled_token_copy_bytes : UInt64
+  modeled_comment_copy_bytes : UInt64
+  simd_prepared_bytes : Int32
+}
+
+pub struct Retained {
+  // private fields
+}
+pub fn Retained::Retained(Fixture, bulk? : @justjavac/ts/lexer.BulkPolicy, tokens? : Bool, comments? : @justjavac/ts/lexer.CommentPolicy, capacity? : Capacity) -> Self
+pub fn Retained::checksum(Self) -> UInt64 raise
+pub fn Retained::load(Self, count? : Int32, decoded? : Bool) -> Unit raise
+pub fn Retained::release(Self) -> Unit
+
+// Type aliases
+
+// Traits

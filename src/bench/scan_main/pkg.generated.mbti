@@ -1,0 +1,18 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/bench/scan_main"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+type Report
+
+// Type aliases
+
+// Traits

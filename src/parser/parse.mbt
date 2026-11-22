@@ -1,0 +1,182 @@
+///|
+/// Build a constant-size owning Program for explicit resource/language failures.
+fn empty_tree(source : @source.SourceText) -> @ast.Tree {
+  let builder = try! @ast.Builder(
+    source,
+    node_capacity=1,
+    extras_capacity=0,
+    max_nodes=1,
+    max_extras=0,
+  )
+  let root = try! builder.program(try! builder.list([]), {
+    start: 0,
+    end: source.length(),
+  })
+  try! builder.finish(root)
+}
+
+///|
+/// Parse the current native JS subset with owning source, diagnostics and budgets.
+///
+/// Supports var/let/const, numbers/BigInt, Boolean/null/this, raw strings, regexp
+/// lexical boundaries/flags, binary/logical/unary/update operators, all assignments,
+/// conditional/sequence expressions,
+/// parentheses, members, private-name roles, calls/spread, new, optional chains,
+/// arrays/objects/templates, import/meta, blocks, simple functions/returns, comments,
+/// if/else, while, do/while, classic for, for-in/of, switch, try/catch/finally,
+/// with, throw, debugger, labels/break/continue and ASI. Loop owners validate
+/// NoIn, declaration heads and simple targets; destructuring/for-await remain
+/// later work. Function entries isolate loop/switch/label jump targets;
+/// simple function headers, strict directives and sloppy Annex B statement
+/// positions are supported. Full functions/parameters remain later work.
+/// Resource management is disabled by default; requesting the Tc39V1 grammar
+/// returns UnsupportedSyntax until its complete grammar is implemented.
+/// Full private/function/class contexts, regexp patterns and JS/TS/JSX remain
+/// later work.
+/// Syntax failures are diagnostics;
+/// work-budget failures return an empty Program with a structural error.
+pub fn parse(
+  source : @source.SourceText,
+  lang~ : Lang,
+  source_type~ : SourceType = Module,
+  resource_management~ : ResourceManagement = Disabled,
+  comments~ : @lexer.CommentPolicy = Collect,
+  tokens~ : Bool = false,
+  preserve_parens~ : Bool = true,
+  max_nodes~ : Int32 = 1_000_000,
+  max_work~ : Int32 = 10_000_000,
+  max_depth~ : Int32 = 128,
+) -> ParseResult {
+  if lang != JavaScript {
+    return ParseResult::from_tree(
+      empty_tree(source),
+      lang~,
+      source_type~,
+      resource_management~,
+      diagnostics=[
+        @diagnostics.Diagnostic(UnsupportedLanguage, { start: 0, end: 0, }),
+      ],
+    )
+  }
+  if resource_management != Disabled {
+    return ParseResult::from_tree(
+      empty_tree(source),
+      lang~,
+      source_type~,
+      resource_management~,
+      diagnostics=[
+        @diagnostics.Diagnostic(UnsupportedSyntax, { start: 0, end: 0, }, parameters=[
+          Text("resource-management-tc39-v1"),
+        ]),
+      ],
+    )
+  }
+  if max_nodes < 1 {
+    return ParseResult::from_tree(
+      empty_tree(source),
+      lang~,
+      source_type~,
+      resource_management~,
+      diagnostics=[
+        @diagnostics.Diagnostic(NodeBudgetExceeded, { start: 0, end: 0, }),
+      ],
+    )
+  }
+  if max_work <= source.length() || max_depth < 1 {
+    return ParseResult::from_tree(
+      empty_tree(source),
+      lang~,
+      source_type~,
+      resource_management~,
+      diagnostics=[
+        @diagnostics.Diagnostic(WorkBudgetExceeded, { start: 0, end: 0, }),
+      ],
+    )
+  }
+  let scanner = @lexer.Scanner(
+    source,
+    comments~,
+    tokens~,
+    html_comments=source_type != Module,
+  )
+  let diagnostics : Array[@diagnostics.Diagnostic] = []
+  let tree = try {
+    let builder = @ast.Builder(source, max_nodes~)
+    let context : Context = {
+      scanner,
+      builder,
+      diagnostics,
+      scratch: [],
+      quasi_scratch: [],
+      labels: [],
+      legacy_directives: [],
+      parameter_scratch: [],
+      source_type,
+      preserve_parens,
+      max_depth,
+      max_steps: max_work - source.length(),
+      depth: 0,
+      steps: 0,
+      functions: 0,
+      strict: source_type == Module,
+      loops: 0,
+      switches: 0,
+      label_base: 0,
+      current: scanner.next(),
+    }
+    let items = context.statement_list(in_block=false, 0, directives=true)
+    let root = builder.program(items.body, { start: 0, end: source.length(), })
+    builder.finish(root)
+  } catch {
+    ParseStop::WorkLimit => {
+      diagnostics.push(
+        @diagnostics.Diagnostic(WorkBudgetExceeded, {
+          start: scanner.position(),
+          end: scanner.position(),
+        }),
+      )
+      empty_tree(source)
+    }
+    @ast.AstError::CapacityLimit => {
+      diagnostics.push(
+        @diagnostics.Diagnostic(NodeBudgetExceeded, {
+          start: scanner.position(),
+          end: scanner.position(),
+        }),
+      )
+      empty_tree(source)
+    }
+    _ => {
+      diagnostics.push(
+        @diagnostics.Diagnostic(InvalidAst, {
+          start: scanner.position(),
+          end: scanner.position(),
+        }),
+      )
+      empty_tree(source)
+    }
+  }
+  diagnostics.append(scanner.diagnostics())
+  diagnostics.sort_by((left, right) => {
+    let start = left.span.start.compare(right.span.start)
+    if start != 0 {
+      start
+    } else {
+      let end = left.span.end.compare(right.span.end)
+      if end != 0 {
+        end
+      } else {
+        left.code.id().compare(right.code.id())
+      }
+    }
+  })
+  {
+    tree,
+    lang,
+    source_type,
+    resource_management,
+    diagnostics,
+    tokens: scanner.tokens().to_owned(),
+    comments: scanner.comments().to_owned(),
+  }
+}

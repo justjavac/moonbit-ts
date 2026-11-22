@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "found_by": "native raw-byte fuzz",
+  "generation_seed": "1",
+  "case": 136,
+  "lexical_seed": "137",
+  "source_hex": "3c212d2d1d78",
+  "historical_failure": "goal-roundtrip: token 0, expected kind=47 start=0 end=1 flags=0, actual kind=0 start=6 end=6 flags=0",
+  "cause": "JsxTag to script trivia can reach EOF; the old EOF rescan guard only replayed JsxText and prevented script to JsxTag restoration",
+  "reduced_example_hex": "3c212d2d",
+  "reduced_example_boundary": "lexical-condition reduction covered by the regression test; the historical original failure was observed before the fix",
+  "fixed_in": "src/lexer/scanner.mbt Scanner::rescan",
+  "regression_test": "src/lexer/jsx_test.mbt pending EOF replays script-only HTML and hashbang trivia back into JSX tag tokens"
+}

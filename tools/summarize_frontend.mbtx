@@ -1,0 +1,164 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn main {
+  let input = @json.parse(
+    @fs.read_file("docs/evidence/p0-09-frontend.json").text(),
+  )
+  guard input is { "reports": Array(reports), "startup": Array(startup), .. } else {
+    abort("missing frontend benchmark reports")
+  }
+  assert_eq(reports.length(), 18)
+  let text = StringBuilder()
+  text.write_string(
+    "# P0-09 实际 native 链路原始结果摘要\n\n单位 µs；每场景预热 50、原始样本 300。parse consume 是真实 AST 字段 / token / comment 的 checksum 遍历；parse print consume 只消费输出字节。两者均在返回 checksum 前释放局部结果，不能把与 core 的差值当成纯销毁时间。batch10 是整批时间。\n\n",
+  )
+  text.write_string(
+    "| round | bytes | nodes | comments | tokens | parse core | parse consume release | parse print core | parse print consume release | batch10 | AST reserved payload B |\n| --- | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |\n",
+  )
+  for report in reports {
+    guard report
+      is {
+        "round": Number(round, ..),
+        "result": {
+          "source_bytes": Number(bytes, ..),
+          "nodes": Number(nodes, ..),
+          "comments": String(comments),
+          "tokens": tokens_value,
+          "node_reserved_payload_bytes": String(payload),
+          "measurements": Array(measurements),
+          ..
+        },
+        ..
+      } else {
+      abort("invalid frontend report")
+    }
+    let tokens = match tokens_value {
+      True => "on"
+      False => "off"
+      _ => abort("invalid tokens flag")
+    }
+    let medians : Map[String, Double] = Map([])
+    for item in measurements {
+      guard item
+        is {
+          "name": String(name),
+          "statistics": { "median": Number(median, ..), .. },
+          ..
+        } else {
+        abort("invalid measurement")
+      }
+      medians[name] = (median * 100.0).round() / 100.0
+    }
+    text.write_string(
+      "| \{round} | \{bytes} | \{nodes} | \{comments} | \{tokens} | \{medians["parse-core"]} | \{medians["parse-consume-release"]} | \{medians["parse-print-core"]} | \{medians["parse-print-consume-release"]} | \{medians["batch10-parse-consume-release"]} | \{payload} |\n",
+    )
+  }
+  text.write_string(
+    "\n## 大输入默认选项分布\n\n332,576 bytes，comments collect / tokens off；未裁剪 raw 样本。\n\n| round | scenario | median | p95 | p99 |\n| --- | --- | ---: | ---: | ---: |\n",
+  )
+  for report in reports {
+    if report
+      is {
+        "round": Number(round, ..),
+        "result": {
+          "groups": Number(4096.0, ..),
+          "comments": String("collect"),
+          "tokens": False,
+          "measurements": Array(measurements),
+          ..
+        },
+        ..
+      } {
+      for item in measurements {
+        guard item
+          is {
+            "name": String(name),
+            "statistics": {
+              "median": Number(median, ..),
+              "p95": Number(p95, ..),
+              "p99": Number(p99, ..),
+              ..
+            },
+            ..
+          } else {
+          abort("invalid distribution")
+        }
+        text.write_string(
+          "| \{round} | \{name} | \{median} | \{p95} | \{p99} |\n",
+        )
+      }
+    }
+  }
+  text.write_string(
+    "\n## CLI 进程墙钟\n\n新进程包含 loader、文件读取、parse、summary capture 和 exit；未刷新 OS file cache。\n\n",
+  )
+  for item in startup {
+    guard item is { "arguments": Array(arguments), "raw_wall": Array(raw), .. } else {
+      abort("invalid CLI record")
+    }
+    let samples : Array[Double] = []
+    for item in raw {
+      guard item is Number(value, ..) else { abort("invalid wall sample") }
+      samples.push(value)
+    }
+    assert_eq(samples.length(), 10)
+    samples.sort()
+    let median = (samples[4] + samples[5]) / 2.0
+    text.write_string(
+      "- \{@json.to_json(arguments).stringify()}：median \{median} µs，min \{samples[0]}，max \{samples[9]}，10 个 raw 样本。\n",
+    )
+  }
+  let memory = @json.parse(
+    @fs.read_file("docs/evidence/p0-09-memory.json").text(),
+  )
+  guard memory is { "records": Array(records), .. } else {
+    abort("missing memory records")
+  }
+  assert_eq(records.length(), 9)
+  text.write_string(
+    "\n## 实际 parser 独立进程内存\n\nbytes；baseline 已持有输入。释放后数值是完整进程内存，仍包含输入 / runtime。\n\n",
+  )
+  text.write_string(
+    "| round | comments | tokens | WS delta | private delta | peak WS | after release WS | after release private |\n| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |\n",
+  )
+  for item in records {
+    guard item
+      is {
+        "round": Number(round, ..),
+        "comments": String(comments),
+        "tokens": String(tokens),
+        "baseline": {
+          "WorkingSet64": Number(base_ws, ..),
+          "PrivateMemorySize64": Number(base_private, ..),
+          ..
+        },
+        "retained": {
+          "WorkingSet64": Number(ws, ..),
+          "PrivateMemorySize64": Number(private_bytes, ..),
+          "PeakWorkingSet64": Number(peak, ..),
+          ..
+        },
+        "after_release": {
+          "WorkingSet64": Number(released_ws, ..),
+          "PrivateMemorySize64": Number(released_private, ..),
+          ..
+        },
+        ..
+      } else {
+      abort("invalid memory record")
+    }
+    text.write_string(
+      "| \{round} | \{comments} | \{tokens} | \{ws-base_ws} | \{private_bytes-base_private} | \{peak} | \{released_ws} | \{released_private} |\n",
+    )
+  }
+  let output = text.to_string()
+  @fs.write_file("docs/evidence/p0-09-summary.md", output)
+  println(output)
+}

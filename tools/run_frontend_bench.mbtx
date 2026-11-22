@@ -1,0 +1,146 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#cfg(target="native")
+async fn main {
+  let args = @env.args()
+  guard args[1:] is [benchmark, cli] else {
+    abort("expected native frontend_main and native CLI executables")
+  }
+  let reports : Array[Json] = []
+  let fingerprints : Map[String, String] = Map([])
+  let fixtures : Array[Json] = []
+  @fs.mkdir("bench/fixtures", recursive=true, allow_exist=true)
+  for groups in [1, 128, 4096] {
+    let output = @shell.Cmd(benchmark, ["fixture", groups.to_string()]).output()
+    output.check()
+    let result = @json.parse(output.stdout())
+    guard result
+      is { "source": String(source), "input_checksum": String(checksum), .. } else {
+      abort("invalid native fixture export")
+    }
+    let path = "bench/fixtures/p0-\{groups}.js"
+    @fs.write_file(path, source)
+    fixtures.push({ "path": path, "groups": groups, "input_checksum": checksum })
+  }
+  for round in 0..<2 {
+    let options : Array[(String, String)] = if round == 0 {
+      [("collect", "off"), ("skip", "off"), ("collect", "on")]
+    } else {
+      [("collect", "on"), ("skip", "off"), ("collect", "off")]
+    }
+    for groups in [1, 128, 4096] {
+      for pair in options {
+        let (comments, tokens) = pair
+        let output = @shell.Cmd(benchmark, [
+          groups.to_string(),
+          comments,
+          tokens,
+          "300",
+        ]).output()
+        output.check()
+        let result = @json.parse(output.stdout())
+        guard result
+          is {
+            "backend": String("native"),
+            "workload": String(
+              "actual-p0-js-parser-and-byte-printer-not-full-language",
+            ),
+            "nodes": Number(nodes, ..),
+            "measurements": Array(measurements),
+            ..
+          } else {
+          abort("invalid native frontend report")
+        }
+        assert_eq(nodes, (groups * 23 + 1).to_double())
+        assert_eq(measurements.length(), 5)
+        for measurement in measurements {
+          guard measurement
+            is {
+              "name": String(name),
+              "checksum": String(checksum),
+              "raw_samples": Array(raw),
+              "statistics": {
+                "count": Number(300.0, ..),
+                "median": Number(median, ..),
+                ..
+              },
+              ..
+            } else {
+            abort("invalid frontend measurement")
+          }
+          assert_eq(raw.length(), 300)
+          let key = "\{groups}:\{comments}:\{tokens}:\{name}"
+          match fingerprints.get(key) {
+            None => fingerprints[key] = checksum
+            Some(expected) => assert_eq(checksum, expected)
+          }
+          println(
+            "round=\{round} groups=\{groups} comments=\{comments} tokens=\{tokens} \{name}: \{median} us",
+          )
+        }
+        reports.push({ "round": round, "result": result })
+      }
+    }
+  }
+  let startup : Array[Json] = []
+  for
+    arguments in [
+      ["parse", "bench/fixtures/p0-1.js", "--summary"],
+      ["parse", "bench/fixtures/p0-4096.js", "--summary"],
+    ] {
+    let raw : Array[Double] = []
+    for _ in 0..<10 {
+      let stamp = @bench.monotonic_clock_start()
+      let child = @shell.Cmd(cli, arguments).output()
+      let elapsed = @bench.monotonic_clock_end(stamp)
+      child.check()
+      guard @json.parse(child.stdout())
+        is {
+          "backend": String("native"),
+          "diagnostics": Array(diagnostics),
+          ..
+        } else {
+        abort("invalid native CLI result")
+      }
+      assert_eq(diagnostics.length(), 0)
+      raw.push(elapsed)
+    }
+    startup.push({
+      "arguments": arguments,
+      "unit": "microseconds",
+      "raw_wall": raw,
+    })
+  }
+  let report : Json = {
+    "schema_version": 1,
+    "backend": "native",
+    "toolchain": @json.parse(@fs.read_file("toolchain.lock.json").text()),
+    "fixtures": fixtures,
+    "reports": reports,
+    "startup": startup,
+    "core_boundary": "input generated before timing; parse builds complete supported AST; core result/byte output remain alive after clock; checksum after core timing",
+    "full_boundary": "construction, supported work, checksum consumption and result release inside clock; batch is ten fresh parses in one process",
+    "startup_boundary": "new native process + loader + file read + parse + summary capture + exit; OS file cache not flushed",
+  }
+  @fs.write_file(
+    "docs/evidence/p0-09-frontend.json",
+    report.stringify(indent=2),
+  )
+  println("Saved docs/evidence/p0-09-frontend.json")
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("run_frontend_bench requires --target native")
+}

@@ -1,0 +1,174 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn fingerprint(
+  path : String,
+  algorithm : String,
+  system : String,
+) -> Json {
+  let command = match (system, algorithm) {
+    ("Windows", _) => ["certutil.exe", "-hashfile", path, algorithm]
+    (_, "SHA256") => ["shasum", "-a", "256", path]
+    ("Darwin", "MD5") => ["md5", "-q", path]
+    (_, "MD5") => ["md5sum", path]
+    _ => abort("unsupported fingerprint algorithm")
+  }
+  let output = @shell.Cmd(command[0], command[1:].to_owned()).output()
+  output.check()
+  let width = if algorithm == "MD5" { 32 } else { 64 }
+  let mut hash : String? = None
+  for line in output.stdout().split("\n") {
+    let value = line.trim().to_owned()
+    let value = if system != "Windows" && value.length() >= width {
+      value[:width].to_owned()
+    } else {
+      value
+    }
+    if value.length() == width &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      assert_true(hash is None)
+      hash = Some(value.to_lower())
+    }
+  }
+  {
+    "path": path,
+    "algorithm": algorithm,
+    "hash": hash.unwrap(),
+    "command": command,
+    "exit_code": output.exit_code(),
+    "stdout": output.stdout(),
+    "stderr": output.stderr(),
+  }
+}
+
+///|
+#cfg(target="native")
+async fn main {
+  let args = @env.args()
+  let (coverage_path, report_path) = match args[1:] {
+    [coverage, report] => (coverage, report)
+    _ => abort("verify_lexer_gate <native-coverage-summary> <new-report-json>")
+  }
+  assert_false(
+    @fs.exists(report_path),
+    msg="lexer gate evidence already exists",
+  )
+  let commands = [
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/generate_lexer.mbtx",
+      "--check",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/generate_jsx_entities.mbtx",
+      "--check",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/lock_lexer_fixtures.mbtx",
+      "--check",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/generate_lexer_corpus.mbtx",
+      "--check",
+    ],
+  ]
+  let results : Array[Json] = []
+  for arguments in commands {
+    println("Checking \{arguments[5]}")
+    let output = @shell.Cmd("moon", arguments).output()
+    let command = ["moon", ..arguments]
+    results.push({
+      "command": command,
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+    })
+    output.check()
+  }
+  let system = if @env.get_env_var("OS") == Some("Windows_NT") {
+    "Windows"
+  } else {
+    let output = @shell.Cmd("uname", ["-s"]).output()
+    output.check()
+    output.stdout().trim().to_owned()
+  }
+  let coverage = @json.parse(@fs.read_file(coverage_path).text())
+  guard coverage
+    is {
+      "lexer": { "passed_95": True, .. },
+      "core": { "passed_95": True, .. },
+      "files": Array(files),
+      ..
+    } else {
+    fail("native handwritten coverage gate has not passed")
+  }
+  let source_hashes : Array[Json] = []
+  for file in files {
+    guard file
+      is {
+        "path": String(path),
+        "group": String(group),
+        "source_digest": String(expected),
+        ..
+      } else {
+      fail("coverage source identity missing")
+    }
+    if group != "lexer" && group != "frontend" && group != "generated" {
+      continue
+    }
+    let md5 = fingerprint(path, "MD5", system)
+    guard md5 is { "hash": String(actual), .. } else { fail("MD5 missing") }
+    assert_eq(actual, expected, msg="coverage source has changed: \{path}")
+    source_hashes.push({
+      "coverage_digest_match": md5,
+      "sha256": fingerprint(path, "SHA256", system),
+    })
+  }
+  let benchmark_path = "docs/evidence/p1-13-final.json"
+  guard @json.parse(@fs.read_file(benchmark_path).text())
+    is { "backend": String("native"), "measured_files": Array(measured), .. } else {
+    fail("native benchmark identities missing")
+  }
+  let performance_matches : Array[Json] = []
+  for file in measured {
+    guard file is { "path": String(path), "sha256": String(expected), .. } else {
+      fail("benchmark identity missing")
+    }
+    if !path.has_prefix("src/lexer/") {
+      continue
+    }
+    let actual = fingerprint(path, "SHA256", system)
+    guard actual is { "hash": String(hash), .. } else { fail("SHA256 missing") }
+    assert_eq(hash, expected, msg="measured lexer source has changed: \{path}")
+    performance_matches.push(actual)
+  }
+  assert_eq(performance_matches.length(), 7)
+  let report : Json = {
+    "schema_version": 1,
+    "backend": "native",
+    "system": system,
+    "coverage_summary": coverage_path,
+    "commands": results,
+    "source_hashes": source_hashes,
+    "performance_reference": benchmark_path,
+    "performance_source_matches": performance_matches,
+    "performance_boundary": "Seven registered measured lexer sources are unchanged; historical timing/build/corpus identities remain in the P1-13 reports",
+  }
+  @fs.write_file(report_path, report.stringify(indent=2), create_mode=CreateNew)
+  println(
+    "Validated generated tables, fixed/corpus locks, \{source_hashes.length()} coverage source digests and seven measured lexer sources",
+  )
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("verify_lexer_gate requires --target native")
+}

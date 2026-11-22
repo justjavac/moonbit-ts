@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/bench/ast_v2"
+
+import {
+  "justjavac/ts/ast",
+}
+
+// Values
+pub fn build(Int32, Int32, Int32) -> @ast.Tree raise @ast.AstError
+
+pub fn fingerprint(@ast.Tree) -> UInt64
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

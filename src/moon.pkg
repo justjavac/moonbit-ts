@@ -1,0 +1,10 @@
+import {
+  "justjavac/ts/source",
+  "justjavac/ts/ast",
+  "justjavac/ts/lexer",
+  "justjavac/ts/diagnostics",
+  "justjavac/ts/parser",
+  "justjavac/ts/codegen",
+}
+
+supported_targets = "native"

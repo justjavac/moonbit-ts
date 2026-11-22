@@ -1,0 +1,46 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#cfg(target="native")
+async fn main {
+  guard @env.args()[1:] is [executable] else {
+    abort("run_expression_oracle <native-executable>")
+  }
+  let path = "docs/evidence/p2-01-10-oracle.json"
+  assert_false(@fs.exists(path))
+  let output = @shell.Cmd(executable, []).output()
+  let report = @json.parse(output.stdout())
+  guard report
+    is {
+      "backend": String("native"),
+      "checked": Number(13.0, ..),
+      "round_trips": Number(26.0, ..),
+      ..
+    } else {
+    abort("incomplete reference oracle")
+  }
+  output.check()
+  let evidence : Json = {
+    "executable": executable,
+    "exit_code": output.exit_code(),
+    "stdout": output.stdout(),
+    "stderr": output.stderr(),
+    "report": report,
+  }
+  @fs.write_file(path, evidence.stringify(indent=2), create_mode=CreateNew)
+  println("Saved 13 exact reference AST/span checks and 26 native round trips")
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("run_expression_oracle requires --target native")
+}

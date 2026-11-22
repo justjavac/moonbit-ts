@@ -1,0 +1,159 @@
+# id	name	fixed spelling	categories	precedence	right associative
+0	Eof			0	0
+1	Identifier		identifier_name	0	0
+2	NumericLiteral		literal	0	0
+3	StringLiteral		literal	0	0
+4	KwVar	var	keyword,reserved,identifier_name	0	0
+5	KwLet	let	keyword,strict,identifier_name	0	0
+6	KwConst	const	keyword,reserved,identifier_name	0	0
+7	KwFunction	function	keyword,reserved,identifier_name	0	0
+8	KwReturn	return	keyword,reserved,identifier_name	0	0
+9	LeftParen	(	punctuator	17	0
+10	RightParen	)	punctuator	0	0
+11	LeftBrace	{	punctuator	0	0
+12	RightBrace	}	punctuator	0	0
+13	Comma	,	punctuator	1	0
+14	Semicolon	;	punctuator	0	0
+15	Plus	+	punctuator,binary,unary	12	0
+16	Minus	-	punctuator,binary,unary	12	0
+17	Star	*	punctuator,binary	13	0
+18	Slash	/	punctuator,binary	13	0
+19	Equals	=	punctuator,assignment	2	1
+20	Unknown			0	0
+21	BigIntLiteral		literal	0	0
+22	RegExpLiteral		literal	0	0
+23	NoSubstitutionTemplate		literal	0	0
+24	TemplateHead			0	0
+25	TemplateMiddle			0	0
+26	TemplateTail			0	0
+27	PrivateIdentifier			0	0
+28	JsxIdentifier			0	0
+29	JsxText			0	0
+30	LeftBracket	[	punctuator	17	0
+31	RightBracket	]	punctuator	0	0
+32	Dot	.	punctuator	17	0
+33	Ellipsis	...	punctuator	0	0
+34	Colon	:	punctuator	0	0
+35	QuestionMark	?	punctuator	3	1
+36	QuestionDot	?.	punctuator	17	0
+37	At	@	punctuator	0	0
+38	Hash	#	punctuator	0	0
+39	Percent	%	punctuator,binary	13	0
+40	Power	**	punctuator,binary	14	1
+41	PlusPlus	++	punctuator,update	16	0
+42	MinusMinus	--	punctuator,update	16	0
+43	EqualsEquals	==	punctuator,binary	9	0
+44	NotEquals	!=	punctuator,binary	9	0
+45	StrictEquals	===	punctuator,binary	9	0
+46	StrictNotEquals	!==	punctuator,binary	9	0
+47	LessThan	<	punctuator,binary	10	0
+48	GreaterThan	>	punctuator,binary	10	0
+49	LessThanEquals	<=	punctuator,binary	10	0
+50	GreaterThanEquals	>=	punctuator,binary	10	0
+51	LogicalAnd	&&	punctuator,logical	5	0
+52	LogicalOr	||	punctuator,logical	4	0
+53	LogicalNot	!	punctuator,unary	15	0
+54	BitAnd	&	punctuator,binary	8	0
+55	BitOr	|	punctuator,binary	6	0
+56	BitXor	^	punctuator,binary	7	0
+57	BitNot	~	punctuator,unary	15	0
+58	ShiftLeft	<<	punctuator,binary	11	0
+59	ShiftRight	>>	punctuator,binary	11	0
+60	ShiftUnsigned	>>>	punctuator,binary	11	0
+61	Nullish	??	punctuator,logical	4	0
+62	Arrow	=>	punctuator	2	1
+63	PlusEquals	+=	punctuator,assignment	2	1
+64	MinusEquals	-=	punctuator,assignment	2	1
+65	StarEquals	*=	punctuator,assignment	2	1
+66	SlashEquals	/=	punctuator,assignment	2	1
+67	PercentEquals	%=	punctuator,assignment	2	1
+68	PowerEquals	**=	punctuator,assignment	2	1
+69	BitAndEquals	&=	punctuator,assignment	2	1
+70	BitOrEquals	|=	punctuator,assignment	2	1
+71	BitXorEquals	^=	punctuator,assignment	2	1
+72	ShiftLeftEquals	<<=	punctuator,assignment	2	1
+73	ShiftRightEquals	>>=	punctuator,assignment	2	1
+74	ShiftUnsignedEquals	>>>=	punctuator,assignment	2	1
+75	NullishEquals	??=	punctuator,assignment	2	1
+76	LogicalAndEquals	&&=	punctuator,assignment	2	1
+77	LogicalOrEquals	||=	punctuator,assignment	2	1
+78	KwBreak	break	keyword,reserved,identifier_name	0	0
+79	KwCase	case	keyword,reserved,identifier_name	0	0
+80	KwCatch	catch	keyword,reserved,identifier_name	0	0
+81	KwClass	class	keyword,reserved,identifier_name	0	0
+82	KwContinue	continue	keyword,reserved,identifier_name	0	0
+83	KwDebugger	debugger	keyword,reserved,identifier_name	0	0
+84	KwDefault	default	keyword,reserved,identifier_name	0	0
+85	KwDelete	delete	keyword,reserved,unary,identifier_name	15	0
+86	KwDo	do	keyword,reserved,identifier_name	0	0
+87	KwElse	else	keyword,reserved,identifier_name	0	0
+88	KwEnum	enum	keyword,reserved,identifier_name	0	0
+89	KwExport	export	keyword,reserved,identifier_name	0	0
+90	KwExtends	extends	keyword,reserved,identifier_name	0	0
+91	KwFalse	false	keyword,reserved,literal,identifier_name	0	0
+92	KwFinally	finally	keyword,reserved,identifier_name	0	0
+93	KwFor	for	keyword,reserved,identifier_name	0	0
+94	KwIf	if	keyword,reserved,identifier_name	0	0
+95	KwImport	import	keyword,reserved,identifier_name	0	0
+96	KwIn	in	keyword,reserved,binary,identifier_name	10	0
+97	KwInstanceof	instanceof	keyword,reserved,binary,identifier_name	10	0
+98	KwNew	new	keyword,reserved,identifier_name	17	0
+99	KwNull	null	keyword,reserved,literal,identifier_name	0	0
+100	KwSuper	super	keyword,reserved,identifier_name	0	0
+101	KwSwitch	switch	keyword,reserved,identifier_name	0	0
+102	KwThis	this	keyword,reserved,identifier_name	0	0
+103	KwThrow	throw	keyword,reserved,identifier_name	0	0
+104	KwTrue	true	keyword,reserved,literal,identifier_name	0	0
+105	KwTry	try	keyword,reserved,identifier_name	0	0
+106	KwTypeof	typeof	keyword,reserved,unary,identifier_name	15	0
+107	KwVoid	void	keyword,reserved,unary,identifier_name	15	0
+108	KwWhile	while	keyword,reserved,identifier_name	0	0
+109	KwWith	with	keyword,reserved,identifier_name	0	0
+110	KwImplements	implements	keyword,strict,identifier_name	0	0
+111	KwInterface	interface	keyword,strict,identifier_name	0	0
+112	KwPackage	package	keyword,strict,identifier_name	0	0
+113	KwPrivate	private	keyword,strict,identifier_name	0	0
+114	KwProtected	protected	keyword,strict,identifier_name	0	0
+115	KwPublic	public	keyword,strict,identifier_name	0	0
+116	KwStatic	static	keyword,strict,identifier_name	0	0
+117	KwYield	yield	keyword,strict,identifier_name	2	1
+118	KwAwait	await	keyword,contextual,await_context,unary,identifier_name	15	0
+119	KwAsync	async	keyword,contextual,identifier_name	0	0
+120	KwOf	of	keyword,contextual,identifier_name	0	0
+121	KwFrom	from	keyword,contextual,identifier_name	0	0
+122	KwGet	get	keyword,contextual,identifier_name	0	0
+123	KwSet	set	keyword,contextual,identifier_name	0	0
+124	KwConstructor	constructor	keyword,contextual,identifier_name	0	0
+125	KwAccessor	accessor	keyword,contextual,identifier_name	0	0
+126	KwUsing	using	keyword,contextual,identifier_name	0	0
+127	KwAssert	assert	keyword,contextual,identifier_name	0	0
+128	KwSource	source	keyword,contextual,proposal,identifier_name	0	0
+129	KwDefer	defer	keyword,contextual,proposal,identifier_name	0	0
+130	KwAs	as	keyword,contextual,typescript,binary,identifier_name	10	0
+131	KwSatisfies	satisfies	keyword,contextual,typescript,binary,identifier_name	10	0
+132	KwAbstract	abstract	keyword,contextual,typescript,identifier_name	0	0
+133	KwAny	any	keyword,contextual,typescript,identifier_name	0	0
+134	KwAsserts	asserts	keyword,contextual,typescript,identifier_name	0	0
+135	KwBigInt	bigint	keyword,contextual,typescript,identifier_name	0	0
+136	KwBoolean	boolean	keyword,contextual,typescript,identifier_name	0	0
+137	KwDeclare	declare	keyword,contextual,typescript,identifier_name	0	0
+138	KwGlobal	global	keyword,contextual,typescript,identifier_name	0	0
+139	KwInfer	infer	keyword,contextual,typescript,identifier_name	0	0
+140	KwIntrinsic	intrinsic	keyword,contextual,typescript,identifier_name	0	0
+141	KwIs	is	keyword,contextual,typescript,identifier_name	0	0
+142	KwKeyof	keyof	keyword,contextual,typescript,identifier_name	0	0
+143	KwModule	module	keyword,contextual,typescript,identifier_name	0	0
+144	KwNamespace	namespace	keyword,contextual,typescript,identifier_name	0	0
+145	KwNever	never	keyword,contextual,typescript,identifier_name	0	0
+146	KwNumber	number	keyword,contextual,typescript,identifier_name	0	0
+147	KwObject	object	keyword,contextual,typescript,identifier_name	0	0
+148	KwOut	out	keyword,contextual,typescript,identifier_name	0	0
+149	KwOverride	override	keyword,contextual,typescript,identifier_name	0	0
+150	KwReadonly	readonly	keyword,contextual,typescript,identifier_name	0	0
+151	KwRequire	require	keyword,contextual,typescript,identifier_name	0	0
+152	KwString	string	keyword,contextual,typescript,identifier_name	0	0
+153	KwSymbol	symbol	keyword,contextual,typescript,identifier_name	0	0
+154	KwType	type	keyword,contextual,typescript,identifier_name	0	0
+155	KwUndefined	undefined	keyword,contextual,typescript,identifier_name	0	0
+156	KwUnique	unique	keyword,contextual,typescript,identifier_name	0	0
+157	KwUnknown	unknown	keyword,contextual,typescript,identifier_name	0	0

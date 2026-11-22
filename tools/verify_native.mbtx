@@ -1,0 +1,95 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#derive(ToJson)
+struct CheckResult {
+  command : Array[String]
+  exit_code : Int32
+  stdout : String
+  stderr : String
+}
+
+///|
+#cfg(target="native")
+async fn main {
+  let commands = [
+    ["fmt"],
+    ["check", "--target", "native", "--deny-warn"],
+    ["test", "--target", "native"],
+    ["test", "--target", "native", "--deny-warn", "tools/analyze_coverage.mbtx"],
+    ["build", "--release", "--target", "native"],
+    ["info"],
+    ["fmt"],
+    [
+      "fmt", "--check", "tools/progress.mbtx", "tools/analyze_coverage.mbtx", "tools/verify_coverage.mbtx",
+      "tools/verify_lexer_gate.mbtx", "tools/verify_parser_contract.mbtx", "tools/lock_parser_fixtures.mbtx",
+      "tools/run_ast_v2_bench.mbtx", "tools/measure_ast_v2_memory.mbtx", "tools/audit_ast_v2_c.mbtx",
+      "tools/generate_ast_operators.mbtx", "tools/summarize_ast_v2.mbtx", "tools/verify_ast_v2.mbtx",
+      "tools/run_primary_bench.mbtx", "tools/measure_primary_memory.mbtx", "tools/summarize_primary.mbtx",
+      "tools/record_command.mbtx", "tools/run_expression_limits.mbtx", "tools/run_expression_oracle.mbtx",
+      "tools/lock_resource_management.mbtx", "tools/verify_resource_management_cli.mbtx",
+      "tools/verify_measured_inputs.mbtx",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
+      "self-test",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/verify_parser_contract.mbtx",
+      "self-test",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/generate_ast_operators.mbtx",
+      "--check",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/lock_parser_fixtures.mbtx",
+      "--check",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/lock_resource_management.mbtx",
+      "--check",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
+      "check",
+    ],
+  ]
+  let results : Array[CheckResult] = []
+  @fs.mkdir("_build", recursive=true, allow_exist=true)
+  for arguments in commands {
+    println("Running moon \{@json.to_json(arguments).stringify()}")
+    let output = @shell.Cmd("moon", arguments).output()
+    let code = output.exit_code()
+    let stdout = output.stdout()
+    let stderr = output.stderr()
+    results.push({ command: arguments, exit_code: code, stdout, stderr, })
+    if stdout != "" {
+      println(stdout)
+    }
+    if code != 0 && stderr != "" {
+      println(stderr)
+    }
+    @fs.write_file(
+      "_build/native-verification.json",
+      @json.to_json(results).stringify(indent=2),
+    )
+    if code != 0 {
+      @env.exit(code)
+    }
+  }
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("verify_native requires --target native")
+}

@@ -1,0 +1,10 @@
+# Architecture decisions
+
+Each accepted record preserves its original decision; replacement decisions receive a new ID and link their predecessors. A task's actual implementation and acceptance evidence remain in PROGRESS.md and docs/evidence.
+
+| ADR | Decision | Status | Date |
+| --- | --- | --- | --- |
+| [0001](0001-native-ast-layout.md) | Native AST hot records, cold spans and shared extras | Accepted | 2026-11-21 |
+| [0002](0002-cooked-utf16.md) | Owning UTF-16 cooked values and source-local cache | Accepted | 2026-11-21 |
+| [0003](0003-native-lexer-policy.md) | Native corpus-based lexer defaults and explicit storage hints | Accepted | 2026-11-21 |
+| [0004](0004-native-parser-contract.md) | Shared operator source, compact expression facts and bounded native grammar | Accepted design contract | 2026-11-21 |

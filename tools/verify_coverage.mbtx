@@ -1,0 +1,103 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Run native coverage in an isolated directory, preserving commands and raw results.
+#cfg(target="native")
+async fn main {
+  let args = @env.args()
+  let prefix = match args[1:] {
+    [] => "_build/native-coverage"
+    ["--report", prefix] => prefix
+    _ => abort("verify_coverage [--report <output-prefix>]")
+  }
+  let target = "_build/coverage-native"
+  @fs.mkdir(target, recursive=true, allow_exist=true)
+  for suffix in [".json", "-summary.json", "-commands.json"] {
+    assert_false(
+      @fs.exists(prefix + suffix),
+      msg="coverage evidence already exists",
+    )
+  }
+  let raw_path = target + "/coveralls.json"
+  let summary_path = target + "/summary.json"
+  for path in [raw_path, summary_path] {
+    if @fs.exists(path) {
+      @fs.remove(path)
+    }
+  }
+  let commands = [
+    ["coverage", "clean", "--target-dir", target],
+    [
+      "test", "--target", "native", "--enable-coverage", "--deny-warn", "--target-dir",
+      target,
+    ],
+    [
+      "coverage", "report", "--target-dir", target, "-f", "coveralls", "-o", raw_path,
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/analyze_coverage.mbtx",
+      raw_path, summary_path, "--require-95",
+    ],
+  ]
+  let results : Array[Json] = []
+  let mut failure = 0
+  for arguments in commands {
+    println("Running moon \{@json.to_json(arguments).stringify()}")
+    let output = @shell.Cmd("moon", arguments).output()
+    let command = ["moon", ..arguments]
+    results.push({
+      "command": command,
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+    })
+    if output.exit_code() != 0 {
+      failure = output.exit_code()
+      println(output.stderr())
+      break
+    }
+  }
+  @fs.write_file(
+    prefix + "-commands.json",
+    @json.to_json(results).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  if @fs.exists(raw_path) {
+    @fs.write_file(
+      prefix + ".json",
+      @fs.read_file(raw_path),
+      create_mode=CreateNew,
+    )
+  }
+  if @fs.exists(summary_path) {
+    let summary = @json.parse(@fs.read_file(summary_path).text())
+    @fs.write_file(
+      prefix + "-summary.json",
+      summary.stringify(indent=2),
+      create_mode=CreateNew,
+    )
+    guard summary is { "lexer": lexer, "core": core, .. } else {
+      fail("missing coverage summary")
+    }
+    let displayed : Json = { "lexer": lexer, "core": core }
+    println(displayed.stringify(indent=2))
+  }
+  if failure != 0 {
+    @env.exit(failure)
+  }
+  println("Saved clean native coverage: \{prefix}")
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("verify_coverage requires --target native")
+}

@@ -1,0 +1,248 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn sha256(path : String) -> String {
+  let windows = @env.get_env_var("OS") == Some("Windows_NT")
+  let result = if windows {
+    @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+  } else {
+    @shell.Cmd("shasum", ["-a", "256", path]).output()
+  }
+  result.check()
+  for line in result.stdout().split("\n") {
+    let value = line.trim().to_owned().to_lower()
+    let value = if !windows && value.length() >= 64 {
+      value[:64].to_owned()
+    } else {
+      value
+    }
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f')) {
+      return value
+    }
+  }
+  abort("missing SHA256")
+}
+
+///|
+fn offsets(bytes : BytesView, needle : BytesView) -> Array[Int32] {
+  let result : Array[Int32] = []
+  for index in 0..<=(bytes.length() - needle.length()) {
+    if bytes[index:index + needle.length()] == needle {
+      result.push(index)
+    }
+  }
+  result
+}
+
+///|
+fn overrides(
+  bytes : BytesView,
+  patterns : Array[(Bytes, String, Int32)],
+) -> Array[Json] raise {
+  let result : Array[Json] = []
+  for (needle, goal, count) in patterns {
+    let positions = offsets(bytes, needle)
+    assert_eq(positions.length(), count)
+    for offset in positions {
+      result.push({ "offset": offset, "goal": goal })
+    }
+  }
+  result
+}
+
+///|
+async fn save(path : String, bytes : Bytes, check : Bool) -> Unit {
+  if @fs.exists(path) {
+    assert_eq(@fs.read_file(path).binary(), bytes)
+  } else {
+    assert_false(check, msg="missing locked fixture")
+    @fs.write_file(path, bytes, create_mode=CreateNew)
+  }
+}
+
+///|
+#cfg(target="native")
+async fn main {
+  let (upstream, check) = match @env.args()[1:] {
+    ["--check"] => (None, true)
+    [path] => (Some(path), false)
+    _ => abort("generate_lexer_corpus <pinned-yuku-path> | --check")
+  }
+  let root = "bench/fixtures/lexer"
+  @fs.mkdir(root, recursive=true, allow_exist=true)
+  let records : Array[Json] = []
+  let sources : Array[
+    (String, String, String, String, Array[(Bytes, String, Int32)]),
+  ] = [
+    (
+      "real-js-decode",
+      "npm/yuku/core/decode.js",
+      "real-js-decode.js",
+      "53454b9f9eaf21431b3bae2dc9a6b98cf23b7258b5e7a52c0ae14355895d1075",
+      [(b"/_/g", "RegExp", 2), (b"/\\r\\n?/g", "RegExp", 1)],
+    ),
+    (
+      "real-js-encode",
+      "npm/yuku/core/encode.js",
+      "real-js-encode.js",
+      "9858c3fa3cbd96733d284e05af6179e0d2717fe6215dcce6013ce0bbec7290ff",
+      [
+        (b"/^0[0-7]+$/", "RegExp", 1),
+        (b"/_/g", "RegExp", 2),
+        (b"}.${key}", "TemplateTail", 2),
+        (b"}\\` must be a node", "TemplateTail", 1),
+        (b"}\\` cannot be ${", "TemplateTail", 1),
+        (b"}`", "TemplateTail", 1),
+        (b"} is not a node", "TemplateTail", 1),
+      ],
+    ),
+    (
+      "real-ts-declarations",
+      "npm/yuku/types/index.ts",
+      "real-ts-declarations.ts",
+      "b92b4b041bcd465eb5d7202c94a7f461def6ecb108feb13666f0f9372129f109",
+      [],
+    ),
+  ]
+  for (id, relative, file, digest, patterns) in sources {
+    let path = root + "/" + file
+    if upstream is Some(upstream) {
+      let original = upstream + "/" + relative
+      assert_eq(sha256(original), digest)
+      save(path, @fs.read_file(original).binary(), check)
+    }
+    assert_eq(sha256(path), digest)
+    let bytes = @fs.read_file(path).binary()
+    records.push({
+      "id": id,
+      "path": path,
+      "bytes": bytes.length(),
+      "sha256": digest,
+      "kind": "real-source-text",
+      "upstream_path": relative,
+      "source_commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+      "overrides": overrides(bytes, patterns),
+    })
+  }
+  let js =
+    #|/* ordinary JS token, property, call and operator density */
+    #|export function summarize(records) {
+    #|  const output = [];
+    #|  for (const record of records) {
+    #|    const key = record.name ?? "unknown";
+    #|    output.push({ key, active: !!record.enabled, count: record.value + 2 ** 3 });
+    #|  }
+    #|  return output.filter(row => row.active).map(row => row.key).join(",");
+    #|}
+    #|
+  let unicode =
+    #|/* UTF-8 source and requested UTF-16 values */
+    #|const 中 = "🎉\uD800";
+    #|const async = "a\x41";
+    #|function 𐐀(值) { return { 中, 值, "café": "é" }; }
+    #|
+  let literals : Bytes = b"x = /ab+/gi;\n`a${b}c${d}e`;\ntag`\\x`;\n'\\uD800'; '\\u{D800}';\n0x1_fn; 123_456.7e2;\n"
+  let jsx : Bytes = b"<a href=\"x\">hi {y}</a>;\n"
+  let generated : Array[(String, String, Bytes, Int32, Array[(Int32, String)])] = [
+    (
+      "short-js",
+      "short-js.js",
+      b"const n=1; function f(x){return x+n;}\n",
+      1,
+      [],
+    ),
+    ("mixed-js", "mixed-js.js", @utf8.encode(js), 128, []),
+    ("unicode-js", "unicode-js.js", @utf8.encode(unicode), 128, []),
+    (
+      "mixed-literals",
+      "mixed-literals.js",
+      literals,
+      128,
+      offsets(literals, b"/ab+/gi").map(i => (i, "RegExp")) +
+      offsets(literals, b"}c${").map(i => (i, "TemplateTail")) +
+      offsets(literals, b"}e`").map(i => (i, "TemplateTail")),
+    ),
+    (
+      "jsx",
+      "jsx.jsx",
+      jsx,
+      256,
+      [
+        (1, "JsxTag"),
+        (3, "JsxTag"),
+        (7, "JsxTag"),
+        (8, "JsxAttribute"),
+        (11, "JsxTag"),
+        (12, "JsxText"),
+        (15, "JsxText"),
+        (18, "JsxText"),
+        (19, "JsxTag"),
+        (20, "JsxTag"),
+        (21, "JsxTag"),
+      ],
+    ),
+  ]
+  for (id, file, block, count, rules) in generated {
+    let buffer = @buffer.Buffer()
+    let entries : Array[Json] = []
+    for index in 0..<count {
+      buffer.write_bytes(block)
+      for (offset, goal) in rules {
+        entries.push({ "offset": index * block.length() + offset, "goal": goal })
+      }
+    }
+    let bytes = buffer.to_bytes()
+    let path = root + "/" + file
+    save(path, bytes, check)
+    records.push({
+      "id": id,
+      "path": path,
+      "bytes": bytes.length(),
+      "sha256": sha256(path),
+      "kind": "controlled-lexical-workload",
+      "blocks": count,
+      "overrides": entries,
+    })
+  }
+  let license = root + "/LICENSE.yuku"
+  if upstream is Some(upstream) {
+    save(license, @fs.read_file(upstream + "/LICENSE").binary(), check)
+  }
+  assert_eq(
+    sha256(license),
+    "8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f",
+  )
+  let manifest : Json = {
+    "schema_version": 1,
+    "backend": "native",
+    "sources": records,
+    "boundary": "source-text fixtures only; no JS execution, Node/NAPI packaging or dynamic parser oracle. Sparse explicit lexical goals are fixed from locked source literals; type grammar and semantic validity are outside lexer timing.",
+  }
+  let path = root + "/manifest.json"
+  if @fs.exists(path) {
+    assert_eq(@json.parse(@fs.read_file(path).text()), manifest)
+  } else {
+    assert_false(check)
+    @fs.write_file(path, manifest.stringify(indent=2), create_mode=CreateNew)
+  }
+  println(
+    "Verified eight locked native lexer workloads, explicit goal offsets and SHA256",
+  )
+}
+
+///|
+#cfg(not(target="native"))
+fn main {
+  abort("generate_lexer_corpus requires --target native")
+}

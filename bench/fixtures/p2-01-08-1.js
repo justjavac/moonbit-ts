@@ -1,0 +1,2 @@
+// moonbit-ts P2 assignment corpus v1
+/*group*/{slot=a?b=c:d+=e;slot+=a?b=c:d+=e;slot-=a?b=c:d+=e;slot*=a?b=c:d+=e;slot/=a?b=c:d+=e;slot%=a?b=c:d+=e;slot**=a?b=c:d+=e;slot|=a?b=c:d+=e;slot^=a?b=c:d+=e;slot&=a?b=c:d+=e;slot<<=a?b=c:d+=e;slot>>=a?b=c:d+=e;slot>>>=a?b=c:d+=e;slot||=a?b=c:d+=e;slot&&=a?b=c:d+=e;slot??=a?b=c:d+=e;const x=a,y=(b,c=d),z=e?f:g;f(a,b?c:d,(e,f),g=h,...(i,j));[a,b?c:d,(e,f),g=h];({[a,b]:(c,d),x:e?f:g,...(h,i)});tag`h${a,b=c?d:e}t`;(root?.value).x??=f?g:h;slot/=/x/.test(s)? .1 : .2;const 参量=a?b:c;}

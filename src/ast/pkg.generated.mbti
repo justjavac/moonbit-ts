@@ -1,0 +1,407 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/ast"
+
+import {
+  "justjavac/ts/source",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const ASYNC : UInt32 = 4
+
+pub const DIRECTIVE : UInt32 = 2048
+
+pub const FOR_AWAIT : UInt32 = 1024
+
+pub const GENERATOR : UInt32 = 8
+
+pub const LEGACY_NON_OCTAL_NUMBER : UInt32 = 32
+
+pub const LEGACY_NON_OCTAL_STRING_ESCAPE : UInt32 = 128
+
+pub const LEGACY_OCTAL_NUMBER : UInt32 = 16
+
+pub const LEGACY_OCTAL_STRING_ESCAPE : UInt32 = 64
+
+pub const NEW_WITH_ARGUMENTS : UInt32 = 512
+
+pub const NODE_KIND_COUNT : Int32 = 57
+
+pub const NULL_NODE : UInt32 = 0xffffffff
+
+pub const OPERATOR_COUNT : Int32 = 50
+
+pub const OPTIONAL_CALL : UInt32 = 256
+
+pub const RECOVERED : UInt32 = 2
+
+pub const SCHEMA_VERSION : UInt32 = 7
+
+pub const SYNTHETIC : UInt32 = 1
+
+pub const USE_STRICT_DIRECTIVE : UInt32 = 4096
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror AstError {
+  InvalidNode(NodeId)
+  InvalidSpan(@source.Span)
+  InvalidRange
+  InvalidFlags(UInt32)
+  InvalidPayload
+  InvalidRoot
+  FrozenBuilder
+  CapacityLimit
+}
+
+// Types and methods
+pub struct Builder {
+  // private fields
+}
+pub fn Builder::Builder(@source.SourceText, node_capacity? : Int32, extras_capacity? : Int32, max_nodes? : Int32, max_extras? : Int32) -> Self raise AstError
+pub fn Builder::array_expression(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::array_hole(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::assignment(Self, NodeId, NodeId, @source.Span, operator? : Operator, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::bigint_literal(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::binary(Self, NodeId, NodeId, Operator, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::block(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::boolean_literal(Self, Bool, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::break_statement(Self, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::call(Self, NodeId, IndexRange, @source.Span, optional? : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::catch_clause(Self, NodeId?, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::chain(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::conditional(Self, NodeId, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::continue_statement(Self, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::debugger_statement(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::declarator(Self, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::do_while_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::empty_statement(Self, @source.Span) -> NodeId raise AstError
+pub fn Builder::error_node(Self, @source.Span) -> NodeId raise AstError
+pub fn Builder::expression_statement(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::finish(Self, NodeId) -> Tree raise AstError
+pub fn Builder::for_in_statement(Self, NodeId, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::for_of_statement(Self, NodeId, NodeId, NodeId, @source.Span, is_await? : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::for_statement(Self, NodeId?, NodeId?, NodeId?, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::function_declaration(Self, NodeId?, IndexRange, NodeId, @source.Span, type_parameters? : IndexRange, return_type? : NodeId, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::identifier(Self, @source.Span, role? : IdentifierRole, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::if_statement(Self, NodeId, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::import_expression(Self, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::labeled_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::list(Self, ArrayView[NodeId]) -> IndexRange raise AstError
+pub fn Builder::logical(Self, NodeId, NodeId, Operator, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::member_access(Self, NodeId, NodeId, @source.Span, computed? : Bool, optional? : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::meta_property(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::new_expression(Self, NodeId, IndexRange, @source.Span, has_arguments? : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::null_literal(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::number(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::object_expression(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::parenthesized(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::private_identifier(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::program(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::property(Self, NodeId, NodeId, @source.Span, kind? : PropertyKind, is_method? : Bool, shorthand? : Bool, computed? : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::regexp_literal(Self, @source.Span, UInt32, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::return_statement(Self, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::sequence(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::spread(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::statement_list(Self, ArrayView[NodeId]) -> IndexRange raise AstError
+pub fn Builder::string_literal(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::super_expression(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::switch_case(Self, NodeId?, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::switch_statement(Self, NodeId, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::tagged_template(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::template_element(Self, @source.Span, TemplateRole, @source.Span, invalid_escape? : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::template_literal(Self, IndexRange, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::this_expression(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::throw_statement(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::try_statement(Self, NodeId, NodeId?, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::unary(Self, NodeId, Operator, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::update(Self, NodeId, Operator, @source.Span, prefix? : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::variables(Self, VariableKind, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::while_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::with_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum IdentifierRole {
+  Reference
+  Binding
+  Name
+}
+pub fn IdentifierRole::from_id(UInt32) -> Self?
+pub fn IdentifierRole::id(Self) -> UInt32
+
+#derive(Eq, @debug.Debug)
+pub struct IndexRange {
+  start : Int32
+  len : Int32
+}
+pub fn IndexRange::checked(Int32, Int32, Int32) -> Self?
+pub fn IndexRange::end(Self) -> Int32
+pub fn IndexRange::fits(Self, Int32) -> Bool
+pub fn IndexRange::length(Self) -> Int32
+pub fn IndexRange::start(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NodeData {
+  Program(IndexRange)
+  Identifier(@source.Span)
+  NumericLiteral(@source.Span)
+  StringLiteral(@source.Span)
+  BinaryExpression(NodeId, NodeId, Operator)
+  AssignmentExpression(NodeId, NodeId, Operator)
+  ParenthesizedExpression(NodeId)
+  VariableDeclarator(NodeId, NodeId?)
+  VariableStatement(VariableKind, IndexRange)
+  ExpressionStatement(NodeId)
+  Block(IndexRange)
+  FunctionDeclaration(NodeId?, IndexRange, IndexRange, NodeId?, NodeId)
+  ReturnStatement(NodeId?)
+  EmptyStatement
+  ErrorNode
+  CallExpression(NodeId, IndexRange, Bool)
+  BooleanLiteral(Bool)
+  NullLiteral
+  BigIntLiteral(@source.Span)
+  RegExpLiteral(@source.Span, UInt32)
+  ThisExpression
+  SuperExpression
+  UnaryExpression(NodeId, Operator)
+  UpdateExpression(NodeId, Operator, Bool)
+  LogicalExpression(NodeId, NodeId, Operator)
+  ConditionalExpression(NodeId, NodeId, NodeId)
+  SequenceExpression(IndexRange)
+  MemberExpression(NodeId, NodeId, Bool, Bool)
+  NewExpression(NodeId, IndexRange, Bool)
+  ChainExpression(NodeId)
+  ArrayExpression(IndexRange)
+  ArrayHole
+  ObjectExpression(IndexRange)
+  ObjectProperty(NodeId, NodeId, PropertyKind, Bool, Bool, Bool)
+  SpreadElement(NodeId)
+  TemplateLiteral(IndexRange, IndexRange)
+  TemplateElement(@source.Span, TemplateRole, Bool)
+  TaggedTemplateExpression(NodeId, NodeId)
+  ImportExpression(NodeId, NodeId?)
+  MetaProperty(NodeId, NodeId)
+  PrivateIdentifier(@source.Span)
+  IfStatement(NodeId, NodeId, NodeId?)
+  WhileStatement(NodeId, NodeId)
+  DoWhileStatement(NodeId, NodeId)
+  ForStatement(NodeId?, NodeId?, NodeId?, NodeId)
+  ForInStatement(NodeId, NodeId, NodeId)
+  ForOfStatement(NodeId, NodeId, NodeId, Bool)
+  SwitchStatement(NodeId, IndexRange)
+  SwitchCase(NodeId?, IndexRange)
+  TryStatement(NodeId, NodeId?, NodeId?)
+  CatchClause(NodeId?, NodeId)
+  WithStatement(NodeId, NodeId)
+  ThrowStatement(NodeId)
+  BreakStatement(NodeId?)
+  ContinueStatement(NodeId?)
+  LabeledStatement(NodeId, NodeId)
+  DebuggerStatement
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct NodeId(UInt32)
+pub fn NodeId::from_index(Int32) -> Self?
+pub fn NodeId::from_raw(UInt32) -> Self?
+pub fn NodeId::raw(Self) -> UInt32
+pub fn NodeId::word_offset(Self, Int32) -> Int32?
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum NodeKind {
+  Program
+  Identifier
+  NumericLiteral
+  StringLiteral
+  BinaryExpression
+  AssignmentExpression
+  ParenthesizedExpression
+  VariableDeclarator
+  VariableStatement
+  ExpressionStatement
+  Block
+  FunctionDeclaration
+  ReturnStatement
+  EmptyStatement
+  ErrorNode
+  CallExpression
+  BooleanLiteral
+  NullLiteral
+  BigIntLiteral
+  RegExpLiteral
+  ThisExpression
+  SuperExpression
+  UnaryExpression
+  UpdateExpression
+  LogicalExpression
+  ConditionalExpression
+  SequenceExpression
+  MemberExpression
+  NewExpression
+  ChainExpression
+  ArrayExpression
+  ArrayHole
+  ObjectExpression
+  ObjectProperty
+  SpreadElement
+  TemplateLiteral
+  TemplateElement
+  TaggedTemplateExpression
+  ImportExpression
+  MetaProperty
+  PrivateIdentifier
+  IfStatement
+  WhileStatement
+  DoWhileStatement
+  ForStatement
+  ForInStatement
+  ForOfStatement
+  SwitchStatement
+  SwitchCase
+  TryStatement
+  CatchClause
+  WithStatement
+  ThrowStatement
+  BreakStatement
+  ContinueStatement
+  LabeledStatement
+  DebuggerStatement
+}
+pub fn NodeKind::allowed_flags(Self) -> UInt32
+pub fn NodeKind::from_id(UInt32) -> Self?
+pub fn NodeKind::id(Self) -> UInt32
+pub fn NodeKind::is_statement_list_item(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub struct NodeRef {
+  file_id : @source.FileId
+  generation : @source.Generation
+  node_id : NodeId
+}
+pub fn NodeRef::NodeRef(@source.SourceText, NodeId) -> Self
+pub fn NodeRef::belongs_to(Self, @source.SourceText) -> Bool
+pub fn NodeRef::node_id(Self) -> NodeId
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Operator {
+  Add
+  Subtract
+  Multiply
+  Divide
+  Assign
+  Modulo
+  Exponent
+  Equal
+  NotEqual
+  StrictEqual
+  StrictNotEqual
+  LessThan
+  LessThanOrEqual
+  GreaterThan
+  GreaterThanOrEqual
+  BitwiseOr
+  BitwiseXor
+  BitwiseAnd
+  ShiftLeft
+  ShiftRight
+  ShiftUnsigned
+  In
+  Instanceof
+  LogicalAnd
+  LogicalOr
+  Nullish
+  AddAssign
+  SubtractAssign
+  MultiplyAssign
+  DivideAssign
+  ModuloAssign
+  ExponentAssign
+  BitwiseOrAssign
+  BitwiseXorAssign
+  BitwiseAndAssign
+  ShiftLeftAssign
+  ShiftRightAssign
+  ShiftUnsignedAssign
+  LogicalOrAssign
+  LogicalAndAssign
+  NullishAssign
+  Positive
+  Negate
+  LogicalNot
+  BitwiseNot
+  Typeof
+  Void
+  Delete
+  Increment
+  Decrement
+}
+pub fn Operator::bytes(Self) -> BytesView
+pub fn Operator::from_id(UInt32) -> Self?
+pub fn Operator::id(Self) -> UInt32
+pub fn Operator::is_right_associative(Self) -> Bool
+pub fn Operator::is_word(Self) -> Bool
+pub fn Operator::position(Self) -> OperatorPosition
+pub fn Operator::precedence(Self) -> Int32
+pub fn Operator::spelling(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OperatorPosition {
+  Binary
+  Logical
+  Assignment
+  Unary
+  Update
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PropertyKind {
+  Init
+  Get
+  Set
+}
+pub fn PropertyKind::from_id(UInt32) -> Self?
+pub fn PropertyKind::id(Self) -> UInt32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TemplateRole {
+  NoSubstitution
+  Head
+  Middle
+  Tail
+}
+pub fn TemplateRole::from_id(UInt32) -> Self?
+pub fn TemplateRole::id(Self) -> UInt32
+
+pub struct Tree {
+  // private fields
+}
+pub fn Tree::child_at(Self, NodeId, Int32) -> NodeId raise AstError
+pub fn Tree::child_count(Self, NodeId) -> Int32 raise AstError
+pub fn Tree::data(Self, NodeId) -> NodeData raise AstError
+pub fn Tree::extras_count(Self) -> Int32
+pub fn Tree::flags(Self, NodeId) -> UInt32 raise AstError
+pub fn Tree::identifier_role(Self, NodeId) -> IdentifierRole raise AstError
+pub fn Tree::kind(Self, NodeId) -> NodeKind raise AstError
+pub fn Tree::list_at(Self, IndexRange, Int32) -> NodeId raise AstError
+pub fn Tree::node_count(Self) -> Int32
+pub fn Tree::raw_text(Self, NodeId) -> BytesView raise AstError
+pub fn Tree::reserved_payload_bytes(Self) -> UInt64
+pub fn Tree::resolve(Self, NodeRef) -> NodeId?
+pub fn Tree::root(Self) -> NodeId
+pub fn Tree::source(Self) -> @source.SourceText
+pub fn Tree::span(Self, NodeId) -> @source.Span raise AstError
+pub fn Tree::validate(Self) -> Unit raise AstError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VariableKind {
+  Var
+  Let
+  Const
+}
+pub fn VariableKind::id(Self) -> UInt32
+pub fn VariableKind::spelling(Self) -> String
+
+// Type aliases
+
+// Traits

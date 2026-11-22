@@ -1,0 +1,130 @@
+///|
+/// Generate deterministic, valid P0 JavaScript with unique top-level names.
+///
+/// Generation is performed before timing. Each group adds one function and one
+/// const call, exactly 23 AST nodes; shared Program adds one more.
+pub fn corpus(groups : Int32) -> Bytes? {
+  if groups < 1 || groups > 65536 {
+    return None
+  }
+  let buffer = @buffer.Buffer(capacity=groups * 96)
+  buffer.write_bytes(b"// moonbit-ts P0 native corpus v1\n")
+  for group in 0..<groups {
+    let number = group.to_string()
+    buffer.write_bytes(b"/* group */function f")
+    buffer.write_string_utf8(number)
+    buffer.write_bytes(b"(a,b){const x=(a+1)*b;return x;}\nconst y")
+    buffer.write_string_utf8(number)
+    buffer.write_bytes(b"=f")
+    buffer.write_string_utf8(number)
+    buffer.write_bytes(b"(1,2);\n")
+  }
+  Some(buffer.to_bytes())
+}
+
+///|
+/// Hash byte output without converting it to an intermediate String.
+pub fn bytes_checksum(bytes : BytesView) -> UInt64 {
+  for byte in bytes; hash = 0xcbf29ce484222325UL {
+    continue (hash ^ byte.to_uint64()) * 0x100000001b3UL
+  } nobreak {
+    hash
+  }
+}
+
+///|
+/// Consume actual AST fields, child IDs, byte spans, text and optional tables.
+///
+/// This is an observer: it never triggers deferred parse or print work.
+pub fn checksum(result : @ts.ParseResult) -> UInt64 {
+  if result.has_errors() {
+    abort("native corpus parse reported an error")
+  }
+  let tree = result.tree
+  let mut hash = 0xcbf29ce484222325UL
+  for index in 0..<tree.node_count() {
+    let id = @ts.NodeId::from_index(index).unwrap()
+    let kind = try! tree.kind(id)
+    let span = try! tree.span(id)
+    hash = (hash ^ kind.id().to_uint64()) * 0x100000001b3UL
+    hash = (hash ^ span.start.to_uint64()) * 0x100000001b3UL
+    hash = (hash ^ span.end.to_uint64()) * 0x100000001b3UL
+    hash = (hash ^ (try! tree.flags(id)).to_uint64()) * 0x100000001b3UL
+    for child in 0..<(try! tree.child_count(id)) {
+      hash = (hash ^ (try! tree.child_at(id, child)).raw().to_uint64()) *
+        0x100000001b3UL
+    }
+    match (try! tree.data(id)) {
+      Identifier(_) => {
+        hash = (hash ^ (try! tree.identifier_role(id)).id().to_uint64()) *
+          0x100000001b3UL
+        hash = hash ^ bytes_checksum(try! tree.raw_text(id))
+      }
+      PrivateIdentifier(_)
+      | NumericLiteral(_)
+      | StringLiteral(_)
+      | BigIntLiteral(_) => hash = hash ^ bytes_checksum(try! tree.raw_text(id))
+      BooleanLiteral(value) => hash = hash ^ (if value { 1UL } else { 0UL })
+      RegExpLiteral(pattern, mask) => {
+        hash = hash ^ bytes_checksum(try! tree.raw_text(id))
+        hash = (hash ^ pattern.start.to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ pattern.end.to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ mask.to_uint64()) * 0x100000001b3UL
+      }
+      BinaryExpression(_, _, operator)
+      | LogicalExpression(_, _, operator)
+      | UnaryExpression(_, operator)
+      | AssignmentExpression(_, _, operator) =>
+        hash = hash ^ operator.id().to_uint64()
+      UpdateExpression(_, operator, prefix) =>
+        hash = hash ^
+          (operator.id().to_uint64() * 2UL + (if prefix { 1UL } else { 0UL }))
+      VariableStatement(kind, _) => hash = hash ^ kind.id().to_uint64()
+      ForStatement(initializer, condition, update, _) => {
+        let slots = (if initializer is Some(_) { 1UL } else { 0UL }) |
+          (if condition is Some(_) { 2UL } else { 0UL }) |
+          (if update is Some(_) { 4UL } else { 0UL })
+        hash = (hash ^ slots) * 0x100000001b3UL
+      }
+      SwitchCase(condition, _) =>
+        hash = (hash ^ (if condition is Some(_) { 1UL } else { 0UL })) *
+          0x100000001b3UL
+      TryStatement(_, handler, finalizer) => {
+        let slots = (if handler is Some(_) { 1UL } else { 0UL }) |
+          (if finalizer is Some(_) { 2UL } else { 0UL })
+        hash = (hash ^ slots) * 0x100000001b3UL
+      }
+      CatchClause(parameter, _) =>
+        hash = (hash ^ (if parameter is Some(_) { 1UL } else { 0UL })) *
+          0x100000001b3UL
+      BreakStatement(label) | ContinueStatement(label) =>
+        hash = (hash ^ (if label is Some(_) { 1UL } else { 0UL })) *
+          0x100000001b3UL
+      TemplateElement(raw, role, invalid_escape) => {
+        hash = hash ^ bytes_checksum(tree.source().slice(raw).unwrap())
+        hash = hash ^ role.id().to_uint64()
+        hash = hash ^ (if invalid_escape { 0x100UL } else { 0UL })
+      }
+      MemberExpression(_, _, computed, optional) =>
+        hash = hash ^
+          (
+            (if computed { 1UL } else { 0UL }) +
+            (if optional { 2UL } else { 0UL })
+          )
+      _ => ()
+    }
+  }
+  hash = hash ^ result.comments().length().to_uint64()
+  for comment in result.comments() {
+    hash = (hash ^ comment.span.start.to_uint64()) * 0x100000001b3UL
+    hash = (hash ^ comment.span.end.to_uint64()) * 0x100000001b3UL
+  }
+  hash = hash ^ result.tokens().length().to_uint64()
+  for token in result.tokens() {
+    hash = (hash ^ token.kind.id().to_uint64()) * 0x100000001b3UL
+    hash = (hash ^ token.flags.to_uint64()) * 0x100000001b3UL
+    hash = (hash ^ token.span.start.to_uint64()) * 0x100000001b3UL
+    hash = (hash ^ token.span.end.to_uint64()) * 0x100000001b3UL
+  }
+  hash
+}

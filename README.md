@@ -1,0 +1,91 @@
+# justjavac/ts
+
+以 MoonBit 编写、通过 moon native 运行的 JavaScript / TypeScript 工具链。当前 JavaScript 子集已支持普通表达式、全部 operators/assignments、conditional/sequence、成员/调用/new/optional chain、array/object/template 的 parse→AST→print、源码快照、紧凑 AST 与结构化诊断；完整 JS / TS / JSX / TSX 解析、转译与类型检查按阶段推进。
+
+## 当前可用能力
+
+- SourceText 保留原始 BytesView，范围相对视图自身，支持不可变 revision。
+- Span、NodeId 和 IndexRange 检查边界与溢出；NodeRef 检查文件及版本。
+- 内联 AST 热记录 16 B、span 冷列 8 B、共享 extras；finish 发布后只读，builder 别名不能继续修改。
+- 根包重导出非 internal 公共类型；原生 CLI、测试与错误用例随每个实现任务验证，实际计数见 [PROGRESS](PROGRESS.md)。
+- AST 的 57 种 typed nodes、50 个共享 operator positions 与 source-order fields 已实施；schema v7 保留普通控制语句、clauses/jumps 的 IDs/布局，新增真实 directive / use-strict 语法 bits。
+- Parser/printer 支持 ordinary primary、Boolean/null/this/BigInt/regexp lexical goals、全部 50 operator positions、conditional/sequence、members/calls/spread/new/optional chain、array/object/template/tagged template 与 meta/import 框架；1,024 assignment AST、2,560 assignment/conditional round-trip、216 template AST / round-trip、2,160 postfix AST / round-trip、378 collection AST / round-trip、625 infix pairs、384 regexp flag cases 通过。Methods/accessors、destructuring targets、private scope、完整 function/class context、regexp pattern 与 JS/TS grammar 按阶段验收。
+- 词法 schema v3 登记 158 个 token、85 words、七种目标与 Unicode 17.0.0；literals / JSX / 253 XHTML entities、decoded UInt16 按需缓存、bounded checkpoint、完整登记范围差分与 native 基准已接入。
+- G1 快照的手写 lexer / 前端覆盖率为 98.63% / 95.40%；扩展后的完整 parser coverage 在 G2 重新验收，生成表单独核对。具体支持与后续 grammar 责任见 [lexer 能力矩阵](docs/LEXER_CAPABILITIES.md)。
+- 当前表达式支持、独立参考适配与 G2 必需联调见 [expression 能力矩阵](docs/EXPRESSION_CAPABILITIES.md)。
+- 顶层/block 共用 checked statement-list，保留 ASI/semicolon/EOF/brace 与 source-order；位置合同及完整 statement 后续任务见 [statement 文档](docs/STATEMENTS.md)。
+- 普通 var/let/const 支持 Unicode/escaped bindings、initializer/comma 与 strict/lexical 名称限制；if/while/do/for/in/of 支持 NoIn、nullable clauses、single bodies 与 header target 校验。Script/CommonJs 的 contextual let、for-of 分组及 dangling else 已接入；patterns/for-await 继续按依赖验收。
+- Switch/case、try/catch/finally、with、throw/debugger、labels/break/continue/return 已接入；校验 clause order、重复 default、newline restrictions、label/iteration targets 与函数内外的跳转隔离。Catch patterns 和完整函数语法按后续子项联调。
+- Script/CommonJs 的 raw `use strict`、prologue membership、前置 legacy strings 与简单函数头的 retroactive strict 检查已实现；escaped/grouped/非 prologue 文字不激活 strict。Sloppy if/label 的普通 Annex B function 位置接受，strict 拒绝；printer 在省略 paren nodes 时恢复避免误激活 directive 的分组。
+- [资源管理扩展](docs/RESOURCE_MANAGEMENT.md) 固定 TC39 draft 字节/SHA256，默认关闭；`resource_management=Tc39V1` / `--resource-management tc39-v1` 当前返回明确能力诊断，using grammar 依赖完整函数/Await contexts 在 P2-03.06 接入。
+- 原生 CLI 支持 parse / print、--help / --version；成功 0、语法错误 1、参数或 I/O 错误 2。
+- native 文件 / 计时 / 子进程探针已验证；基准驱动保存原始样本，支持构建、完整释放、批量和新进程调用。
+
+## 构建与验证
+
+```powershell
+moon check --target native --deny-warn
+moon test --target native
+moon build --release --target native
+moon run --release --target native src/cmd/main -- --help
+moon run --release --target native tools/native_probe.mbtx
+moon run --release --target native tools/verify_native.mbtx
+moon run --release --target native tools/progress.mbtx check
+moon run --release --target native tools/progress.mbtx self-test
+moon run --release --target native src/examples/source
+moon run --release --target native src/examples/ast
+moon run --release --target native src/examples/parse
+moon run --release --target native src/cmd/main -- print examples/directives.js --source-type script
+```
+
+构建命令会输出实际可执行文件路径。当前使用本地记录的 moon 0.1.20261118 / moonc 0.10.21 nightly；[toolchain.lock.json](toolchain.lock.json) 记录基线。内存算法只使用 core，CLI 与维护工具使用固定版本的 MoonBit async native I/O。
+
+## 实施与证据
+
+- [PLAN](PLAN.md)：性能分析、功能目标与架构。
+- [IMPLEMENTATION](IMPLEMENTATION.md)：任务、依赖与验收。
+- [PROGRESS](PROGRESS.md)：实际状态与验证证据。
+- [P0-01](docs/evidence/P0-01.md)：native 能力探针。
+- [P0-02](docs/evidence/P0-02.md)：结构与 CLI。
+- [P0-03](docs/evidence/P0-03.md)：基础类型与测试。
+- [P0-04](docs/evidence/P0-04.md)：原始计时驱动与实际样本。
+- [P0-05](docs/evidence/P0-05.md)：三种 AST 布局、容量、释放与真实内存。
+- [P0-06](docs/evidence/P0-06.md)：标量 / v128 等价和包含复制成本的 native 测量。
+- [P0-07](docs/evidence/P0-07.md)：正式布局、schema、API、C ABI 与验收。
+- [P0-08](docs/evidence/P0-08.md)：实际 native 解析 / 打印 / CLI、恢复与 round-trip。
+- [P0-09](docs/evidence/P0-09.md)：实际 parse / print / release / batch / startup 的 native 时间与独立内存。
+- [P0-10](docs/evidence/P0-10.md) / [G0](docs/evidence/G0.md)：进度工具、20 个 native 自测和 Windows 原型验收。
+- [P1-01](docs/evidence/P1-01.md) / [词法文档](src/lexer/README.mbt.md)：完整 vocabulary、Unicode 分类、生成与 native 差分。
+- [P1-02](docs/evidence/P1-02.md) / [Source 文档](src/source/README.mbt.md) / [词法契约](docs/LEXER.md)：共享 UTF-8 decoder、UTF-16 坐标与区域校验。
+- [P1-03](docs/evidence/P1-03.md)：完整 trivia、hashbang、HTML source-goal、缓存 peek 与去重。
+- [P1-04](docs/evidence/P1-04.md)：Unicode / private / escaped identifier、keyword flags 与 canonical view。
+- [P1-05](docs/evidence/P1-05.md)：完整 numeric / BigInt / separator 扫描、Annex B / Module、Unicode 后缀、raw print 与 C ABI。
+- [P1-06](docs/evidence/P1-06.md) / [ADR-0002](docs/adr/0002-cooked-utf16.md)：raw string、UTF-16 units / surrogate、按需缓存 / 去重、revision 与实际 C ABI。
+- [P1-07](docs/evidence/P1-07.md)：59 个 generated punctuators、regexp body / flags / owning parts、goal / rescan 与原生 C ABI。
+- [P1-08](docs/evidence/P1-08.md)：template 续段、TV / TRV / source、tagged undefined、UTF-8、value-flavor 缓存与原生 C ABI。
+- [P1-09](docs/evidence/P1-09.md)：JSX modes、253 XHTML facts / MIT / hashes、raw / decoded、EOF 回放、缓存分离与原生 C ABI。
+- [P1-10](docs/evidence/P1-10.md)：token API、事务、owning values、预算与实际 C ABI。
+- [P1-11](docs/evidence/P1-11.md)：固定参考 trace、grammar oracle、raw fuzz、bounded reproducer 与 EOF 回归。
+- [P1-12](docs/evidence/P1-12.md)：十类 ASCII / SIMD、全部 lane / tail / UTF-8 差分与完整 native 压力基准。
+- [P1-13](docs/evidence/P1-13.md) / [ADR-0003](docs/adr/0003-native-lexer-policy.md)：完整普通 native corpus、36,000 样本、27 内存进程，默认 Scalar、显式容量与按需 Store。
+- [P1-14](docs/evidence/P1-14.md)：native 覆盖率、能力矩阵、公开边界与证据一致性。
+- [P2-01.01](docs/evidence/P2-01.01.md)：JS grammar / operator / context / 固定参考合同。
+- [P2-01.02](docs/evidence/P2-01.02.md)：实际 v2 AST / metadata、P0 迁移、C ABI、10,800 原始时间样本与 6 个内存进程。
+- [P2-01.03](docs/evidence/P2-01.03.md)：actual ordinary primary / literal flags、regexp goals、native CLI、6,000 样本 / 6 内存进程和真实 C 成本。
+- [P2-01.04](docs/evidence/P2-01.04.md)：全部 unary/update/binary/logical/power、625 infix pairs、真实 operator corpus、6,000 样本 / 6 内存进程与 native C。
+- [P2-01.05](docs/evidence/P2-01.05.md)：members/calls/spread/new/chain/meta/import 框架、2,160 postfix triples / round-trip、6,000 样本与 corrected 内存/C 证据。
+- [P2-01.06](docs/evidence/P2-01.06.md)：array/object/elisions、378 collection triples / round-trip、proto/角色与真实 native C/6,000 样本/六进程内存。
+- [P2-01.07](docs/evidence/P2-01.07.md)：template/tagged/nested goals、216 raw/tag AST / round-trip、6,000 样本/六进程与实际 C；保留轮次分组和rescan成本。
+- [P2-01.08](docs/evidence/P2-01.08.md)：conditional/sequence/16 assignments/simple targets/NoIn、1,024 AST/2,560 round-trip、294 native tests、6,000 样本/六进程与实际 C。
+- [P2-01.09](docs/evidence/P2-01.09.md)：expression recovery/modes/budgets/scratch、307 native tests、24,576 raw 模式比较、4,000 预算失败路径样本与真实 before/after/C。
+- [P2-01.10](docs/evidence/P2-01.10.md)：ordinary expression 联调、13固定参考pairs/101nodes与26round trips。
+- [P2-02.01](docs/evidence/P2-02.01.md)～[P2-02.04](docs/evidence/P2-02.04.md)：statement-list/ASI、declarations/NoIn、controls、clauses/jumps/labels 的源码、native correctness/C与各自性能语料。
+- [P2-02.05](docs/evidence/P2-02.05.md)：strict/directive/header/Annex B、Tc39V1 gate/CLI、429native/debug/release、6,000Script样本/六PID/35unchanged fingerprints；consume/print/batch及Private残留继续跟踪。
+- [AST 公共文档](src/ast/README.mbt.md)：实际执行的构造与访问示例。
+- [Parser 文档](src/parser/README.mbt.md) / [Printer 文档](src/codegen/README.mbt.md)：原型支持集与已测试入口。
+
+目标为 Windows / Linux / macOS 的 native 产品。本机 Windows 已开始验证，其余平台按进度表验收。API 在原型期会继续完善，当前包版本不代表完整 TypeScript 兼容已经完成。
+
+## License
+
+MIT。依赖保留其各自协议；Unicode 数据与生成表保留 [Unicode License V3](third_party/unicode/17.0.0/LICENSE.txt)，XHTML entity facts 保留 [Yuku MIT notice](third_party/jsx_entities/LICENSE)，资源管理规范快照保留 [BSD-3-Clause notice](third_party/resource_management/LICENSE)。

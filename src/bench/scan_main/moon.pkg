@@ -1,0 +1,11 @@
+import {
+  "justjavac/ts/bench/scan",
+  "justjavac/ts/bench/support",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")

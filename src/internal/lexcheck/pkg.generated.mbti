@@ -1,0 +1,73 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/internal/lexcheck"
+
+import {
+  "justjavac/ts/lexer",
+  "justjavac/ts/source",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn fixed_fixtures() -> Array[Fixture]
+
+pub fn fixture_json(Fixture) -> @json.Json
+
+pub fn generated_fixture(UInt32, Int32, chunks? : Int32) -> Fixture
+
+pub fn hex(BytesView) -> String
+
+pub fn minimize(BytesView, (BytesView) -> Bool, max_attempts? : Int32) -> Minimized
+
+pub fn mutated_bytes(UInt32, Int32) -> Bytes
+
+pub fn unhex(String) -> Bytes?
+
+pub fn verify_fixture(Fixture, peek? : Bool, bulk? : @lexer.BulkPolicy) -> Failure?
+
+pub fn verify_raw(BytesView, UInt32, bulk? : @lexer.BulkPolicy) -> Failure?
+
+// Errors
+
+// Types and methods
+pub(all) struct Expected {
+  token : @lexer.Token
+  goal : @lexer.LexicalGoal
+  value : Value?
+}
+
+#derive(@json.ToJson)
+pub(all) struct Failure {
+  check : String
+  detail : String
+}
+
+pub(all) struct Fixture {
+  id : String
+  layer : String
+  reference : String
+  bytes : Bytes
+  expected : Array[Expected]
+  comments : Array[@lexer.Comment]
+  diagnostics : Array[(UInt32, @source.Span)]
+  html_comments : Bool
+}
+
+pub(all) struct Minimized {
+  bytes : Bytes
+  attempts : Int32
+  one_minimal : Bool
+}
+
+pub(all) enum Value {
+  Name(Bytes)
+  StringUnits(Array[UInt16])
+  RegExp(Bytes, Bytes, UInt32)
+  Template(Array[UInt16]?, Array[UInt16])
+  JsxName(Bytes)
+  JsxText(Array[UInt16])
+  JsxAttribute(Array[UInt16])
+}
+
+// Type aliases
+
+// Traits

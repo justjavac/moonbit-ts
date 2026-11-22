@@ -1,0 +1,27 @@
+{
+  "feature": "resource-management-tc39-v1",
+  "retrieved": "2026-11-22",
+  "upstream": "https://github.com/tc39/proposal-explicit-resource-management",
+  "version_boundary": "Exact local bytes and SHA256; source URLs point to main and are not immutable commit URLs. The upstream README labels this draft Stage 3 / March 2023; no claim about the current global TC39 stage or inclusion in an ECMA edition.",
+  "license": "BSD-3-Clause",
+  "files": [
+    {
+      "path": "third_party/resource_management/spec.emu",
+      "source_url": "https://raw.githubusercontent.com/tc39/proposal-explicit-resource-management/main/spec.emu",
+      "bytes": 237655,
+      "sha256": "3d75576cb856579a5b025e35ea4aab2899c2a156249d27456f19463b2deb8247"
+    },
+    {
+      "path": "third_party/resource_management/README.upstream.md",
+      "source_url": "https://raw.githubusercontent.com/tc39/proposal-explicit-resource-management/main/README.md",
+      "bytes": 67236,
+      "sha256": "b91d84f7efce9703e6e0890be9ac24e90f6803f7f5ce8b9943749a9b6a479e1c"
+    },
+    {
+      "path": "third_party/resource_management/LICENSE",
+      "source_url": "https://raw.githubusercontent.com/tc39/proposal-explicit-resource-management/main/LICENSE",
+      "bytes": 1531,
+      "sha256": "c078dc72459319ee511ceead5598f867a27ee8d44c0b903a4f2c7bdfb20b4180"
+    }
+  ]
+}
