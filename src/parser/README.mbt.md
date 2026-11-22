@@ -2,7 +2,7 @@
 
 parse 的输入为 owning SourceText，内存入口显式指定 Lang，默认 SourceType 为 Module。返回 ParseResult 拥有 AST、SourceText 和结构化诊断，tokens / comments 是只读视图。默认 comments = Collect、tokens = false、preserve_parens = true。
 
-顶层和 block 共用 source-order statement-list 入口；block 的 `}` 由所属 block 消费，EOF 缺失闭合符的恢复 block span 覆盖到 EOF，包括尾部 trivia。顶层多余 `}` 保存一个消费实际字节的 ErrorNode，并继续后续 statements。显式 semicolon 延长 statement span；EOF、closing brace 或 LineTerminator 的 ASI 不制造 EmptyStatement。表达式先消费合法 continuation，因此 `a\n(b)`、`a\n[b]` 和 `a\n/r/g` 仍分别是 call、member 和 division，`a\n++b` 则拆为两条语句。Strict directives、普通函数/复杂参数、普通/async arrows 与既有 Annex B 位置已接入；完整 await/yield/generator 和交叉 contexts 继续由 P2-03/P2-07/G2 验收。
+顶层和 block 共用 source-order statement-list 入口；block 的 `}` 由所属 block 消费，EOF 缺失闭合符的恢复 block span 覆盖到 EOF，包括尾部 trivia。顶层多余 `}` 保存一个消费实际字节的 ErrorNode，并继续后续 statements。显式 semicolon 延长 statement span；EOF、closing brace 或 LineTerminator 的 ASI 不制造 EmptyStatement。表达式先消费合法 continuation，因此 `a\n(b)`、`a\n[b]` 和 `a\n/r/g` 仍分别是 call、member 和 division，`a\n++b` 则拆为两条语句。Strict directives、函数/复杂参数、普通/async arrows、async/generator/await/yield 与既有 Annex B 位置已接入；完整 methods/class/for-head 和交叉 contexts 继续按依赖验收。
 
 Root 与 function body 的 prologue 只接受未扩展的 StringLiteral expression statements；精确无转义的 `use strict` 激活 strict。转义、分组、非 prologue 的相同文字不激活，普通 block 也不是 directive scope。所有前置 legacy strings、函数名称和参数 binding names 在 strict 激活后补查；strict 或 non-simple 参数拒绝 canonical duplicates，non-simple 参数禁止直接 use-strict directive，即使外层已经 strict。内层函数退出恢复外层 strict。Sloppy if/else 与 label 允许普通 function declarations，loop/with 基础 Statement 仍拒绝。
 
@@ -189,13 +189,40 @@ test "statement lists retain ASI and caller-owned block boundaries" {
 }
 ```
 
-此阶段支持 Unicode / escaped / contextual 标识符、ordinary literals、regexp 词法边界/flags、全部 22 binary / 3 logical / 7 unary / 2 update / 16 assignment positions、conditional/sequence，以及成员访问、call/spread/new、optional chain、array/object/template/tagged template、meta/dynamic import 框架、普通 declarations/blocks/function expressions/复杂 parameters/return 和 ASI。Methods/accessors、arrows/async/generator 等按后续子项接入。所有扫描区域执行 UTF-8 合法性检查；原文无需先转成整份 UTF-16 String。
+此阶段支持 Unicode / escaped / contextual 标识符、ordinary literals、regexp 词法边界/flags、全部 22 binary / 3 logical / 7 unary / 2 update / 16 assignment positions、conditional/sequence，以及成员访问、call/spread/new、optional chain、array/object/template/tagged template、meta/dynamic import 框架、declarations/blocks/functions/arrows/复杂 parameters/return、async/generator/await/yield 和 ASI。Methods/accessors、class 与完整 for-head contexts 等按后续子项接入。所有扫描区域执行 UTF-8 合法性检查；原文无需先转成整份 UTF-16 String。
 
 Regexp 的 pattern grammar 由 P2-06 验证；当前通过词法边界/flags 不代表完整 pattern 已合法。JSX、完整 JS / TS grammar、作用域 early errors、类型检查与 lowering 仍待后续阶段。超出当前支持集的 keyword / syntax 会返回诊断；TypeScript / JSX / TSX 入口返回 UnsupportedLanguage。Module 默认 strict，拒绝 legacy octal / non-octal 前导零数字与 string escape；Script / CommonJs 的完整 strict directive 在 P2 实施。Literal 的 legacy facts 保存在 AST flags，关闭 token 表也不会丢失。普通字符串完整 escape 已扫描验证，AST / printer 保持 raw；需要值时用 owning CookedStore 显式请求 UTF-16 units。
 
 Primary 位置将最近的 Slash/SlashEquals 以 RegExp 重新解释；binary 后续仍用 Div，trivia 和 token 表只保留一次。元数据只读取已验证 token 的最多八个 ASCII flag 后缀，没有调用重新扫描整个 pattern 的公开 parts helper。Regexp body 的 UTF-8 由 scanner 检查，body span 为字节，Tree.raw_text 保留 delimiters/flags。Escaped true/false/null/this 不作为 keyword primary，普通 escaped IdentifierReference 保留正确角色。
 
 操作符绑定力/结合性来自共享 metadata，power 右结合；未经分组的 UnaryExpression 不能位于 power 左侧，?? 不能直接与 &&/|| 混用。分组事实独立于 ParenthesizedExpression 节点，因此 preserve_parens 两种模式接受结果一致。Postfix ++/-- 前不允许 LineTerminator，prefix 可跨换行；simple target、Module 中 eval/arguments target 和 unqualified delete 均有独立诊断。Escaped keyword operators 拒绝；尚待 function/class/strict-frame 联调的边界由后续子项负责。
+
+## Async、generator 与 suspension expressions
+
+Async function declaration/expression、function* 与 async function* 保存独立 ASYNC/GENERATOR flags。Async prefix 与 function 之间禁止 LineTerminator，包含 block comment 中的换行；escaped async 不充当前缀。Declaration name 用 caller Yield/Await，expression name 用函数自身许可，参数与 body 用自身许可，退出恢复 caller。Async/generator 参数始终拒绝 canonical duplicates；actual use-strict 与 non-simple 参数仍按函数合同检查，Annex B 单 Statement 仅允许 sloppy ordinary function。
+
+AwaitExpression 使用 unary operand，未分组的 await 不能作 exponentiation 左侧；YieldExpression 位于 AssignmentExpression，区分 bare / plain / delegated yield。Yield 后的 LineTerminator 使 operand 缺省，yield* 必须有 operand，NoIn 继承自对应 assignment production。函数参数中的 await/yield expression 被诊断；普通 cover 成为 arrow 时补查 default/computed islands，并跳过 nested function/arrow 自身边界。普通 arrow body 重置 Await/Yield，async arrow 只启用 Await，new.target 保持 lexical 继承。Module 顶层支持 await；完整 for-await/using/HomeObject 联调见后续任务。详细合同见 [ASYNC_GENERATORS](../../docs/ASYNC_GENERATORS.md)。
+
+```mbt check
+///|
+test "native async generator grammar and parameter expression obligations" {
+  let source = @source.SourceText(
+    b"async function* f(){yield await value;yield* values;yield;}",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  let function = result.tree.child_at(result.tree.root(), 0)
+  assert_eq(result.tree.flags(function), @ast.ASYNC | @ast.GENERATOR)
+  result.tree.validate()
+  let invalid = @parser.parse(
+    source.revise(b"async function f(a=await value){}").unwrap(),
+    lang=JavaScript,
+  )
+  assert_true(invalid.diagnostics().any(d => d.code == AwaitInParameters))
+  invalid.tree.validate()
+}
+```
 
 ## 使用
 

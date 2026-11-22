@@ -24,6 +24,7 @@ fn Printer::outer_in(
       result
     }
     ChainExpression(inner) => self.outer_in(inner)
+    YieldExpression(Some(argument), _) => self.outer_in(argument)
     ArrowFunctionExpression(_, _, _, body, true) => self.outer_in(body)
     _ => false
   }

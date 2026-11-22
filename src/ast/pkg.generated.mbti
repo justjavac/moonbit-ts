@@ -27,7 +27,7 @@ pub const LEGACY_OCTAL_STRING_ESCAPE : UInt32 = 64
 
 pub const NEW_WITH_ARGUMENTS : UInt32 = 512
 
-pub const NODE_KIND_COUNT : Int32 = 64
+pub const NODE_KIND_COUNT : Int32 = 66
 
 pub const NULL_NODE : UInt32 = 0xffffffff
 
@@ -37,7 +37,7 @@ pub const OPTIONAL_CALL : UInt32 = 256
 
 pub const RECOVERED : UInt32 = 2
 
-pub const SCHEMA_VERSION : UInt32 = 10
+pub const SCHEMA_VERSION : UInt32 = 11
 
 pub const SYNTHETIC : UInt32 = 1
 
@@ -78,6 +78,7 @@ pub fn Builder::array_pattern(Self, IndexRange, @source.Span, flags? : UInt32) -
 pub fn Builder::arrow_function(Self, IndexRange, NodeId, @source.Span, expression_body~ : Bool, type_parameters? : IndexRange, return_type? : NodeId, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::assignment(Self, NodeId, NodeId, @source.Span, operator? : Operator, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::assignment_pattern(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::await_expression(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::bigint_literal(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::binary(Self, NodeId, NodeId, Operator, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::block(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
@@ -151,6 +152,7 @@ pub fn Builder::update(Self, NodeId, Operator, @source.Span, prefix? : Bool, fla
 pub fn Builder::variables(Self, VariableKind, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::while_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::with_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::yield_expression(Self, NodeId?, @source.Span, delegate? : Bool, flags? : UInt32) -> NodeId raise AstError
 
 pub struct Checkpoint {
   // private fields
@@ -242,6 +244,8 @@ pub(all) enum NodeData {
   PatternProperty(NodeId, NodeId, Bool, Bool)
   FunctionExpression(NodeId?, IndexRange, IndexRange, NodeId?, NodeId)
   ArrowFunctionExpression(IndexRange, IndexRange, NodeId?, NodeId, Bool)
+  AwaitExpression(NodeId)
+  YieldExpression(NodeId?, Bool)
 }
 
 #derive(Eq, Hash, @debug.Debug)
@@ -317,6 +321,8 @@ pub(all) enum NodeKind {
   PatternProperty
   FunctionExpression
   ArrowFunctionExpression
+  AwaitExpression
+  YieldExpression
 }
 pub fn NodeKind::allowed_flags(Self) -> UInt32
 pub fn NodeKind::from_id(UInt32) -> Self?

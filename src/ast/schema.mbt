@@ -1,10 +1,10 @@
 ///|
 /// Version of the compact native node/field schema.
-pub const SCHEMA_VERSION : UInt32 = 10U
+pub const SCHEMA_VERSION : UInt32 = 11U
 
 ///|
 /// Number of stable node kinds in the current native schema.
-pub const NODE_KIND_COUNT : Int32 = 64
+pub const NODE_KIND_COUNT : Int32 = 66
 
 ///|
 /// Node flags packed above the stable 16-bit kind ID.
@@ -130,6 +130,8 @@ pub(all) enum NodeKind {
   PatternProperty
   FunctionExpression
   ArrowFunctionExpression
+  AwaitExpression
+  YieldExpression
 }
 
 ///|
@@ -200,6 +202,8 @@ pub fn NodeKind::id(self : NodeKind) -> UInt32 {
     PatternProperty => 62U
     FunctionExpression => 63U
     ArrowFunctionExpression => 64U
+    AwaitExpression => 65U
+    YieldExpression => 66U
   }
 }
 
@@ -271,6 +275,8 @@ pub fn NodeKind::from_id(id : UInt32) -> NodeKind? {
     62U => Some(PatternProperty)
     63U => Some(FunctionExpression)
     64U => Some(ArrowFunctionExpression)
+    65U => Some(AwaitExpression)
+    66U => Some(YieldExpression)
     _ => None
   }
 }
@@ -486,6 +492,8 @@ pub(all) enum NodeData {
   PatternProperty(NodeId, NodeId, Bool, Bool)
   FunctionExpression(NodeId?, IndexRange, IndexRange, NodeId?, NodeId)
   ArrowFunctionExpression(IndexRange, IndexRange, NodeId?, NodeId, Bool)
+  AwaitExpression(NodeId)
+  YieldExpression(NodeId?, Bool)
 }
 
 ///|

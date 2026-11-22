@@ -39,6 +39,9 @@ fn Context::check_target(self : Context, operand : Parsed) -> Unit {
 /// Parse prefix Unary/Update and postfix Update with explicit depth accounting.
 fn Context::unary(self : Context) -> Parsed raise {
   let token = self.current
+  if self.await_context && token.kind == KwAwait {
+    return self.await_expression()
+  }
   if token.kind.unary_operator() is Some(operator) {
     self.enter()
     if (token.flags & @lexer.HAS_ESCAPE) != 0U {

@@ -103,10 +103,25 @@ fn Context::formal_parameters(self : Context) -> FormalParameters raise {
 }
 
 ///|
-/// Parse ordinary declarations/expressions with one frame covering the header.
+/// Recognize an unescaped async prefix with no intervening line terminator.
+fn Context::async_function_prefix(self : Context) -> Bool raise ParseStop {
+  if self.current.kind != KwAsync ||
+    (self.current.flags & @lexer.HAS_ESCAPE) != 0U {
+    return false
+  }
+  self.charge(1)
+  let next = self.scanner.peek()
+  next.kind == KwFunction &&
+  !next.newline_before() &&
+  (next.flags & @lexer.HAS_ESCAPE) == 0U
+}
+
+///|
+/// Parse function forms with distinct declaration/expression-name and body frames.
 fn Context::function(
   self : Context,
   declaration~ : Bool = true,
+  is_async~ : Bool = false,
 ) -> Parsed raise {
   self.enter()
   let token = self.current
@@ -115,10 +130,17 @@ fn Context::function(
   let parameter_base = self.parameter_scratch.length()
   let scratch_base = self.scratch.length()
   let quasi_base = self.quasi_scratch.length()
-  self.advance()
+  if is_async {
+    self.advance()
+  }
+  ignore(self.expect(KwFunction, "'function'"))
+  let is_generator = self.current.kind == Star
+  if is_generator {
+    self.advance()
+  }
   if !declaration {
-    self.await_context = false
-    self.yield_context = false
+    self.await_context = is_async
+    self.yield_context = is_generator
   }
   let name_token = self.current
   let name = if name_token.kind.is_identifier_name() {
@@ -131,8 +153,8 @@ fn Context::function(
   }
   self.functions = frame.functions + 1
   self.new_target = true
-  self.await_context = false
-  self.yield_context = false
+  self.await_context = is_async
+  self.yield_context = is_generator
   self.in_parameters = true
   self.loops = 0
   self.switches = 0
@@ -162,7 +184,7 @@ fn Context::function(
   }
   self.validate_parameter_names(
     parameter_base,
-    duplicates=self.strict || !parameters.simple,
+    duplicates=is_async || is_generator || self.strict || !parameters.simple,
   )
   self.parameter_scratch.truncate(parameter_base)
   self.restore_frame(frame)
@@ -170,10 +192,24 @@ fn Context::function(
   self.scratch.truncate(scratch_base)
   self.quasi_scratch.truncate(quasi_base)
   let span : @source.Span = { start: token.span.start, end: body.end, }
+  let flags = (if is_async { @ast.ASYNC } else { 0U }) |
+    (if is_generator { @ast.GENERATOR } else { 0U })
   let id = if declaration {
-    self.builder.function_declaration(name, parameters.nodes, body.id, span)
+    self.builder.function_declaration(
+      name,
+      parameters.nodes,
+      body.id,
+      span,
+      flags~,
+    )
   } else {
-    self.builder.function_expression(name, parameters.nodes, body.id, span)
+    self.builder.function_expression(
+      name,
+      parameters.nodes,
+      body.id,
+      span,
+      flags~,
+    )
   }
   self.leave()
   { id, start: span.start, end: span.end, facts: 0U, }

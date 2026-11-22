@@ -1,6 +1,6 @@
 # Native AST
 
-本包提供 64 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v10 保留 IDs 1–63/布局，追加 ArrowFunctionExpression / 64，与两个普通 function kinds 共用八 word extras。既有 patterns 与 directive bits 保持原合同。Parser 已接入 ordinary expressions/statements、patterns、普通函数/复杂参数与普通/async arrows；完整 await/yield/generator/for-head/context grammar 按后续 P2 子项接入。AST 构造能力与 grammar 接受能力分别验收，根包 justjavac/ts 重导出公共类型，方法仍由此包拥有。
+本包提供 66 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v11 保留 IDs 1–64/布局，追加 AwaitExpression65 / YieldExpression66；function/arrow 继续共用八 word extras，suspension nodes 直接使用热记录。Parser 已接入 ordinary expressions/statements、patterns、函数/复杂参数、普通/async arrows 与 async/generator/await/yield；完整 methods/class/for-head/context grammar 按后续 P2 子项接入。AST 构造能力与 grammar 接受能力分别验收，根包 justjavac/ts 重导出公共类型，方法仍由此包拥有。
 
 Tree 持有 SourceText 和三块主要缓冲区：16 B 的 HotNode、8 B 的 Span、UInt32 extras。字段通过 NodeData 读取；标识符和字面量返回源区间，函数使用八 word 负载，classic for 使用四 word 负载，共享子列表使用 IndexRange。NodeData 是临时值，不放进节点数组，不为每次 projection 建立 heap box；Windows x64 的实际 native C ABI 随各 schema 的证据记录，其它系统按跨系统门禁验证。下表是当前存储；ID 1～47 保留。
 
@@ -98,6 +98,8 @@ test "build a checked native block statement list with child zero" {
 | 62 | PatternProperty | key / value / shorthand bit 0、computed bit 1 |
 | 63 | FunctionExpression | 与 FunctionDeclaration 共用八词 extras record start / 0 / 0 |
 | 64 | ArrowFunctionExpression | 八词 extras record start / 0 / 0；name 固定 NULL_NODE、ARROW_EXPRESSION_BODY bit |
+| 65 | AwaitExpression | 必需 argument / 0 / 0 |
+| 66 | YieldExpression | argument 或 NULL_NODE / delegate Bool / 0 |
 
 `array_pattern` / `object_pattern` 接受共享 extras range，`rest_element` / `assignment_pattern` / `pattern_property` 使用直接 child IDs。Target lists 保留 explicit ArrayHole、final rest 和 source-order；structural validation 检查 property/list/target kinds 与 reserved metadata，具体 binding/assignment/strict grammar 由 parser 检查。Computed key 和 default RHS 保持普通表达式角色。
 
@@ -168,7 +170,34 @@ test "transactionally build a native expression arrow" {
 }
 ```
 
-kind / flags 合并在热记录第一个 UInt32；kind 是低 16 位、flags 是高 16 位。SYNTHETIC / RECOVERED 是通用 flags，ASYNC 用于函数与 arrow，GENERATOR 仅用于普通 function kinds。未知 kind、flags、非法区间和必需列表中的空节点都拒绝。
+AwaitExpression 的 projection 为必需 argument，YieldExpression 为 argument? / delegate Bool。`Builder.await_expression(argument, span)` 保存一个 child；`Builder.yield_expression(argument?, span, delegate=false)` 区分 bare yield 和 yield*，delegate=true 必须有 argument。NodeId0 仍合法，缺省参数用 NULL_NODE；两个构造器不增加 extras，写入前检查 flags/child/span/capacity，validate 拒绝 delegate/nullable 不一致和 reserved payload。Unary/assignment 绑定力、换行和函数/参数许可由 parser 检查，详见 [ASYNC_GENERATORS](../../docs/ASYNC_GENERATORS.md)。
+
+```mbt check
+///|
+test "native suspension projections preserve child zero and an absent yield operand" {
+  let source = @source.SourceText(
+    b"yield await x;yield;",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let builder = @ast.Builder(source)
+  let value = builder.identifier({ start: 12, end: 13, })
+  let awaited = builder.await_expression(value, { start: 6, end: 13, })
+  let yielded = builder.yield_expression(Some(awaited), { start: 0, end: 13, })
+  let bare = builder.yield_expression(None, { start: 14, end: 19, })
+  let tree = builder.finish(
+    builder.program(builder.list([yielded, bare]), { start: 0, end: 20, }),
+  )
+  tree.validate()
+  assert_eq(value.raw(), 0U)
+  assert_eq(tree.data(awaited), AwaitExpression(value))
+  assert_eq(tree.data(bare), YieldExpression(None, false))
+  assert_eq(tree.child_at(yielded, 0), awaited)
+  assert_eq(tree.child_count(bare), 0)
+  assert_eq(tree.extras_count(), 2)
+}
+```
+
+kind / flags 合并在热记录第一个 UInt32；kind 是低 16 位、flags 是高 16 位。SYNTHETIC / RECOVERED 是通用 flags，ASYNC 用于函数与 arrow，GENERATOR 用于 FunctionDeclaration/FunctionExpression。未知 kind、flags、非法区间和必需列表中的空节点都拒绝。
 
 Schema v3 的 NumericLiteral 另允许 LEGACY_OCTAL_NUMBER / LEGACY_NON_OCTAL_NUMBER（16/32），StringLiteral 另允许 LEGACY_OCTAL_STRING_ESCAPE / LEGACY_NON_OCTAL_STRING_ESCAPE（64/128）。这些是 AST 的语法事实，数值位与 lexer flags 分开翻译，不能把任意 token.flags 直接复制到节点。其它 kind 不允许这些 bits；即使关闭 token 表，后续 strict/parameter 检查仍可读取原始 literal 义务。该扩展不增加 HotNode、Span 或 NodeData 的字段大小。
 

@@ -86,6 +86,10 @@ fn mode_signature(tree : @ast.Tree) -> Array[UInt64] raise {
         signature.push(if return_type is Some(_) { 1UL } else { 0UL })
         signature.push(if expression { 1UL } else { 0UL })
       }
+      YieldExpression(argument, delegate) => {
+        signature.push(if argument is Some(_) { 1UL } else { 0UL })
+        signature.push(if delegate { 1UL } else { 0UL })
+      }
       PatternProperty(_, _, shorthand, computed) => {
         signature.push(if shorthand { 1UL } else { 0UL })
         signature.push(if computed { 1UL } else { 0UL })

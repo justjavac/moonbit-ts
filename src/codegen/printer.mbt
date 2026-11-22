@@ -152,7 +152,8 @@ fn Printer::expression(
         self.write(b"(")
       }
       let right_associative = operator.is_right_associative()
-      if operator == Exponent && self.tree.data(left) is UnaryExpression(_, _) {
+      if operator == Exponent &&
+        self.tree.data(left) is (UnaryExpression(_, _) | AwaitExpression(_)) {
         self.grouped(left)
       } else {
         self.expression(
@@ -212,6 +213,10 @@ fn Printer::expression(
         self.write(b")")
       }
     }
+    AwaitExpression(argument) =>
+      self.await_expression(argument, span.end, parent)
+    YieldExpression(argument, delegate) =>
+      self.yield_expression(argument, delegate, span.end, parent)
     UpdateExpression(argument, operator, prefix) => {
       if !self.assignment_target(argument) {
         raise InvalidPayload

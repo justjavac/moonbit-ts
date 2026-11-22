@@ -36,6 +36,13 @@ fn project_expression(
     }
     ThisExpression => NodeData::ThisExpression
     SuperExpression => NodeData::SuperExpression
+    AwaitExpression => NodeData::AwaitExpression(NodeId(node.p0))
+    YieldExpression => {
+      if node.p1 > 1U || (node.p1 == 1U && node.p0 == NULL_NODE) {
+        raise InvalidPayload
+      }
+      NodeData::YieldExpression(optional_node(node.p0), node.p1 == 1U)
+    }
     UnaryExpression =>
       NodeData::UnaryExpression(
         NodeId(node.p0),
@@ -198,6 +205,7 @@ fn Tree::validate_payload(
     | ArrayPattern
     | ObjectPattern
     | AssignmentPattern
+    | YieldExpression
     | UnaryExpression => if node.p2 != 0U { raise InvalidPayload }
     FunctionDeclaration
     | FunctionExpression
@@ -207,6 +215,7 @@ fn Tree::validate_payload(
     ParenthesizedExpression
     | ExpressionStatement
     | ReturnStatement
+    | AwaitExpression
     | ChainExpression
     | SpreadElement
     | RestElement

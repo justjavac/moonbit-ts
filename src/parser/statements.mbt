@@ -16,12 +16,27 @@ fn Context::statement(
   if self.current.kind == KwLet && self.let_is_identifier() {
     return self.expression_statement()
   }
+  if self.async_function_prefix() {
+    if !declarations {
+      self.error(UnexpectedToken, self.current.span)
+    }
+    return self.function(is_async=true)
+  }
   if !declarations &&
     (
       self.current.kind is (KwLet | KwConst) ||
       (self.current.kind == KwFunction && (!annex_function || self.strict))
     ) {
     self.error(UnexpectedToken, self.current.span)
+  }
+  if !declarations &&
+    annex_function &&
+    !self.strict &&
+    self.current.kind == KwFunction {
+    self.charge(1)
+    if self.scanner.peek().kind == Star {
+      self.error(UnexpectedToken, self.current.span)
+    }
   }
   match self.current.kind {
     KwVar | KwLet | KwConst => self.variables(for_head=false)

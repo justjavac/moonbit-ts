@@ -279,6 +279,7 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     ParenthesizedExpression(_)
     | ExpressionStatement(_)
     | UnaryExpression(_, _)
+    | AwaitExpression(_)
     | UpdateExpression(_, _, _)
     | ChainExpression(_)
     | SpreadElement(_)
@@ -286,12 +287,10 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     | ThrowStatement(_) => 1
     VariableDeclarator(_, value) => 1 + (if value is Some(_) { 1 } else { 0 })
     VariableStatement(_, range) => range.length()
-    ReturnStatement(value) | BreakStatement(value) | ContinueStatement(value) =>
-      if value is Some(_) {
-        1
-      } else {
-        0
-      }
+    ReturnStatement(value)
+    | BreakStatement(value)
+    | ContinueStatement(value)
+    | YieldExpression(value, _) => if value is Some(_) { 1 } else { 0 }
     SwitchStatement(_, cases) => 1 + cases.length()
     SwitchCase(condition, consequent) =>
       (if condition is Some(_) { 1 } else { 0 }) + consequent.length()
@@ -373,6 +372,7 @@ pub fn Tree::child_at(
     ParenthesizedExpression(child)
     | ExpressionStatement(child)
     | UnaryExpression(child, _)
+    | AwaitExpression(child)
     | UpdateExpression(child, _, _)
     | ChainExpression(child)
     | SpreadElement(child)
@@ -391,7 +391,10 @@ pub fn Tree::child_at(
       } else {
         raise AstError::InvalidRange
       }
-    ReturnStatement(value) | BreakStatement(value) | ContinueStatement(value) =>
+    ReturnStatement(value)
+    | BreakStatement(value)
+    | ContinueStatement(value)
+    | YieldExpression(value, _) =>
       if index == 0 && value is Some(value) {
         value
       } else {

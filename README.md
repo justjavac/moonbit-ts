@@ -8,8 +8,8 @@
 - Span、NodeId 和 IndexRange 检查边界与溢出；NodeRef 检查文件及版本。
 - 内联 AST 热记录 16 B、span 冷列 8 B、共享 extras；finish 发布后只读，builder 别名不能继续修改。
 - 根包重导出非 internal 公共类型；原生 CLI、测试与错误用例随每个实现任务验证，实际计数见 [PROGRESS](PROGRESS.md)。
-- AST 的 64 种 typed nodes、50 个共享 operator positions 与 source-order fields 已实施；schema v10 保留旧 IDs/布局，追加共享八-word函数记录的 ArrowFunctionExpression，既有 patterns 与 directive bits 保持。
-- Parser/printer 支持 ordinary primary、Boolean/null/this/BigInt/regexp lexical goals、全部 50 operator positions、conditional/sequence、members/calls/spread/new/optional chain、array/object/template/tagged template 与 meta/import 框架；1,024 assignment AST、2,560 assignment/conditional round-trip、216 template AST / round-trip、2,160 postfix AST / round-trip、378 collection AST / round-trip、625 infix pairs、384 regexp flag cases 通过。Methods/accessors、private scope、完整 await/yield/generator/class contexts、regexp pattern 与完整 JS/TS grammar 按阶段验收。
+- AST 的 66 种 typed nodes、50 个共享 operator positions 与 source-order fields 已实施；schema v11 保留 IDs1–64/布局，追加热记录中的 AwaitExpression65 / YieldExpression66，function/arrow 共用八-word extras。
+- Parser/printer 支持 ordinary primary、Boolean/null/this/BigInt/regexp lexical goals、全部 50 operator positions、conditional/sequence、members/calls/spread/new/optional chain、array/object/template/tagged template、meta/import 与 await/yield；既有 assignment/template/postfix/collection/operator/regexp 固定与生成检查继续验收。Methods/accessors、private/class scope、regexp pattern 与完整 JS/TS grammar 按阶段推进。
 - 词法 schema v3 登记 158 个 token、85 words、七种目标与 Unicode 17.0.0；literals / JSX / 253 XHTML entities、decoded UInt16 按需缓存、bounded checkpoint、完整登记范围差分与 native 基准已接入。
 - G1 快照的手写 lexer / 前端覆盖率为 98.63% / 95.40%；扩展后的完整 parser coverage 在 G2 重新验收，生成表单独核对。具体支持与后续 grammar 责任见 [lexer 能力矩阵](docs/LEXER_CAPABILITIES.md)。
 - 当前表达式支持、独立参考适配与 G2 必需联调见 [expression 能力矩阵](docs/EXPRESSION_CAPABILITIES.md)。
@@ -18,7 +18,8 @@
 - Switch/case、try/catch/finally、with、throw/debugger、labels/break/continue/return 已接入；校验 clause order、重复 default、newline restrictions、label/iteration targets 与函数内外的跳转隔离。基本 catch patterns 共用 binding 核心，完整函数/context 语法按后续子项联调。
 - [Pattern 核心](docs/PATTERNS.md) 支持 nested bindings/解构赋值、elisions、default/rest、computed keys、raw UTF-8 spans 和分组限制；449 native/debug/release、双 C ABI 与本项成功语料的6,000样本/六PID/60指纹已通过。
 - [普通函数](docs/FUNCTIONS.md) 支持 declaration、named/anonymous expression、simple/non-simple binding 参数、default/final rest、参数 new.target、canonical duplicate/strict 检查与函数边界恢复；[P2-03.02](docs/evidence/P2-03.02.md) 已通过473native/debug/release、双C ABI、6000原始样本/六PID/79测量指纹。实际进度与P8待定位项见 PROGRESS。
-- [普通/async arrows](docs/ARROWS.md) 支持 complex/default/rest 参数、expression/block body、NoIn/newline/strict 与 lexical new.target；ordinary cover 单次解析、async 歧义用同步事务和有界标量拒绝缓存。AST checkpoint 支持嵌套 edits/span 恢复和 nonce 校验；原生 max_depth 有效上限128。完整 await/yield/generator 继续在 P2-03.04 联调，本项验收进度见 PROGRESS。
+- [普通/async arrows](docs/ARROWS.md) 支持 complex/default/rest 参数、expression/block body、NoIn/newline/strict 与 lexical new.target；ordinary cover 单次解析、async 歧义用同步事务和有界标量拒绝缓存。AST checkpoint 支持嵌套 edits/span 恢复和 nonce 校验；原生 max_depth 有效上限128。
+- [Async/generator](docs/ASYNC_GENERATORS.md) 支持 declarations/expressions、async generator、Module top-level await、nullable yield/yield*、参数/body 独立许可、canonical duplicate 与 strict 参数义务。普通 cover 转箭头时补验 await/yield，跳过 nested function/arrow 自身边界；[P2-03.04](docs/evidence/P2-03.04.md) 已通过529native debug/release、双C ABI、6000samples/六PID/139测量指纹。
 - Script/CommonJs 的 raw `use strict`、prologue membership、前置 legacy strings 与简单函数头的 retroactive strict 检查已实现；escaped/grouped/非 prologue 文字不激活 strict。Sloppy if/label 的普通 Annex B function 位置接受，strict 拒绝；printer 在省略 paren nodes 时恢复避免误激活 directive 的分组。
 - [Statement oracle](docs/STATEMENT_TESTING.md) 已通过 12 个固定 Yuku pairs、19,008 个独立生成 AST/span/role 检查和 9,504 次打印往返；恢复/预算/字节变异另验证 768/3,174/6,048 次有界组合。
 - [资源管理扩展](docs/RESOURCE_MANAGEMENT.md) 固定 TC39 draft 字节/SHA256，默认关闭；`resource_management=Tc39V1` / `--resource-management tc39-v1` 当前返回明确能力诊断，using grammar 依赖完整函数/Await contexts 在 P2-03.06 接入。
@@ -42,6 +43,7 @@ moon run --release --target native src/examples/parse
 moon run --release --target native src/cmd/main -- print examples/directives.js --source-type script
 moon run --release --target native src/cmd/main -- print examples/patterns.js
 moon run --release --target native src/cmd/main -- print examples/functions.js
+moon run --release --target native src/cmd/main -- print examples/async-generators.js
 ```
 
 构建命令会输出实际可执行文件路径。当前使用本地记录的 moon 0.1.20261118 / moonc 0.10.21 nightly；[toolchain.lock.json](toolchain.lock.json) 记录基线。内存算法只使用 core，CLI 与维护工具使用固定版本的 MoonBit async native I/O。

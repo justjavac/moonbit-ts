@@ -95,6 +95,11 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
         hash = (hash ^ parameters.length().to_uint64()) * 0x100000001b3UL
         hash = (hash ^ (if expression { 1UL } else { 0UL })) * 0x100000001b3UL
       }
+      YieldExpression(argument, delegate) => {
+        let bits = (if argument is Some(_) { 1UL } else { 0UL }) |
+          (if delegate { 2UL } else { 0UL })
+        hash = (hash ^ bits) * 0x100000001b3UL
+      }
       ObjectProperty(_, _, form, is_method, shorthand, computed) => {
         let bits = form.id().to_uint64() |
           (if is_method { 4UL } else { 0UL }) |

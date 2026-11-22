@@ -6,6 +6,16 @@ fn Context::expression(
   allow_in~ : Bool = true,
 ) -> Parsed raise {
   self.enter()
+  if minimum <= 2 && self.yield_context && self.current.kind == KwYield {
+    let value = self.yield_expression(allow_in~)
+    let result = if minimum <= 1 && self.current.kind == Comma {
+      self.sequence(value, allow_in~)
+    } else {
+      value
+    }
+    self.leave()
+    return result
+  }
   if minimum <= 2 && self.try_arrow(allow_in) is ParsedArrow(arrow) {
     let result = if minimum <= 1 && self.current.kind == Comma {
       self.sequence(arrow, allow_in~)
@@ -87,6 +97,9 @@ fn Context::expression(
 /// Parse ordinary literals, Unicode/contextual identifiers and parentheses.
 fn Context::primary(self : Context) -> Parsed raise {
   let token = self.primary_token()
+  if self.async_function_prefix() {
+    return self.function(declaration=false, is_async=true)
+  }
   if self.identifier_allowed(token) {
     let facts = self.reference_facts(token)
     self.advance()

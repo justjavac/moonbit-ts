@@ -1,6 +1,6 @@
 # 原生普通表达式能力与 P2 联调矩阵
 
-当前基线：AST schema 8 / 62 kinds、50 个共享 operator positions、diagnostics schema 15。纯 MoonBit native；P2-01/P2-02/P2-03.01 已验收 ordinary expression/statement 与 binding/assignment pattern 核心；函数/arrow/class 等完整 primary 按依赖工作包接入，完整 JS 门禁为 G2。实际状态与性能见 PROGRESS.md 和 docs/evidence。
+当前基线：AST schema11 / 66 kinds、50 个共享 operator positions、diagnostics schema18。纯 MoonBit native；ordinary expressions/statements、patterns、functions/arrows、async/generator/await/yield 已接入，单项验收以 PROGRESS 为准。完整 methods/class/for-head/module/regexp contexts 按依赖继续，完整 JS 门禁为 G2。
 
 ## 当前实现与验收入口
 
@@ -9,7 +9,9 @@
 | IdentifierReference / IdentifierName、Unicode/escaped names | parser/context.mbt、operators.mbt、members.mbt；lexer identifier APIs | identifier_test、literals_test、members_test；角色与 raw/decoded/source view | 完整 strict/await/yield/binding contexts：P2-03/P2-07 |
 | Number/BigInt/String/Boolean/null/this | parser/literals.mbt、expressions.mbt | number/string/literals/regexp_primary tests；legacy flags、UTF-16/surrogates、raw bytes | strict-directive 与参数义务：P2-02/P2-03/P2-07 |
 | 22 binary + 3 logical positions | parser/expressions.mbt、operators.mbt | 625 ordered infix pairs / 两种 parens；precedence、power 右结合、nullish 混用 | 完整函数/class primary：G2 |
-| 7 unary + 2 update positions | parser/operators.mbt | prefix/postfix、newline、simple target、strict delete/private-delete；word/+/- token 边界 | await/yield nodes：P2-03.04；super/private scope：P2-04/P4 |
+| 7 unary + 2 update positions | parser/operators.mbt | prefix/postfix、newline、simple target、strict delete/private-delete；word/+/- token 边界 | super/private scope：P2-04/P4 |
+| Function/Arrow expressions、async/generator/async generator | parser/functions.mbt、arrows.mbt、parenthesized_cover.mbt | named/anonymous、complex/default/rest、outer/own name frames、strict/duplicate、单次 cover 和同步回滚 | methods/HomeObject、完整 for-head 与整体 oracle：P2-03.05～.07 |
+| AwaitExpression / YieldExpression / yield* | parser/suspension.mbt、parameter_expressions.mbt；codegen/suspension.mbt | unary/assignment 绑定力、NoIn/换行、nullable/delegate、参数 islands 和嵌套边界；suspension_* tests | for-await/using/class/module contexts：P2-03.06/P2-04/P2-05/G2 |
 | 16 assignment positions | parser/expressions.mbt、operators.mbt | 1,024 ordered AST checks、2,560 mixed round trips、1,792 target/576 strict-target checks | destructuring/cover：P2-03.01 |
 | Conditional/Sequence | parser/conditional_sequence.mbt | 固定 shape、comma roles、right association、2,048 项 flat sequence；integrated_expressions tests | for-header / patterns / arrows：P2-02/P2-03 |
 | Parentheses / preserve_parens | parser/expressions.mbt | 两种模式的 facts、272 fixed/192 source-goal/24,576 raw option comparisons | 完整 contexts 与推测：P2-03/P2-07 |
@@ -40,7 +42,7 @@ third_party/yuku_parser/manifest.json 锁定 Yuku commit f215d1f25322751162ec462
 
 | 联调 | 负责工作包 | 当前证据/完成条件 |
 | --- | --- | --- |
-| FunctionExpression、ArrowFunctionExpression、async/generator/await/yield、cover parameters | P2-03.01～.04 / P2-08.01 | 必须接入 expression primary；包括已锁定的 await-expression-in-non-async-arrow-function source/snapshot，当前仅登记延后 |
+| FunctionExpression、ArrowFunctionExpression、async/generator/await/yield、cover parameters | P2-03.01～.04/.07 / P2-08.01 | grammar 与参数/context 核心已接入；locked non-async-arrow fixture 的 Script 拒绝/diagnostic span 已实际核对，Yuku 丢弃错误 statement 的恢复 AST 与本实现保留策略继续 .07/G2 验收；保持13个正例 AST pairs与1个负例诊断分别计数 |
 | Object methods/get/set/async/generator 与 HomeObject/super | P2-03.05 / P2-08.01 | methods/accessors 当前会诊断，不把 ObjectExpression 框架当作这些 grammar 已实现 |
 | Binding/destructuring/default/rest/assignment patterns | P2-03.01/.06 / P2-08.01 | simple assignment targets 不能关闭合法 destructuring patterns 的验收 |
 | ClassExpression、private declarations/reference rules、super、static/field contexts | P2-04 / P4 / P2-08.01 | private member/brand-check AST 框架不替代 class/scope 检查 |

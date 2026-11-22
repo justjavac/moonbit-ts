@@ -83,6 +83,9 @@ fn Context::parenthesized_cover(
       } else {
         self.to_pattern(id, binding=true)
       }
+      if !state.frame.in_parameters {
+        self.check_parameter_expressions(id)
+      }
       if count == 1 && self.builder.kind(id) == Identifier {
         self.charge(1)
         self.parameter_scratch.push(first_token)

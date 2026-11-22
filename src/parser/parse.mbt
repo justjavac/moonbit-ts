@@ -41,8 +41,14 @@ fn empty_tree(source : @source.SourceText) -> @ast.Tree {
 /// for larger requests; stops return owning structured results.
 /// Resource management is disabled by default; requesting the Tc39V1 grammar
 /// returns UnsupportedSyntax until its complete grammar is implemented.
-/// Complete await/yield/generator/private/class contexts, regexp patterns and JS/TS/JSX remain
-/// later work.
+/// Async/generator/async-generator functions use distinct outer declaration-name
+/// and own expression-name/parameter/body Await/Yield permissions. Async prefix
+/// forbids intervening line terminators. Await is unary; Yield is assignment-level
+/// with nullable/delegated operands and newline/NoIn rules. Async/generator lists
+/// always reject canonical duplicates, and parameter expression islands reject
+/// Await/Yield while nested function/arrow boundaries keep their own obligations.
+/// Complete methods/private/class/for-await/using contexts, regexp patterns and
+/// JS/TS/JSX remain later work.
 /// Syntax failures are diagnostics;
 /// work-budget failures return an empty Program with a structural error.
 pub fn parse(

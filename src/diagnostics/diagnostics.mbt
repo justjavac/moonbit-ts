@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 17U
+pub const SCHEMA_VERSION : UInt32 = 18U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -51,6 +51,8 @@ pub(all) enum Code {
   InvalidParameter
   StrictNonSimpleParameters
   LineTerminatorBeforeArrow
+  AwaitInParameters
+  YieldInParameters
 }
 
 ///|
@@ -102,6 +104,8 @@ pub fn Code::id(self : Code) -> UInt32 {
     InvalidParameter => 1040U
     StrictNonSimpleParameters => 1041U
     LineTerminatorBeforeArrow => 1042U
+    AwaitInParameters => 1043U
+    YieldInParameters => 1044U
   }
 }
 
@@ -225,6 +229,9 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
     StrictNonSimpleParameters =>
       "A function with non-simple parameters cannot contain a use-strict directive."
     LineTerminatorBeforeArrow => "A line terminator is forbidden before =>."
+    AwaitInParameters =>
+      "An await expression is forbidden in formal parameters."
+    YieldInParameters => "A yield expression is forbidden in formal parameters."
   }
 }
 

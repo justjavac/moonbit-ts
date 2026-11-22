@@ -25,8 +25,8 @@ async fn main {
       deferred.push({
         "source": path,
         "snapshot": snapshot,
-        "owner": "P2-03.03/P2-03.04/G2",
-        "reason": "async arrow/function contexts are later required grammar, not an ordinary-expression acceptance",
+        "owner": "P2-03.07/G2",
+        "reason": "P2-03.04 verifies this negative Script diagnostic separately; the upstream drops the invalid statement while MoonBit preserves recovery nodes, so its recovery AST is not counted among the thirteen positive field/span pairs",
       })
       continue
     }
@@ -99,7 +99,7 @@ async fn main {
     "actual_nodes": nodes,
     "round_trips": 26,
     "records": records,
-    "boundary": "Each checked expected ESTree field, child list, type and ASCII byte span is asserted against the actual MoonBit tree. TemplateElement maps to its raw content span and checks TV/TRV as exact UTF16 units; CommonJs maps only the upstream program.sourceType to script. Deferred async-arrow input remains required P2/G2 work. This does not execute Yuku or claim complete JS grammar.",
+    "boundary": "Each checked expected ESTree field, child list, type and ASCII byte span is asserted against the actual MoonBit tree. TemplateElement maps to its raw content span and checks TV/TRV as exact UTF16 units; CommonJs maps only the upstream program.sourceType to script. The non-async-arrow negative diagnostic is verified separately in P2-03.04; its recovery AST remains P2-03.07/G2 work and is not counted as a positive pair. This does not execute Yuku or claim complete JS grammar.",
   }
   println(report.stringify())
 }

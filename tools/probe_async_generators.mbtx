@@ -1,0 +1,63 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [executable, report_path] else {
+    abort("probe_async_generators <native-cli> <new-report.json>")
+  }
+  assert_false(@fs.exists(report_path))
+  let sources = [
+    ("async function f(a){return await a;}", "script"),
+    ("const f=async function(a){return await a;};", "script"),
+    ("function* f(a){yield a;return yield* values;}", "script"),
+    ("const f=function*(){yield;yield 1;};", "script"),
+    ("async function* f(a){yield await a;yield* values;}", "script"),
+    ("const f=async function*(){return await (yield 1);};", "script"),
+    ("const f=async a=>await a;", "module"),
+    ("const f=async ()=>{return await value;};", "module"),
+    ("const x=await input;", "module"),
+    ("function* f(){yield\nx;yield* values;}", "script"),
+    ("function* yield(){yield 1;}", "script"),
+    ("function* f(){const a=()=>yield;yield a;}", "script"),
+  ]
+  let records : Array[Json] = []
+  let mut accepted = 0
+  for index, (source, goal) in sources {
+    let path = "_build/p2-03-04-probe-\{index}.js"
+    @fs.write_file(path, source)
+    let arguments = ["parse", path, "--source-type", goal, "--summary"]
+    let output = @shell.Cmd(executable, arguments).output()
+    assert_true(output.exit_code() == 0 || output.exit_code() == 1)
+    if output.exit_code() == 0 {
+      accepted += 1
+    }
+    records.push({
+      "source": source,
+      "expected_acceptance": true,
+      "arguments": arguments,
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+      "result": @json.parse(output.stdout()),
+    })
+  }
+  let report : Json = {
+    "backend": "native",
+    "baseline_commit": "ef715e2",
+    "cases": sources.length(),
+    "accepted": accepted,
+    "records": records,
+  }
+  @fs.write_file(report_path, report.stringify(indent=2), create_mode=CreateNew)
+  println(
+    "Recorded \{accepted}/\{sources.length()} native async/generator acceptances",
+  )
+}

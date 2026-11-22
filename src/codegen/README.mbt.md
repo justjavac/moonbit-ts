@@ -34,7 +34,7 @@ print 接收 immutable Tree，返回连续 Bytes。它直接复制源区间和�
 
 普通 var/let/const 的 initializer 使用 AssignmentExpression，逗号分隔 declarators；array/object binding patterns、解构赋值、default/rest 和基本 catch patterns 已接入。Pattern printer 保留 holes、原始 name/key spelling、computed fields 与默认值的普通表达式，leading object-pattern assignment 在 statement 位置恢复括号。Script/CommonJs 的合法 let reference 由 parser source-goal 决定；省略括号时 `(let)[x]` 输出 `(let[x]);`，保持 statement lookahead。Scope/strict 合法性仍由 parse result/后续语义阶段提供。
 
-两个普通函数 kinds 共用 header/body 输出，支持 named/anonymous expression、pattern/default/rest 参数、call/member/tagged/new 位置和实际 directive prologue。Bare function-expression postfix 在 initializer 内沿用合法语法，statement prefix 才恢复必要分组；不会因为通用 postfix helper 而无条件加入额外 paren nodes。Raw Unicode/escaped names、参数/body 注释、nullable fields 和 ASYNC/GENERATOR schema bits 保留；后两种 grammar 的 parser 接入仍按 P2-03.04 验收。
+两个函数 kinds 共用 header/body 输出，支持 named/anonymous expression、pattern/default/rest 参数、call/member/tagged/new 位置和实际 directive prologue。Bare function-expression postfix 在 initializer 内沿用合法语法，statement prefix 才恢复必要分组。Raw Unicode/escaped names、参数/body 注释、nullable fields 和 ASYNC/GENERATOR flags 保留；async/generator/async generator grammar 已接入 parser，具体进度与证据见 P2-03.04。
 
 ```mbt check
 ///|
@@ -151,6 +151,24 @@ test "native conditional printer keeps comma grouping and assignment precedence"
   assert_eq(output, b"a?(b,c):d??=e;")
   assert_false(
     @parser.parse(source.revise(output).unwrap(), lang=JavaScript).has_errors(),
+  )
+}
+```
+
+Await 按 unary 绑定力输出，Yield 按 AssignmentExpression 绑定力保存 nullable argument 和 delegate Bool；必要的 postfix/new/exponent grouping 即使省略 paren nodes 也会恢复。Bare yield 后会输出语句 semicolon，保留注释不改变其 operand 缺省语义。NoIn initializer 中的 yield operand 沿对应 production 检查 In，pretty/compact 的打印结果再解析保持字段和 flags。完整语法与原生证据见 [ASYNC_GENERATORS](../../docs/ASYNC_GENERATORS.md)。
+
+```mbt check
+///|
+test "native suspension printer preserves function flags and yield forms" {
+  let source = @source.SourceText(
+    b"async function* f(){yield await value;yield* values;yield;}",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  assert_eq(
+    @codegen.print(result.tree, compact=true),
+    b"async function* f(){yield await value;yield* values;yield;}",
   )
 }
 ```

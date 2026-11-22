@@ -144,6 +144,7 @@ fn Context::try_arrow(self : Context, allow_in : Bool) -> ArrowAttempt raise {
     if token.kind != KwAsync ||
       (token.flags & @lexer.HAS_ESCAPE) != 0U ||
       next.newline_before() ||
+      next.kind == KwFunction ||
       !(next.kind == LeftParen || next.kind.is_identifier_name()) {
       return NotArrow
     }
