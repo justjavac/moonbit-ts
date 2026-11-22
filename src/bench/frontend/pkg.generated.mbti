@@ -34,6 +34,8 @@ pub fn postfix_corpus(Int32) -> Bytes?
 
 pub fn primary_corpus(Int32) -> Bytes?
 
+pub fn statement_all_corpus(Int32) -> Bytes?
+
 pub fn statement_corpus(Int32) -> Bytes?
 
 pub fn template_corpus(Int32) -> Bytes?

@@ -1,0 +1,26 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/internal/stmtmodel"
+
+import {
+  "justjavac/ts/parser",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn generate(UInt64, source_type~ : @parser.SourceType, preserve_parens~ : Bool) -> Array[Case]
+
+// Errors
+
+// Types and methods
+pub struct Case {
+  name : String
+  source : Bytes
+  expected : @json.Json
+  source_type : @parser.SourceType
+  preserve_parens : Bool
+}
+pub fn Case::snapshot(Self, comments? : Bool) -> @json.Json
+
+// Type aliases
+
+// Traits

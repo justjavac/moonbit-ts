@@ -1,0 +1,7 @@
+import {
+  "justjavac/ts",
+  "justjavac/ts/internal/stmtmodel",
+  "moonbitlang/core/encoding/utf8",
+}
+
+supported_targets = "native"

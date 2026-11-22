@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
-> 更新：2026-11-21。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前15项，下一P2-02.06。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
+> 更新：2026-11-22。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
+> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前16项及P2-01/P2-02父项，下一P2-03.01。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -374,7 +374,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前15项及P2-01父项DONE，下一P2-02.06的statement固定/生成oracle与native验收。已实现lexer契约见docs/LEXER.md、LEXER_CAPABILITIES.md，parser/using合同见docs/PARSER.md、RESOURCE_MANAGEMENT.md；实际状态以PROGRESS为准。
+P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前16项及P2-01/P2-02父项DONE，下一P2-03.01的binding/assignment patterns、rest/default和cover转换。Statement固定/生成/recovery/native证据见docs/STATEMENT_TESTING.md；已实现lexer契约见docs/LEXER.md、LEXER_CAPABILITIES.md，parser/using合同见docs/PARSER.md、RESOURCE_MANAGEMENT.md；实际状态以PROGRESS为准。
 
 
 

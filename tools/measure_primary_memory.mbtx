@@ -70,9 +70,11 @@ async fn main {
     [executable, "clauses"] => (executable, "p2-02-04", "P2-02.04", 512, 30721)
     [executable, "directives"] =>
       (executable, "p2-02-05", "P2-02.05", 512, 36353)
+    [executable, "all-statements"] =>
+      (executable, "p2-02-06", "P2-02.06", 128, 33025)
     _ =>
       abort(
-        "measure_primary_memory <native-frontend-memory> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives] [revision]",
+        "measure_primary_memory <native-frontend-memory> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements] [revision]",
       )
   }
   let path = "docs/evidence/\{task}-memory\{suffix}.json"
@@ -87,7 +89,7 @@ async fn main {
       let result = @async.with_task_group(group => {
         let (reader, stdout) = @process.read_from_process()
         let (stdin, writer) = @process.write_to_process()
-        let arguments = if task == "p2-02-05" {
+        let arguments = if task is ("p2-02-05" | "p2-02-06") {
           [fixture, "collect", tokens, "script"]
         } else {
           [fixture, "collect", tokens]

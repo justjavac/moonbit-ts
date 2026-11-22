@@ -1,0 +1,13 @@
+import {
+  "justjavac/ts/parser",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+}
+
+supported_targets = "native"
+
+import {
+  "justjavac/ts/source",
+  "justjavac/ts/internal/exprcheck",
+  "justjavac/ts/lexer",
+} for "test"

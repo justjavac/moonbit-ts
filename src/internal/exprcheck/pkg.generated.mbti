@@ -7,6 +7,8 @@ import {
 }
 
 // Values
+pub fn verify_generated_snapshot(@parser.ParseResult, @json.Json) -> Unit raise
+
 pub fn verify_snapshot(@parser.ParseResult, @json.Json) -> Unit raise
 
 pub fn verify_statement_snapshot(@parser.ParseResult, @json.Json) -> Unit raise

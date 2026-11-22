@@ -65,9 +65,11 @@ async fn main {
     ["controls"] => ("p2-02-03", "P2-02.03", "controls", [1, 64, 512], 53)
     ["clauses"] => ("p2-02-04", "P2-02.04", "clauses", [1, 64, 512], 60)
     ["directives"] => ("p2-02-05", "P2-02.05", "directives", [1, 64, 512], 71)
+    ["all-statements"] =>
+      ("p2-02-06", "P2-02.06", "all-statements", [1, 16, 128], 258)
     _ =>
       abort(
-        "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives] [revision]",
+        "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements] [revision]",
       )
   }
   let base = "docs/evidence/\{task}-summary\{suffix}"

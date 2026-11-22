@@ -1,0 +1,17 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/internal/stmtcheck"
+
+// Values
+pub fn budgets() -> Int32 raise
+
+pub fn fixed_recovery() -> Int32 raise
+
+pub fn mutations() -> Int32 raise
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

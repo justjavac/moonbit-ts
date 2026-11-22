@@ -17,6 +17,7 @@
 - 普通 var/let/const 支持 Unicode/escaped bindings、initializer/comma 与 strict/lexical 名称限制；if/while/do/for/in/of 支持 NoIn、nullable clauses、single bodies 与 header target 校验。Script/CommonJs 的 contextual let、for-of 分组及 dangling else 已接入；patterns/for-await 继续按依赖验收。
 - Switch/case、try/catch/finally、with、throw/debugger、labels/break/continue/return 已接入；校验 clause order、重复 default、newline restrictions、label/iteration targets 与函数内外的跳转隔离。Catch patterns 和完整函数语法按后续子项联调。
 - Script/CommonJs 的 raw `use strict`、prologue membership、前置 legacy strings 与简单函数头的 retroactive strict 检查已实现；escaped/grouped/非 prologue 文字不激活 strict。Sloppy if/label 的普通 Annex B function 位置接受，strict 拒绝；printer 在省略 paren nodes 时恢复避免误激活 directive 的分组。
+- [Statement oracle](docs/STATEMENT_TESTING.md) 已通过 12 个固定 Yuku pairs、19,008 个独立生成 AST/span/role 检查和 9,504 次打印往返；恢复/预算/字节变异另验证 768/3,174/6,048 次有界组合。
 - [资源管理扩展](docs/RESOURCE_MANAGEMENT.md) 固定 TC39 draft 字节/SHA256，默认关闭；`resource_management=Tc39V1` / `--resource-management tc39-v1` 当前返回明确能力诊断，using grammar 依赖完整函数/Await contexts 在 P2-03.06 接入。
 - 原生 CLI 支持 parse / print、--help / --version；成功 0、语法错误 1、参数或 I/O 错误 2。
 - native 文件 / 计时 / 子进程探针已验证；基准驱动保存原始样本，支持构建、完整释放、批量和新进程调用。
@@ -81,6 +82,7 @@ moon run --release --target native src/cmd/main -- print examples/directives.js 
 - [P2-01.10](docs/evidence/P2-01.10.md)：ordinary expression 联调、13固定参考pairs/101nodes与26round trips。
 - [P2-02.01](docs/evidence/P2-02.01.md)～[P2-02.04](docs/evidence/P2-02.04.md)：statement-list/ASI、declarations/NoIn、controls、clauses/jumps/labels 的源码、native correctness/C与各自性能语料。
 - [P2-02.05](docs/evidence/P2-02.05.md)：strict/directive/header/Annex B、Tc39V1 gate/CLI、429native/debug/release、6,000Script样本/六PID/35unchanged fingerprints；consume/print/batch及Private残留继续跟踪。
+- [P2-02.06](docs/evidence/P2-02.06.md)：12固定pairs、19,008生成checks/9,504round trips、768恢复/3,174预算/6,048变异、436native/debug/release、6,000综合Script样本/六PID/53unchanged fingerprints；P2-02父项完成，consume tails/batch与Private残留继续跟踪。
 - [AST 公共文档](src/ast/README.mbt.md)：实际执行的构造与访问示例。
 - [Parser 文档](src/parser/README.mbt.md) / [Printer 文档](src/codegen/README.mbt.md)：原型支持集与已测试入口。
 

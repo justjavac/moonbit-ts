@@ -1,6 +1,6 @@
 # 原生 statement oracle 与验收合同
 
-P2-02.06 在 P2-02.05 源码检查点 93dbbab 上实施。固定参考已经验证；独立生成 oracle、恢复/预算矩阵和本项 native 性能尚未完成。完整 functions/patterns/classes/modules/regexp 由后续依赖工作包联调，本文件不替代 G2。
+P2-02.06 在 P2-02.05 源码检查点 93dbbab 上实施。固定参考、独立生成 oracle、恢复/预算和综合语料的本项 native/C/时间/内存验收已通过，见 [完整证据](evidence/P2-02.06.md)。完整 functions/patterns/classes/modules/regexp 由后续依赖工作包联调，本文件不替代 G2。
 
 ## 已锁定与实际验证的固定参考
 
@@ -14,9 +14,9 @@ comment_metadata.mbt 区分两种上游已验证形状：misc/js 的 global raw 
 
 两个新增 native tests 核对合法四字段/六字段 contracts，以及错误 raw、position、sameLine、unknown metadata/grammar fields、partial placement 的拒绝。连同原有表达式适配器 tests，当前定向 release 为 4/4。生成语料的 Unicode/CRLF/escaped identifiers 必须使用实际 byte coordinates 与明确的行终止符规则，不能沿用 ASCII 坐标近似。
 
-## 下一步：独立生成模型
+## 已实现的独立生成模型
 
-生成器放在 internal/native test support，生成逻辑使用 MoonBit；预期由 grammar 模型或固定外部快照计算，不能调用当前 parser 或 AST builder 自动填入预期。可使用已经核对的 Json::object/array/null APIs 构造预期；native driver 保存 seed、source、options、预期/实际摘要、最小失败输入与 checksums。
+src/internal/stmtmodel 的 MoonBit 生成器按独立 grammar fragments 组合源与 ESTree JSON。预期不调用当前 parser 或 AST builder；每次组合按实际 UTF-8 byte length 重定位全部 start/end。src/internal/exprcheck/generated_roles.mbt 从独立 parent/field 推导 Binding/Name/Reference，完成逐字段核对后再检查每个实际 Identifier 角色。失败消息保留 case/seed/源与字段差异。
 
 | 模型 | 预期与组合 |
 | --- | --- |
@@ -28,14 +28,18 @@ comment_metadata.mbt 区分两种上游已验证形状：misc/js 的 global raw 
 | syntax policies | Script/Module/CommonJs、preserve_parens 两种、tokens/comments 开关；AST/raw/span/acceptance 除显式 paren nodes 和指定 tables 外一致 |
 | trivia/coordinates | LF/CRLF/Unicode 行终止符、line/block comments、escaped identifiers；keyword no-LineTerminator、ASI continuation 与 source UTF-8 责任 |
 
-采用有界递归模板与确定 seed；生成时以输出 bytes 的当前位置记录每个 required/nullable node span，initializer 和 RHS 按规定的 Expression/AssignmentExpression 参数建模。Parenthesized wrapper 的两种 AST 策略单独建模，不能从 parser 的树删除节点来产生另一预期。Scope、strict、loop/switch/labels 由独立模型决定；invalid forms 具有明确的 grammar/local diagnostic 预期。
+实际 driver 为 src/bench/statement_generated_main。Seeds 0/7/63、空格/LF/CRLF/无换行与有换行 block comment/U+2028 六种 trivia、Script/Module/CommonJs、两种 preserve_parens 与四种 comments/tokens policies 共通过 19,008 次 AST/span/role/table 检查、9,504 次 pretty/compact fixed-point round trips，累计 138,240 个实际 nodes。全量 release build 后的 native stdout/参数/退出码见 [generated final report](evidence/p2-02-06-generated-final.json)。每 seed/paren 的 Script/Module/CommonJs 源数为 270/246/276；source checksum 为 12368467855667793521。定向 model release test 1/1 另核对 seed0 全矩阵的 parser token 表与直跑 Scanner trace 一致；相同 lexer 的入口一致性检查不作为独立 token oracle。
 
-恢复矩阵需覆盖 EOF、extra/missing brace、missing clause/body/header、newline jumps、重复 default/label、错误 declaration/for-head 与保留 caller-owned tokens。普通恢复须到达已知后续 anchor（例如 debugger），保持 owning old snapshots；终止 node/work/depth 预算则验证 bounded empty Program/稳定诊断，不要求继续解析 anchor。Generated/raw mutations 的复现与来源分开记录。
+采用有界模板与确定 seed；initializer 和 RHS 按规定的 Expression/AssignmentExpression 参数建模。Parenthesized wrapper 的两种 AST 策略单独建模，没有从 parser 的树删除节点产生另一预期。Scope、strict、loop/switch/labels 由独立模型决定；完整 function/class/pattern 的递归联调继续在后续工作包完成。
+
+src/internal/stmtcheck 的三个实际 release tests 全部通过。32 个固定错误 × 三 goals × 八 policies 共 768 次，覆盖 extra/missing brace、missing clause/body/header、newline jumps、重复 default/label、错误 declaration/for-head；核对指定 code、有效树/source spans 与后续 debugger anchor。3,174 次 generated node/work/depth 终止组合核对 bounded owning empty Program，并验证旧 source/tree/print 不变；终止预算不要求继续解析 anchor。6,048 次 grammar-byte mutation 使用固定 PRNG，覆盖 0xff replacement/deletion/closing-brace insertion、三 goals/两 token policies 与 max_nodes512/max_depth32/max_work8000，核对有效存储、诊断 span 和 revision ownership。见 [recovery tests](evidence/p2-02-06-recovery-tests.json) / [model tests](evidence/p2-02-06-model-tests.json)。
 
 ## 本项最终 native 验收
 
 每种已登记普通 statement 都要有接受/拒绝、typed fields/byte spans/source-order、ASI/NoIn/context 证据；functions/classes/patterns 完整联调仍由 G2 关闭。先运行窄 tests，再完成全量 check/build/info/fmt、固定/生成 oracle 与已有 expression reference 回归。
 
-新增成功基准应合并已验证的 declarations、controls、clauses、directives 与 statement-list 语料，使用明确的 Script/Module goal；不把 strict-invalid 的拒绝路径计入成功吞吐。记录 actual node count、source bytes/checksum、原生可执行物与 C/source fingerprints，再采集 parse、print、consume/release、batch 和独立 PID memory。Release/core/tables 的口径必须与 raw reports 对应；本项完成前不能复用 .05 timing 当 .06 成绩。
+src/bench/frontend/statement_all_corpus.mbt 合并五份已验证 family corpus，并在每 bundle 增加独立 Block；明确使用 Script，sloppy With/Annex B 在成功语料中实际解析。保留 parens 时每 bundle 258 nodes/10 comments，另有 Program/global comment；sizes 1/16/128 的最大样本为 33,025 nodes。定向 native corpus test 核对全部普通 statement kinds、strict flags、comments 与 pretty/compact fixed point。源生成在计时前，解析/打印/消费释放/batch、两 token policies、独立 PID memory 与实际 C ABI 分别验收；本项不复用 .05 timing。
 
-Current public AST/schema 与 native C ABI 未由参考适配器改动。最后复查测量指纹、所有 required 子项与证据路径，完成 P2-02.06 和 P2-02 父项后才进入 P2-03.01；G2 与 Windows/Linux/macOS 整体性能仍按阶段验收。
+最终全量 native debug/release 436/436、15 条 verification commands、双 C ABI 与 53 个采集前后 SHA256 通过。33,025 nodes/157,500 bytes 的 parse-core median off/on 为 4.684/5.247 ms；consume-release median 11.212/11.717 ms，但 p95/p99 达 48–53 ms，batch10 达 437.277/455.665 ms。Private retained Δ 为 1.9609375/2.90625 MiB，after-release Δ 为 0.51171875/0.890625 MiB；这些 raw tails/分组/OS 保留继续在 P8-01 跟踪。
+
+Current public AST/schema 与 native C ABI 未由参考适配器改动。测量指纹、全部六个 required 子项与证据路径已自检，P2-02.06 和 P2-02 父项 DONE，下一 P2-03.01；G2 与 Windows/Linux/macOS 整体性能仍按阶段验收。

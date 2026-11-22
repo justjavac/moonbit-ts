@@ -96,7 +96,8 @@ async fn main {
           task == "p2-02-02" ||
           task == "p2-02-03" ||
           task == "p2-02-04" ||
-          task == "p2-02-05"
+          task == "p2-02-05" ||
+          task == "p2-02-06"
         ) &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser9Arguments) == 40, \"Arguments ABI\");\n"
@@ -109,7 +110,8 @@ async fn main {
           task == "p2-02-02" ||
           task == "p2-02-03" ||
           task == "p2-02-04" ||
-          task == "p2-02-05"
+          task == "p2-02-05" ||
+          task == "p2-02-06"
         ) &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser13StatementList) == 12, \"StatementList ABI\");\n"
@@ -117,14 +119,15 @@ async fn main {
         ""
       })
     let additional = additional +
-      (if (task == "p2-02-04" || task == "p2-02-05") && name == "frontend" {
+      (if (task == "p2-02-04" || task == "p2-02-05" || task == "p2-02-06") &&
+        name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser10LabelFrame) == 16, \"LabelFrame ABI\");\n"
       } else {
         ""
       })
     let source = @fs.read_file(source_path).text()
     let additional = additional +
-      (if task == "p2-02-05" && name == "frontend" {
+      (if task is ("p2-02-05" | "p2-02-06") && name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts5lexer5Token) == 16, \"parameter token ABI\");\n"
       } else {
         ""
@@ -412,7 +415,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-02-05" && name == "frontend" {
+    if task is ("p2-02-05" | "p2-02-06") && name == "frontend" {
       for
         marker in [
           "struct _M0TP39justjavac2ts6parser6Parsed {", "struct _M0TP39justjavac2ts6parser13StatementList {",
@@ -430,6 +433,23 @@ async fn main {
           "_M0MP39justjavac2ts7codegen7Printer26statement__needs__grouping(", "_M0MP39justjavac2ts7codegen7Printer17statement_2einner(",
           "_M0MP39justjavac2ts3ast7Builder29expression__statement_2einner(", "_M0MPB18UninitializedArray23unsafe__make__and__blitGRP39justjavac2ts6source4SpanE(",
           "_M0MPB18UninitializedArray23unsafe__make__and__blitGRP39justjavac2ts5lexer5TokenE(",
+        ] {
+        let body = function_body(source, marker)
+        excerpts.push({
+          "marker": marker,
+          "has_direct_malloc": body.contains("moonbit_malloc("),
+          "text": body,
+        })
+      }
+    }
+    if task == "p2-02-06" && name == "frontend" {
+      for
+        marker in [
+          "_M0MP39justjavac2ts6parser7Context17variables_2einner(", "_M0MP39justjavac2ts6parser7Context14for__statement(",
+          "_M0MP39justjavac2ts6parser7Context17switch__statement(", "_M0MP39justjavac2ts6parser7Context14try__statement(",
+          "_M0MP39justjavac2ts6parser7Context15with__statement(", "_M0MP39justjavac2ts6parser7Context15jump__statement(",
+          "_M0MP39justjavac2ts7codegen7Printer18control__statement(", "_M0MP39justjavac2ts7codegen7Printer17switch__statement(",
+          "_M0MP39justjavac2ts7codegen7Printer14try__statement(",
         ] {
         let body = function_body(source, marker)
         excerpts.push({
@@ -519,6 +539,11 @@ async fn main {
       "Both real translation units assert HotNode16/Span8/IndexRange8/NodeData48; frontend also asserts Parsed16/Arguments40/StatementList12/LabelFrame16/Token16. Directive flags use the existing UInt32 word; strict/prologue are scalar state, and legacy-span/parameter-token arrays store inline values. Thirteen full definitions and actual raw-value array creation are retained. Strict duplicate-header comparisons remain bounded pairwise work; name decoding, diagnostics, scratch/output growth, source ownership and RC require dynamic profiling. Resource-management selection is a scalar entry gate; the extension grammar is not implemented."
     } else {
       "Not a directive/parameter representation audit."
+    },
+    "statement_oracle_note": if task == "p2-02-06" {
+      "The fixed and generated oracle does not alter production AST/parser layout. Both real translation units assert HotNode16/Span8/IndexRange8/NodeData48; frontend also asserts Parsed16/Arguments40/StatementList12/LabelFrame16/Token16. Twenty-two complete production parser/printer/builder/array definitions and their static direct-malloc flags are saved. The combined benchmark exercises successful Script statements, UTF-8 bindings and strict/sloppy function frames. This verifies representation on Windows x64, while dynamic allocation/RC profiles, repeated-session retention and full-language performance remain later acceptance work."
+    } else {
+      "Not a combined statement-oracle representation audit."
     },
   }
   @fs.write_file(path, result.stringify(indent=2), create_mode=CreateNew)

@@ -74,3 +74,5 @@ P2-02.05 的 root/function prologue 识别 exact raw use-strict，并把此前�
 | P2-03/P2-07/P2-08 | functions/parameters/patterns/class/source goals 联调、全 grammar fuzz/预算和 G2 |
 
 固定 tests、真实 native corpus、C ABI 和进程证据按 P2-02 子项封存。Windows 单机结果不替代 Linux/macOS 或 P8 的性能/生命周期验收。
+
+[P2-02.06 statement testing](STATEMENT_TESTING.md) 记录 12 固定 pairs、19,008 次独立 generated fields/spans/roles/tables 检查、9,504 次打印往返，以及 768 固定 recovery/3,174 terminal budgets/6,048 raw mutation 组合。综合成功 Script 语料覆盖五家 statements、真实 UTF-8 bindings、strict/sloppy headers/With/Annex B；全量 native/C/性能的最终状态仍以 PROGRESS 与原始报告为准。
