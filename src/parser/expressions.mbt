@@ -6,7 +6,30 @@ fn Context::expression(
   allow_in~ : Bool = true,
 ) -> Parsed raise {
   self.enter()
-  let mut left = self.unary()
+  if minimum <= 2 && self.try_arrow(allow_in) is ParsedArrow(arrow) {
+    let result = if minimum <= 1 && self.current.kind == Comma {
+      self.sequence(arrow, allow_in~)
+    } else {
+      arrow
+    }
+    self.leave()
+    return result
+  }
+  let mut left = if self.current.kind == LeftParen {
+    let value = self.parenthesized_cover(allow_arrow=minimum <= 2, allow_in~)
+    if (value.facts & FACT_ARROW) != 0U {
+      let result = if minimum <= 1 && self.current.kind == Comma {
+        self.sequence(value, allow_in~)
+      } else {
+        value
+      }
+      self.leave()
+      return result
+    }
+    self.postfix_update(self.suffix(value, true))
+  } else {
+    self.unary()
+  }
   for ;; {
     let operator = self.current.kind.operator()
     if (left.facts & FACT_PRIVATE_NAME) != 0U &&
@@ -18,7 +41,10 @@ fn Context::expression(
     }
     if minimum <= 3 && self.current.kind == QuestionMark {
       left = self.conditional(left, allow_in~)
-      continue
+      if minimum <= 1 && self.current.kind == Comma {
+        left = self.sequence(left, allow_in~)
+      }
+      break
     }
     if minimum <= 1 && self.current.kind == Comma {
       left = self.sequence(left, allow_in~)
@@ -46,6 +72,12 @@ fn Context::expression(
       allow_in~,
     )
     left = self.infix(left, right, token, operator)
+    if operator.position() == Assignment {
+      if minimum <= 1 && self.current.kind == Comma {
+        left = self.sequence(left, allow_in~)
+      }
+      break
+    }
   }
   self.leave()
   left
@@ -110,40 +142,7 @@ fn Context::primary(self : Context) -> Parsed raise {
         }
       }
       KwFunction => self.function(declaration=false)
-      LeftParen => {
-        self.advance()
-        let inner = self.expression(1)
-        let end = if self.current.kind == RightParen {
-          let end = self.current.span.end
-          self.advance()
-          end
-        } else {
-          ignore(self.expect(RightParen, "')'"))
-          inner.end
-        }
-        let span : @source.Span = { start: token.span.start, end, }
-        let id = if self.preserve_parens {
-          self.builder.parenthesized(inner.id, span)
-        } else {
-          inner.id
-        }
-        self.remember_group(id, span)
-        {
-          id,
-          start: span.start,
-          end: span.end,
-          facts: (
-            inner.facts &
-            (
-              FACT_ASSIGNABLE |
-              FACT_IDENTIFIER |
-              FACT_RESTRICTED_TARGET |
-              FACT_PRIVATE_MEMBER
-            )
-          ) |
-          FACT_GROUPED,
-        }
-      }
+      LeftParen => self.parenthesized_cover(allow_arrow=false, allow_in=true)
       _ => {
         if token.kind != Unknown {
           self.error(ExpectedExpression, token.span)

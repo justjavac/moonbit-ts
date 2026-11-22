@@ -3,11 +3,12 @@
 fn Printer::statement_needs_grouping(
   self : Printer,
   id : @ast.NodeId,
+  functions~ : Bool = true,
 ) -> Bool raise @ast.AstError {
   let mut in_postfix = false
   for current = id {
     match self.tree.data(current) {
-      FunctionExpression(_, _, _, _, _) => break true
+      FunctionExpression(_, _, _, _, _) => break functions
       ObjectExpression(_) | ObjectPattern(_) => break !in_postfix
       BinaryExpression(left, _, _)
       | LogicalExpression(left, _, _)

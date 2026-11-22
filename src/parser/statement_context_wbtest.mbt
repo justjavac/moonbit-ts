@@ -2,13 +2,14 @@
 fn statement_context(
   bytes : Bytes,
   source_type~ : SourceType = Module,
+  max_depth~ : Int32 = 64,
 ) -> Context raise {
   let source = @source.SourceText(
     bytes,
     file_id=@source.FileId::from_index(0).unwrap(),
   )
-  let scanner = @lexer.Scanner(source, tokens=true)
-  let builder = @ast.Builder(source)
+  let scanner = @lexer.Scanner(source, tokens=true, max_checkpoints=max_depth)
+  let builder = @ast.Builder(source, max_checkpoints=max_depth)
   let sentinel = builder.error_node({ start: 0, end: 0, })
   {
     scanner,
@@ -17,12 +18,21 @@ fn statement_context(
     scratch: [sentinel],
     quasi_scratch: [sentinel],
     source_type,
+    lang: JavaScript,
     preserve_parens: true,
-    max_depth: 64,
+    max_depth,
     max_steps: 10000,
     depth: 0,
     steps: 0,
     functions: 0,
+    new_target: source_type == CommonJs,
+    await_context: source_type == Module,
+    yield_context: false,
+    in_parameters: false,
+    checkpoint_nonce: 0UL,
+    active_checkpoints: None,
+    rejected_arrows: None,
+    arrow_rejection_count: 0,
     loops: 0,
     switches: 0,
     label_base: 0,

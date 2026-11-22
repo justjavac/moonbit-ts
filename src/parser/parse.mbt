@@ -33,10 +33,15 @@ fn empty_tree(source : @source.SourceText) -> @ast.Tree {
 /// their frames isolate targets before the header, including parameter new.target.
 /// Strict or non-simple lists reject canonical duplicates; actual use-strict
 /// directives reject non-simple lists. Strict directives and sloppy Annex B
-/// statement positions are supported. Async/generator/arrows remain later work.
+/// statement positions are supported. Ordinary/async arrows accept identifier
+/// and parenthesized binding/default/rest heads, expression/block bodies, NoIn,
+/// strict/duplicate rules and lexical new.target. Ordinary covers parse once;
+/// async-call ambiguity uses owning synchronized checkpoints and a bounded
+/// scalar rejection cache. Effective native max_depth is capped at 128 even
+/// for larger requests; stops return owning structured results.
 /// Resource management is disabled by default; requesting the Tc39V1 grammar
 /// returns UnsupportedSyntax until its complete grammar is implemented.
-/// Full private/async/generator/arrow/class contexts, regexp patterns and JS/TS/JSX remain
+/// Complete await/yield/generator/private/class contexts, regexp patterns and JS/TS/JSX remain
 /// later work.
 /// Syntax failures are diagnostics;
 /// work-budget failures return an empty Program with a structural error.
@@ -98,15 +103,19 @@ pub fn parse(
       ],
     )
   }
+  // Native C frames use the host stack. A caller's larger work allowance
+  // cannot raise the verified physical recursion ceiling.
+  let max_depth = max_depth.min(128)
   let scanner = @lexer.Scanner(
     source,
     comments~,
     tokens~,
     html_comments=source_type != Module,
+    max_checkpoints=max_depth,
   )
   let diagnostics : Array[@diagnostics.Diagnostic] = []
   let tree = try {
-    let builder = @ast.Builder(source, max_nodes~)
+    let builder = @ast.Builder(source, max_nodes~, max_checkpoints=max_depth)
     let context : Context = {
       scanner,
       builder,
@@ -120,6 +129,7 @@ pub fn parse(
       groups: [],
       rest_commas: [],
       cover_errors: [],
+      lang,
       source_type,
       preserve_parens,
       max_depth,
@@ -127,6 +137,14 @@ pub fn parse(
       depth: 0,
       steps: 0,
       functions: 0,
+      new_target: source_type == CommonJs,
+      await_context: source_type == Module,
+      yield_context: false,
+      in_parameters: false,
+      checkpoint_nonce: 0UL,
+      active_checkpoints: None,
+      rejected_arrows: None,
+      arrow_rejection_count: 0,
       strict: source_type == Module,
       loops: 0,
       switches: 0,

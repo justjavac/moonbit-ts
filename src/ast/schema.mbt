@@ -1,10 +1,10 @@
 ///|
 /// Version of the compact native node/field schema.
-pub const SCHEMA_VERSION : UInt32 = 9U
+pub const SCHEMA_VERSION : UInt32 = 10U
 
 ///|
 /// Number of stable node kinds in the current native schema.
-pub const NODE_KIND_COUNT : Int32 = 63
+pub const NODE_KIND_COUNT : Int32 = 64
 
 ///|
 /// Node flags packed above the stable 16-bit kind ID.
@@ -57,6 +57,10 @@ pub const DIRECTIVE : UInt32 = 2048U
 ///|
 /// An unescaped use-strict directive, always combined with DIRECTIVE.
 pub const USE_STRICT_DIRECTIVE : UInt32 = 4096U
+
+///|
+/// ArrowFunctionExpression has an expression body rather than a Block.
+pub const ARROW_EXPRESSION_BODY : UInt32 = 8192U
 
 ///|
 /// Stable semantic kinds, independent of compiler-generated enum tags.
@@ -125,6 +129,7 @@ pub(all) enum NodeKind {
   AssignmentPattern
   PatternProperty
   FunctionExpression
+  ArrowFunctionExpression
 }
 
 ///|
@@ -194,6 +199,7 @@ pub fn NodeKind::id(self : NodeKind) -> UInt32 {
     AssignmentPattern => 61U
     PatternProperty => 62U
     FunctionExpression => 63U
+    ArrowFunctionExpression => 64U
   }
 }
 
@@ -264,6 +270,7 @@ pub fn NodeKind::from_id(id : UInt32) -> NodeKind? {
     61U => Some(AssignmentPattern)
     62U => Some(PatternProperty)
     63U => Some(FunctionExpression)
+    64U => Some(ArrowFunctionExpression)
     _ => None
   }
 }
@@ -273,6 +280,7 @@ pub fn NodeKind::from_id(id : UInt32) -> NodeKind? {
 pub fn NodeKind::allowed_flags(self : NodeKind) -> UInt32 {
   match self {
     FunctionDeclaration | FunctionExpression => 15U
+    ArrowFunctionExpression => 3U | ASYNC | ARROW_EXPRESSION_BODY
     NumericLiteral => 3U | LEGACY_OCTAL_NUMBER | LEGACY_NON_OCTAL_NUMBER
     StringLiteral =>
       3U | LEGACY_OCTAL_STRING_ESCAPE | LEGACY_NON_OCTAL_STRING_ESCAPE
@@ -477,6 +485,7 @@ pub(all) enum NodeData {
   AssignmentPattern(NodeId, NodeId)
   PatternProperty(NodeId, NodeId, Bool, Bool)
   FunctionExpression(NodeId?, IndexRange, IndexRange, NodeId?, NodeId)
+  ArrowFunctionExpression(IndexRange, IndexRange, NodeId?, NodeId, Bool)
 }
 
 ///|
@@ -490,6 +499,8 @@ pub(all) suberror AstError {
   InvalidPayload
   InvalidRoot
   FrozenBuilder
+  OpenTransactions
+  CommittedNode(NodeId)
   CapacityLimit
 }
 

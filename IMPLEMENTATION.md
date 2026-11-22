@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
 > 更新：2026-11-22。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前17项及P2-01/P2-02父项，下一P2-03.02。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
+> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前19项及P2-01/P2-02父项，下一P2-03.04。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -374,7 +374,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前17项及P2-01/P2-02父项DONE，下一P2-03.02的function declaration/expression、parameters/body与函数上下文。Pattern核心证据见docs/PATTERNS.md与P2-03.01；statement固定/生成/recovery/native证据见docs/STATEMENT_TESTING.md；已实现lexer契约见docs/LEXER.md、LEXER_CAPABILITIES.md，parser/using合同见docs/PARSER.md、RESOURCE_MANAGEMENT.md；实际状态以PROGRESS为准。
+P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前19项及P2-01/P2-02父项DONE，下一P2-03.04的async/generator、await/yield/yield*与参数义务。普通函数与复杂参数见docs/FUNCTIONS.md，箭头/单次cover/同步事务/内联拒绝缓存见docs/ARROWS.md及P2-03.03真实证据。Statement固定/生成/recovery/native证据见docs/STATEMENT_TESTING.md；lexer、parser/using及实际进度仍以对应合同和PROGRESS为准。
 
 
 

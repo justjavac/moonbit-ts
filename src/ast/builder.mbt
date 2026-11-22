@@ -10,6 +10,10 @@ pub struct Builder {
   priv extras : Array[UInt32]
   priv max_nodes : Int32
   priv max_extras : Int32
+  priv max_checkpoints : Int32
+  priv mut checkpoint_nonce : UInt64
+  priv mut active_checkpoints : Array[CheckpointMark]?
+  priv mut edits : Array[NodeEdit]?
   priv mut closed : Bool
 }
 
@@ -25,11 +29,14 @@ pub fn Builder::Builder(
   extras_capacity? : Int32,
   max_nodes~ : Int32 = 1_000_000,
   max_extras~ : Int32 = 4_000_000,
+  max_checkpoints~ : Int32 = 128,
 ) -> Builder raise AstError {
   if max_nodes < 1 ||
     max_nodes > 0x0fffffff ||
     max_extras < 0 ||
-    max_extras > 0x1fffffff {
+    max_extras > 0x1fffffff ||
+    max_checkpoints < 0 ||
+    max_checkpoints > 0x0fffffff {
     raise AstError::CapacityLimit
   }
   let estimated = (source.length() / 12).min(4096).min(max_nodes)
@@ -45,6 +52,10 @@ pub fn Builder::Builder(
     extras: Array(capacity=extras),
     max_nodes,
     max_extras,
+    max_checkpoints,
+    checkpoint_nonce: 0UL,
+    active_checkpoints: None,
+    edits: None,
     closed: false,
   }
 }
@@ -500,6 +511,9 @@ pub fn Builder::program(
 pub fn Builder::finish(self : Builder, root : NodeId) -> Tree raise AstError {
   if self.closed {
     raise AstError::FrozenBuilder
+  }
+  if self.active_checkpoints is Some(active) && !active.is_empty() {
+    raise AstError::OpenTransactions
   }
   self.check_child(root)
   if (self.hot[root.raw().reinterpret_as_int()].kind_flags & 0xffffU) !=

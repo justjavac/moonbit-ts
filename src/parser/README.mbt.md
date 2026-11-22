@@ -2,7 +2,7 @@
 
 parse 的输入为 owning SourceText，内存入口显式指定 Lang，默认 SourceType 为 Module。返回 ParseResult 拥有 AST、SourceText 和结构化诊断，tokens / comments 是只读视图。默认 comments = Collect、tokens = false、preserve_parens = true。
 
-顶层和 block 共用 source-order statement-list 入口；block 的 `}` 由所属 block 消费，EOF 缺失闭合符的恢复 block span 覆盖到 EOF，包括尾部 trivia。顶层多余 `}` 保存一个消费实际字节的 ErrorNode，并继续后续 statements。显式 semicolon 延长 statement span；EOF、closing brace 或 LineTerminator 的 ASI 不制造 EmptyStatement。表达式先消费合法 continuation，因此 `a\n(b)`、`a\n[b]` 和 `a\n/r/g` 仍分别是 call、member 和 division，`a\n++b` 则拆为两条语句。Strict directives、普通函数/复杂参数与既有 Annex B 位置已接入；async/generator/arrows 和完整交叉 contexts 继续由 P2-03/P2-07/G2 验收。
+顶层和 block 共用 source-order statement-list 入口；block 的 `}` 由所属 block 消费，EOF 缺失闭合符的恢复 block span 覆盖到 EOF，包括尾部 trivia。顶层多余 `}` 保存一个消费实际字节的 ErrorNode，并继续后续 statements。显式 semicolon 延长 statement span；EOF、closing brace 或 LineTerminator 的 ASI 不制造 EmptyStatement。表达式先消费合法 continuation，因此 `a\n(b)`、`a\n[b]` 和 `a\n/r/g` 仍分别是 call、member 和 division，`a\n++b` 则拆为两条语句。Strict directives、普通函数/复杂参数、普通/async arrows 与既有 Annex B 位置已接入；完整 await/yield/generator 和交叉 contexts 继续由 P2-03/P2-07/G2 验收。
 
 Root 与 function body 的 prologue 只接受未扩展的 StringLiteral expression statements；精确无转义的 `use strict` 激活 strict。转义、分组、非 prologue 的相同文字不激活，普通 block 也不是 directive scope。所有前置 legacy strings、函数名称和参数 binding names 在 strict 激活后补查；strict 或 non-simple 参数拒绝 canonical duplicates，non-simple 参数禁止直接 use-strict directive，即使外层已经 strict。内层函数退出恢复外层 strict。Sloppy if/else 与 label 允许普通 function declarations，loop/with 基础 Statement 仍拒绝。
 
@@ -61,6 +61,35 @@ test "ordinary native function parameters allow new target before the body" {
   assert_eq(parameters.length(), 2)
 }
 ```
+
+普通/async arrow 支持单 identifier 和 parenthesized 参数、空列表、patterns/default/final rest、expression/block body。参数始终禁止 canonical duplicates；actual use-strict 与 non-simple 的限制沿用函数合同。Header 的 In islands 与 body 的 caller In 许可分开，async/head/=> 的换行限制包含注释。Arrow 隔离 loop/switch/label，允许自己的 return，new.target 继承普通函数/CommonJs环境。普通 covers 解析一次后转换 targets，async-call 歧义使用 scanner/AST/parser 同步事务与最多4096个 entries 的内联标量拒绝缓存；work/nonce/cache 不回滚。详细合同见 [ARROWS](../../docs/ARROWS.md)。
+
+```mbt check
+///|
+test "native async arrow retains complex parameters and block body fields" {
+  let source = @source.SourceText(
+    b"const f=async({x:a=1},...rest)=>{return a;};",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  let tree = result.tree
+  guard tree.data(tree.child_at(tree.child_at(tree.root(), 0), 0))
+    is VariableDeclarator(_, Some(arrow)) else {
+    fail("initializer")
+  }
+  guard tree.data(arrow)
+    is ArrowFunctionExpression(_, parameters, None, body, false) else {
+    fail("arrow fields")
+  }
+  assert_eq(parameters.length(), 2)
+  assert_eq(tree.kind(body), @ast.NodeKind::Block)
+  assert_eq(tree.flags(arrow), @ast.ASYNC)
+  tree.validate()
+}
+```
+
+原生 `max_depth` 默认及有效上限为128；更大的请求仍使用128，防止提高工作预算时越过宿主 C 栈允许的递归深度。超深输入返回 WorkBudgetExceeded 与 owning empty Program，保留 source 与结构化诊断。节点/工作预算继续使用各自的显式参数；该上限是资源合同，不是语言接受范围的承诺。
 
 if/else、while、do/while、classic for、for-in、for-of 已接入 source-order AST。Else 绑定最近的 if；条件括号不生成 ParenthesizedExpression。单条 body 共用 Statement 入口，拒绝 lexical declarations；只有 sloppy if/else 的普通 function 位置按 Annex B 允许，block 内允许 list declarations。Missing body 保留 closing brace/else/EOF，使用空-span ErrorNode。Do 完成 body 后才消费自己的结尾 while，条件后允许同一行 semicolon insertion。
 

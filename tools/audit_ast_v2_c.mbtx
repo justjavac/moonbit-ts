@@ -155,12 +155,38 @@ async fn main {
       } else {
         ""
       })
-    let assertions =
-      #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast7HotNode) == 16, "hot node ABI");
-      #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6source4Span) == 8, "span ABI");
-      #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast10IndexRange) == 8, "range ABI");
-      #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast8NodeData) == 48, "typed projection ABI");
-      #|
+    let assertions = (if task == "p2-03-03" && name == "frontend" {
+        (
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser9Arguments) == 40, "Arguments ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser13StatementList) == 12, "StatementList ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser10LabelFrame) == 16, "LabelFrame ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts5lexer5Token) == 16, "Token ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser11GroupOrigin) == 12, "GroupOrigin ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser10CoverError) == 12, "CoverError ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser16FormalParameters) == 12, "FormalParameters ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser13ParameterSlot) == 16, "ParameterSlot ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser12GrammarFrame) == 36, "GrammarFrame ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser11ParserState) == 108, "ParserState ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser12ArrowAttempt) == 20, "ArrowAttempt ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast14CheckpointMark) == 24, "AST mark ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast10Checkpoint) == 40, "AST checkpoint ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast8NodeEdit) == 28, "NodeEdit ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts5lexer12ScannerState) == 80, "ScannerState ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts5lexer10Checkpoint) == 104, "lexer checkpoint ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser16ParserCheckpoint) == 280, "ParserCheckpoint ABI");
+          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser8ArrowKey) == 8, "ArrowKey ABI");
+          #|
+        )
+      } else {
+        ""
+      }) +
+      (
+        #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast7HotNode) == 16, "hot node ABI");
+        #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6source4Span) == 8, "span ABI");
+        #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast10IndexRange) == 8, "range ABI");
+        #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast8NodeData) == 48, "typed projection ABI");
+        #|
+      )
     let probe = "_build/\{name}-size-probe.c"
     @fs.write_file(probe, source + assertions + additional)
     let arguments = [
@@ -560,6 +586,77 @@ async fn main {
         })
       }
     }
+    if task == "p2-03-03" && name == "frontend" {
+      for
+        marker in [
+          "struct _M0TP39justjavac2ts6parser12ArrowAttempt {", "struct _M0TP39justjavac2ts6parser11ParserState {",
+          "struct _M0TP39justjavac2ts6parser16ParserCheckpoint {", "struct _M0TP39justjavac2ts3ast8NodeEdit {",
+          "struct _M0TP39justjavac2ts6parser8ArrowKey {",
+        ] {
+        let count = if marker.contains("ParserState") { 19 } else { 12 }
+        excerpts.push(excerpt(source, marker, count))
+      }
+      let saved = function_body(
+        source, "_M0MP39justjavac2ts6parser7Context11save__state(",
+      )
+      assert_false(saved.contains("moonbit_malloc("))
+      assert_false(
+        source.contains("RefGRP39justjavac2ts6parser12ArrowAttemptE"),
+      )
+      assert_true(
+        source.contains("sizeof(struct _M0TP39justjavac2ts3ast8NodeEdit)"),
+      )
+      assert_true(
+        source.contains("sizeof(struct _M0TP39justjavac2ts6parser8ArrowKey)"),
+      )
+      for
+        marker in [
+          "_M0MP39justjavac2ts6parser7Context10try__arrow(", "_M0MP39justjavac2ts6parser7Context20parenthesized__cover(",
+          "_M0MP39justjavac2ts6parser7Context11arrow__body(", "_M0MP39justjavac2ts6parser7Context10checkpoint(",
+          "_M0MP39justjavac2ts6parser7Context17checkpoint__stack(", "_M0MP39justjavac2ts6parser7Context6commit(",
+          "_M0MP39justjavac2ts6parser7Context6rewind(", "_M0MP39justjavac2ts6parser7Context11save__state(",
+          "_M0MP39justjavac2ts6parser7Context13reject__arrow(", "_M0MP39justjavac2ts6parser7Context22arrow__rejection__slot(",
+          "_M0MP39justjavac2ts3ast7Builder10checkpoint(", "_M0MP39justjavac2ts3ast7Builder17checkpoint__stack(",
+          "_M0MP39justjavac2ts3ast7Builder6commit(", "_M0MP39justjavac2ts3ast7Builder6rewind(",
+          "_M0MP39justjavac2ts3ast7Builder13write__record(", "_M0MP39justjavac2ts3ast7Builder23arrow__function_2einner(",
+          "_M0MP39justjavac2ts5lexer7Scanner29preflight__checkpoint_2einner(", "_M0MP39justjavac2ts3ast7Builder29preflight__checkpoint_2einner(",
+          "_M0MP39justjavac2ts7codegen7Printer5arrow(", "_M0MP39justjavac2ts7codegen7Printer10parameters(",
+        ] {
+        let body = function_body(source, marker)
+        assert_false(
+          body.contains(
+            "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts3ast4Tree)",
+          ),
+        )
+        assert_false(
+          body.contains(
+            "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts6parser7Context)",
+          ),
+        )
+        excerpts.push({
+          "marker": marker,
+          "has_direct_malloc": body.contains("moonbit_malloc("),
+          "text": body,
+        })
+      }
+    }
+    if task == "p2-03-03-pre-boxing" && name == "frontend" {
+      excerpts.push(
+        excerpt(source, "struct _M0TP39justjavac2ts6parser11ParserState {", 18),
+      )
+      for
+        marker in [
+          "_M0MP39justjavac2ts6parser7Context10try__arrow(", "_M0MP39justjavac2ts6parser7Context20parenthesized__cover(",
+          "_M0MP39justjavac2ts6parser7Context11save__state(",
+        ] {
+        let body = function_body(source, marker)
+        excerpts.push({
+          "marker": marker,
+          "has_direct_malloc": body.contains("moonbit_malloc("),
+          "text": body,
+        })
+      }
+    }
     records.push({
       "name": name,
       "source": source_path,
@@ -586,6 +683,28 @@ async fn main {
       "Parsed": 16,
     },
     "boundary": "Compile-time ABI assertions on both real generated executables; typed projection is a 48-byte transient value, not the 16-byte stored hot record. Static absence of NodeData heap/benchmark boxing and presence of scalar-value arrays; not measured allocation/RC counts or CPU profiling.",
+    "arrow_layout": if task == "p2-03-03" {
+      {
+        "GrammarFrame": 36,
+        "ParserState": 108,
+        "ArrowAttempt": 20,
+        "AstCheckpointMark": 24,
+        "AstCheckpoint": 40,
+        "NodeEdit": 28,
+        "ScannerState": 80,
+        "LexerCheckpoint": 104,
+        "ParserCheckpoint": 280,
+        "ArrowKey": 8,
+        "erased_wrappers": "ParserCheckpointMark uses UInt64 slots; ArrowRejection uses ArrowKey slots",
+      }
+    } else {
+      { "note": "Not an arrow layout audit." }
+    },
+    "arrow_note": if task == "p2-03-03" {
+      "Ordinary cover parses once and uses scalar first-element metadata. ParserState108 has a raw group ID/Span, and save_state contains no direct malloc; ArrowAttempt20 is an inline enum rather than heap Some[Parsed]. Composite checkpoint280 owns its Context/scanner/builder while frontier/undo/cache entries use native value arrays. Both real C units retain HotNode16/Span8/IndexRange8/NodeData48. Twenty complete parser/AST/scanner/printer definitions and their direct-malloc presence are saved. Active marker/cache/undo growth, diagnostics, called functions, source/output ownership, RC and complete call-chain costs remain dynamic profiling work."
+    } else {
+      "Not an arrow transaction representation audit."
+    },
     "primary_note": if task == "p2-01-03" {
       "Primary suffix metadata is bounded/scalar and public RegExpParts is absent. Existing consumed-token rescan_regexp returns a heap Some[Token]; its actual generated C is retained as a later optimization candidate, not reported as allocation-free parsing."
     } else {

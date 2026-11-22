@@ -10,9 +10,15 @@ import {
 }
 
 // Values
+pub const ARROW_EXPRESSION_BODY : UInt32 = 8192
+
+pub const ASYNC : UInt32 = 4
+
 pub const DIRECTIVE : UInt32 = 2048
 
 pub const FOR_AWAIT : UInt32 = 1024
+
+pub const GENERATOR : UInt32 = 8
 
 pub const LEGACY_NON_OCTAL_NUMBER : UInt32 = 32
 

@@ -107,6 +107,10 @@ const FACT_USE_STRICT : UInt32 = 2097152U
 const FACT_PATTERN_COVER : UInt32 = 4194304U
 
 ///|
+/// An ungrouped arrow has completed AssignmentExpression and cannot take a suffix.
+const FACT_ARROW : UInt32 = 33554432U
+
+///|
 /// A source-backed label frame; no decoded String or per-label heap record.
 #valtype
 priv struct LabelFrame {
@@ -130,6 +134,7 @@ priv struct Context {
   groups : Array[GroupOrigin]
   rest_commas : Array[@ast.NodeId]
   cover_errors : Array[CoverError]
+  lang : Lang
   source_type : SourceType
   preserve_parens : Bool
   max_depth : Int32
@@ -137,6 +142,14 @@ priv struct Context {
   mut depth : Int32
   mut steps : Int32
   mut functions : Int32
+  mut new_target : Bool
+  mut await_context : Bool
+  mut yield_context : Bool
+  mut in_parameters : Bool
+  mut checkpoint_nonce : UInt64
+  mut active_checkpoints : Array[ParserCheckpointMark]?
+  mut rejected_arrows : Array[ArrowRejection]?
+  mut arrow_rejection_count : Int32
   mut strict : Bool
   mut loops : Int32
   mut switches : Int32
@@ -207,7 +220,7 @@ fn Context::expect(
 }
 
 ///|
-/// P0 binding/reference roles; full strict/async/generator contexts arrive in P2.
+/// Classify binding/reference roles using independent await/yield grammar frames.
 fn Context::identifier_allowed(self : Context, token : @lexer.Token) -> Bool {
   if !token.kind.is_identifier_name() {
     return false
@@ -218,9 +231,10 @@ fn Context::identifier_allowed(self : Context, token : @lexer.Token) -> Bool {
   }
   if (self.strict && (properties & @lexer.CATEGORY_STRICT) != 0U) ||
     (
-      self.source_type == Module &&
+      (self.source_type == Module || self.await_context) &&
       (properties & @lexer.CATEGORY_AWAIT_CONTEXT) != 0U
-    ) {
+    ) ||
+    (self.yield_context && token.kind == KwYield) {
     return false
   }
   true

@@ -72,6 +72,12 @@ fn Context::unary(self : Context) -> Parsed raise {
     return { id, start: span.start, end: span.end, facts: 0U, }
   }
   let value = self.left_hand_side()
+  self.postfix_update(value)
+}
+
+///|
+/// Share the postfix update boundary with parenthesized expression/arrow covers.
+fn Context::postfix_update(self : Context, value : Parsed) -> Parsed raise {
   if !self.current.newline_before() &&
     self.current.kind.update_operator() is Some(operator) {
     let end = self.current.span.end

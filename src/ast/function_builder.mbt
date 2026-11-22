@@ -57,3 +57,40 @@ pub fn Builder::function_expression(
     flags~,
   )
 }
+
+///|
+/// Append an ordinary or async arrow using the shared eight-word function record.
+///
+/// Arrows have no name and cannot be generators. expression_body=true requires
+/// a non-Block body and sets ARROW_EXPRESSION_BODY; false requires a Block.
+/// Type parameters and return types are reserved source-ordered AST fields.
+pub fn Builder::arrow_function(
+  self : Builder,
+  parameters : IndexRange,
+  body : NodeId,
+  span : @source.Span,
+  expression_body~ : Bool,
+  type_parameters? : IndexRange,
+  return_type? : NodeId,
+  flags~ : UInt32 = 0U,
+) -> NodeId raise AstError {
+  if self.closed {
+    raise FrozenBuilder
+  }
+  if (flags & ARROW_EXPRESSION_BODY) != 0U {
+    raise InvalidFlags(flags)
+  }
+  if (self.kind(body) == Block) == expression_body {
+    raise InvalidPayload
+  }
+  self.function_record(
+    ArrowFunctionExpression,
+    None,
+    parameters,
+    body,
+    span,
+    type_parameters?,
+    return_type?,
+    flags=flags | (if expression_body { ARROW_EXPRESSION_BODY } else { 0U }),
+  )
+}

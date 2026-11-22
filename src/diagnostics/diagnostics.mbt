@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 16U
+pub const SCHEMA_VERSION : UInt32 = 17U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -50,6 +50,7 @@ pub(all) enum Code {
   DuplicateParameter
   InvalidParameter
   StrictNonSimpleParameters
+  LineTerminatorBeforeArrow
 }
 
 ///|
@@ -100,6 +101,7 @@ pub fn Code::id(self : Code) -> UInt32 {
     DuplicateParameter => 1039U
     InvalidParameter => 1040U
     StrictNonSimpleParameters => 1041U
+    LineTerminatorBeforeArrow => 1042U
   }
 }
 
@@ -218,10 +220,11 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
     InvalidTry =>
       "A try statement requires catch or finally in the prescribed order."
     DuplicateParameter =>
-      "Strict or non-simple function parameters cannot contain duplicate names."
+      "Arrow, strict or non-simple function parameters cannot contain duplicate names."
     InvalidParameter => "Invalid function parameter or rest placement."
     StrictNonSimpleParameters =>
       "A function with non-simple parameters cannot contain a use-strict directive."
+    LineTerminatorBeforeArrow => "A line terminator is forbidden before =>."
   }
 }
 

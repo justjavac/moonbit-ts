@@ -7,6 +7,8 @@ import {
 }
 
 // Values
+pub const ARROW_EXPRESSION_BODY : UInt32 = 8192
+
 pub const ASYNC : UInt32 = 4
 
 pub const DIRECTIVE : UInt32 = 2048
@@ -25,7 +27,7 @@ pub const LEGACY_OCTAL_STRING_ESCAPE : UInt32 = 64
 
 pub const NEW_WITH_ARGUMENTS : UInt32 = 512
 
-pub const NODE_KIND_COUNT : Int32 = 63
+pub const NODE_KIND_COUNT : Int32 = 64
 
 pub const NULL_NODE : UInt32 = 0xffffffff
 
@@ -35,7 +37,7 @@ pub const OPTIONAL_CALL : UInt32 = 256
 
 pub const RECOVERED : UInt32 = 2
 
-pub const SCHEMA_VERSION : UInt32 = 9
+pub const SCHEMA_VERSION : UInt32 = 10
 
 pub const SYNTHETIC : UInt32 = 1
 
@@ -51,17 +53,29 @@ pub(all) suberror AstError {
   InvalidPayload
   InvalidRoot
   FrozenBuilder
+  OpenTransactions
+  CommittedNode(NodeId)
   CapacityLimit
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror CheckpointError {
+  ForeignBuilder
+  Expired
+  NotLatest
+  LimitExceeded
+  FrozenBuilder
 }
 
 // Types and methods
 pub struct Builder {
   // private fields
 }
-pub fn Builder::Builder(@source.SourceText, node_capacity? : Int32, extras_capacity? : Int32, max_nodes? : Int32, max_extras? : Int32) -> Self raise AstError
+pub fn Builder::Builder(@source.SourceText, node_capacity? : Int32, extras_capacity? : Int32, max_nodes? : Int32, max_extras? : Int32, max_checkpoints? : Int32) -> Self raise AstError
 pub fn Builder::array_expression(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::array_hole(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::array_pattern(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::arrow_function(Self, IndexRange, NodeId, @source.Span, expression_body~ : Bool, type_parameters? : IndexRange, return_type? : NodeId, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::assignment(Self, NodeId, NodeId, @source.Span, operator? : Operator, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::assignment_pattern(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::bigint_literal(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
@@ -72,6 +86,8 @@ pub fn Builder::break_statement(Self, NodeId?, @source.Span, flags? : UInt32) ->
 pub fn Builder::call(Self, NodeId, IndexRange, @source.Span, optional? : Bool, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::catch_clause(Self, NodeId?, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::chain(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::checkpoint(Self) -> Checkpoint raise CheckpointError
+pub fn Builder::commit(Self, Checkpoint) -> Unit raise CheckpointError
 pub fn Builder::conditional(Self, NodeId, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::continue_statement(Self, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::data(Self, NodeId) -> NodeData raise AstError
@@ -105,14 +121,16 @@ pub fn Builder::object_expression(Self, IndexRange, @source.Span, flags? : UInt3
 pub fn Builder::object_pattern(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::parenthesized(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::pattern_property(Self, NodeId, NodeId, @source.Span, shorthand? : Bool, computed? : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::preflight_checkpoint(Self, Checkpoint, latest? : Bool) -> Unit raise CheckpointError
 pub fn Builder::private_identifier(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::program(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::property(Self, NodeId, NodeId, @source.Span, kind? : PropertyKind, is_method? : Bool, shorthand? : Bool, computed? : Bool, flags? : UInt32) -> NodeId raise AstError
-pub fn Builder::recover_node(Self, NodeId) -> Unit raise AstError
+pub fn Builder::recover_node(Self, NodeId, span? : @source.Span) -> Unit raise AstError
 pub fn Builder::regexp_literal(Self, @source.Span, UInt32, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::reinterpret_pattern(Self, NodeId) -> Unit raise AstError
 pub fn Builder::rest_element(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::return_statement(Self, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::rewind(Self, Checkpoint) -> Unit raise CheckpointError
 pub fn Builder::sequence(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::set_identifier_role(Self, NodeId, IdentifierRole) -> Unit raise AstError
 pub fn Builder::span(Self, NodeId) -> @source.Span raise AstError
@@ -133,6 +151,10 @@ pub fn Builder::update(Self, NodeId, Operator, @source.Span, prefix? : Bool, fla
 pub fn Builder::variables(Self, VariableKind, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::while_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::with_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+
+pub struct Checkpoint {
+  // private fields
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum IdentifierRole {
@@ -219,6 +241,7 @@ pub(all) enum NodeData {
   AssignmentPattern(NodeId, NodeId)
   PatternProperty(NodeId, NodeId, Bool, Bool)
   FunctionExpression(NodeId?, IndexRange, IndexRange, NodeId?, NodeId)
+  ArrowFunctionExpression(IndexRange, IndexRange, NodeId?, NodeId, Bool)
 }
 
 #derive(Eq, Hash, @debug.Debug)
@@ -293,6 +316,7 @@ pub(all) enum NodeKind {
   AssignmentPattern
   PatternProperty
   FunctionExpression
+  ArrowFunctionExpression
 }
 pub fn NodeKind::allowed_flags(Self) -> UInt32
 pub fn NodeKind::from_id(UInt32) -> Self?

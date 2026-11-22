@@ -69,6 +69,11 @@ fn Builder::edit_record(self : Builder, id : NodeId) -> HotNode raise AstError {
   if self.closed {
     raise FrozenBuilder
   }
+  if self.active_checkpoints is Some(active) &&
+    !active.is_empty() &&
+    id.raw() < active[0].nodes.reinterpret_as_uint() {
+    raise CommittedNode(id)
+  }
   self.record(id)
 }
 
@@ -111,12 +116,12 @@ pub fn Builder::reinterpret_pattern(
   if (flags & kind.allowed_flags()) != flags {
     raise InvalidFlags(flags)
   }
-  self.hot[id.raw().reinterpret_as_int()] = {
+  self.write_record(id, {
     kind_flags: kind.id() | (flags << 16),
     p0: node.p0,
     p1: node.p1,
     p2: metadata,
-  }
+  })
 }
 
 ///|
@@ -130,20 +135,29 @@ pub fn Builder::set_identifier_role(
   if self.kind(id) != Identifier {
     raise InvalidPayload
   }
-  self.hot[id.raw().reinterpret_as_int()] = { ..node, p2: role.id(), }
+  self.write_record(id, { ..node, p2: role.id(), })
 }
 
 ///|
 /// Replace an unpublished diagnosed target with a source-backed ErrorNode.
+///
+/// The original span is preserved by default. An explicit checked span can
+/// include omitted source grouping; nested transactions also restore its old
+/// cold span. Invalid spans and committed prefixes are rejected before writing.
 pub fn Builder::recover_node(
   self : Builder,
   id : NodeId,
+  span? : @source.Span,
 ) -> Unit raise AstError {
   ignore(self.edit_record(id))
-  self.hot[id.raw().reinterpret_as_int()] = {
-    kind_flags: NodeKind::ErrorNode.id() | (RECOVERED << 16),
-    p0: 0U,
-    p1: 0U,
-    p2: 0U,
-  }
+  self.write_record(
+    id,
+    {
+      kind_flags: NodeKind::ErrorNode.id() | (RECOVERED << 16),
+      p0: 0U,
+      p1: 0U,
+      p2: 0U,
+    },
+    span?,
+  )
 }

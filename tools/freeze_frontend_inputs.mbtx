@@ -1,0 +1,49 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Reuse prior input paths, replace old fixtures, and snapshot current bytes.
+async fn main {
+  guard @env.args()[1:] is [task, inherited_manifest, .. additional] else {
+    abort(
+      "freeze_frontend_inputs <task-slug> <prior-path-manifest> <new-input-paths...>",
+    )
+  }
+  guard @json.parse(@fs.read_file(inherited_manifest).text()) is Array(entries) else {
+    abort("invalid prior path manifest")
+  }
+  let paths : Array[String] = []
+  let seen : Map[String, Unit] = Map([])
+  for entry in entries {
+    guard entry is { "path": String(path), .. } else {
+      abort("missing prior input path")
+    }
+    if !path.has_prefix("bench/fixtures/") && !seen.contains(path) {
+      paths.push(path)
+      seen[path] = ()
+    }
+  }
+  for path in additional {
+    if !seen.contains(path) {
+      paths.push(path)
+      seen[path] = ()
+    }
+  }
+  let arguments = [
+    "run", "--target", "native", "--release", "tools/snapshot_evidence.mbtx", task,
+    ..paths,
+  ]
+  let output = @shell.Cmd("moon", arguments).output()
+  output.check()
+  println(output.stdout())
+  println(
+    "Frozen \{paths.length()} current frontend inputs; prior hashes are not compared",
+  )
+}

@@ -44,6 +44,7 @@ fn main raise {
     ["all-statements", .. args] => ("all-statements", args)
     ["patterns", .. args] => ("patterns", args)
     ["functions", .. args] => ("functions", args)
+    ["arrows", .. args] => ("arrows", args)
     _ => ("p0", args)
   }
   if args is ["fixture", count] {
@@ -64,6 +65,7 @@ fn main raise {
       "all-statements" => @frontend.statement_all_corpus(groups).unwrap()
       "patterns" => @frontend.pattern_corpus(groups).unwrap()
       "functions" => @frontend.function_corpus(groups).unwrap()
+      "arrows" => @frontend.arrow_corpus(groups).unwrap()
       _ => @frontend.corpus(groups).unwrap()
     }
     let source = @ts.SourceText(
@@ -90,7 +92,7 @@ fn main raise {
   }
   guard args is [groups, comments, tokens, samples] else {
     abort(
-      "usage: frontend_main [primary|operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions] <groups> <collect|skip> <on|off> <samples>",
+      "usage: frontend_main [primary|operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows] <groups> <collect|skip> <on|off> <samples>",
     )
   }
   let groups = @string.parse_int(groups)
@@ -124,6 +126,7 @@ fn main raise {
     "all-statements" => @frontend.statement_all_corpus(groups).unwrap()
     "patterns" => @frontend.pattern_corpus(groups).unwrap()
     "functions" => @frontend.function_corpus(groups).unwrap()
+    "arrows" => @frontend.arrow_corpus(groups).unwrap()
     _ => @frontend.corpus(groups).unwrap()
   }
   let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
@@ -155,6 +158,7 @@ fn main raise {
     "all-statements" => 258
     "patterns" => 87
     "functions" => 320
+    "arrows" => 393
     _ => 23
   }
   assert_eq(baseline.tree.node_count(), groups * nodes_per_group + 1)
@@ -229,6 +233,7 @@ fn main raise {
         "p2-03-01-native-binding-assignment-pattern-parser-and-printer-not-full-js"
       "functions" =>
         "p2-03-02-native-ordinary-function-parser-and-printer-not-full-js"
+      "arrows" => "p2-03-03-native-arrow-cover-parser-and-printer-not-full-js"
       "expressions" =>
         "p2-01-10-native-ordinary-expression-parser-and-printer-not-full-js"
       _ => "actual-p0-js-parser-and-byte-printer-not-full-language"

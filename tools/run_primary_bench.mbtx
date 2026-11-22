@@ -41,15 +41,21 @@ async fn main {
       (benchmark, cli, "patterns", "p2-03-01", "P2-03.01")
     [benchmark, cli, "functions"] =>
       (benchmark, cli, "functions", "p2-03-02", "P2-03.02")
+    [benchmark, cli, "arrows"] =>
+      (benchmark, cli, "arrows", "p2-03-03", "P2-03.03")
     _ =>
       abort(
-        "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions]",
+        "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows]",
       )
   }
   let sizes = if mode == "primary" {
     [1, 128, 2048]
   } else if mode
-    is ("assignments" | "expressions" | "all-statements" | "functions") {
+    is ("assignments"
+    | "expressions"
+    | "all-statements"
+    | "functions"
+    | "arrows") {
     [1, 16, 128]
   } else {
     [1, 64, 512]
@@ -68,6 +74,7 @@ async fn main {
     "all-statements" => 258
     "patterns" => 87
     "functions" => 320
+    "arrows" => 393
     "operators" => 167
     _ => 33
   }
@@ -93,6 +100,7 @@ async fn main {
       "p2-03-01-native-binding-assignment-pattern-parser-and-printer-not-full-js"
     "functions" =>
       "p2-03-02-native-ordinary-function-parser-and-printer-not-full-js"
+    "arrows" => "p2-03-03-native-arrow-cover-parser-and-printer-not-full-js"
     "operators" => "p2-01-04-native-operator-parser-and-printer-not-full-js"
     _ => "p2-01-03-native-ordinary-primary-parser-and-printer-not-full-js"
   }
@@ -272,6 +280,8 @@ async fn main {
       "[...rest,]=x;let {a:obj.x}=y;[a={b=1}]=x;let [(a)]=x;debugger;"
     } else if mode == "functions" {
       "function f(...rest,){}function g(a=1){'use strict';}const h=function(a,a=1){};debugger;"
+    } else if mode == "arrows" {
+      "const f=(a,a)=>a;const g=async(await)=>0;const h=(a)\n=>a;const j=(a=1)=>{'use strict';};debugger;"
     } else {
       "n\\u0075ll;/x/uv;"
     },
@@ -304,7 +314,9 @@ async fn main {
     "fixtures": fixtures,
     "records": records,
     "cli_results": cli_results,
-    "boundary": if mode == "functions" {
+    "boundary": if mode == "arrows" {
+      "Generated successful Module ordinary/async arrows and genuine async-call/group fallbacks before timing; 393 actual nodes per isolated block, 18 arrows including one async header, binding/default/rest patterns, body/new.target/strict contexts, raw Unicode and a dense 64-parameter arrow. Ordinary parenthesized covers parse once; async ambiguity uses synchronized scanner/AST/parser checkpoints and a bounded inline scalar rejection cache. Observer reads arrow body/nullability/list fields and all nodes/edges/roles/flags/spans/property bits/optional tables. Two alternating token-policy rounds, 6000 untrimmed samples, sizes 1/16/128, five native CLI entries and separate core/consume-release/print/batch boundaries. Complete await/yield/generator/methods/full JS and cross-compiler/cross-system acceptance remain later required work."
+    } else if mode == "functions" {
       "Generated successful Module ordinary functions before timing; 320 actual nodes per isolated block, named/anonymous expressions, nested functions, complex/default/rest binding parameters, parameter new.target, raw Unicode/escaped names and a 64-parameter dense function. Reusable source-local token/digest-index scratch checks strict canonical duplicates and charges collisions. The observer reads function nullable/count fields and all actual nodes/edges/roles/flags/raw spans/property bits/optional tables. Two alternating token-policy rounds, 6000 untrimmed samples, sizes 1/16/128, five native CLI entries and separate core/consume-release/print/batch boundaries. Arrows/async/generator/methods/full JS and cross-compiler ratios remain later required work."
     } else if mode == "patterns" {
       "Generated successful Module binding/assignment patterns before timing; 87 actual nodes per isolated block, UTF-8 bindings, defaults, elisions, object/array rest, computed keys, member targets and catch patterns. The updated observer reads property kind/method/shorthand/computed bits, pattern property bits and function nullable/count fields as well as all nodes/edges/roles/spans/raw text/optional tables; comparisons with an older observer are not made. Two alternating token-policy rounds, 6000 untrimmed samples, three sizes, five native CLI entries and separate core/consume-release/print/batch boundaries. Complete functions/arrows/for-head patterns and full JS remain later required work."

@@ -118,6 +118,8 @@ fn Printer::expression(
     BooleanLiteral(value) => self.write(if value { b"true" } else { b"false" })
     NullLiteral => self.write(b"null")
     ThisExpression => self.write(b"this")
+    ArrowFunctionExpression(types, parameters, return_type, body, expression) =>
+      self.arrow(id, types, parameters, return_type, body, expression, parent)
     FunctionExpression(name, types, parameters, return_type, body) => {
       let parens = 18 < parent
       if parens {

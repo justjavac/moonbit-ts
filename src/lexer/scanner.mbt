@@ -113,6 +113,15 @@ pub fn Scanner::source(self : Scanner) -> @source.SourceText {
 }
 
 ///|
+/// Read the lexical goal used for the current token or pending lookahead.
+///
+/// The value is source-local context for grammar speculation; reading it does
+/// not scan, consume a pending token or allocate a table.
+pub fn Scanner::current_goal(self : Scanner) -> LexicalGoal {
+  self.last_goal
+}
+
+///|
 /// Read accumulated structural diagnostics; copying is required for a snapshot.
 pub fn Scanner::diagnostics(
   self : Scanner,

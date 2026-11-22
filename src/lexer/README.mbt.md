@@ -92,6 +92,8 @@ P1-13 的普通 corpus / 独立内存结果支持默认 Scalar、显式容量与
 
 错误以 checked CheckpointError 返回：来自其他 Scanner（即使使用同一 SourceText）为 ForeignScanner；已消费或失效为 Expired；非最新 handle 的 commit 为 NotLatest。失败不改变有效状态。caller 应在 speculative scan / mode change 前建立 checkpoint；rescan 会使其重写 raw frontier 之后的 handle 失效，较早的不可变 prefix 仍可恢复。
 
+`preflight_checkpoint(handle, latest=...)` 只读验证 owner/nonce/frontiers/latest，不消费 handle；用于 parser/AST/scanner 组合事务时，所有 owner 必须预检成功才开始写入。`current_goal()` 返回最近扫描 token 或 pending peek 的 lexical goal，不推进、不分配。
+
 Token 值、source bytes view、已发布的 cooked units 在回滚后仍有效。`tokens()` / `comments()` / `diagnostics()` 是当前可变表的只读视图；需要跨回滚或 rescan 保留完整表时先 `to_owned()`，不能把 live table view 当作 immutable snapshot。
 
 ```mbt check
@@ -104,6 +106,8 @@ test "native speculative scanning rolls back once without copying token tables" 
   let scanner = @lexer.Scanner(source, tokens=true)
   let checkpoint = scanner.checkpoint()
   assert_eq(scanner.peek(goal=RegExp).kind, RegExpLiteral)
+  assert_eq(scanner.current_goal(), @lexer.LexicalGoal::RegExp)
+  scanner.preflight_checkpoint(checkpoint, latest=true)
   scanner.rewind(checkpoint)
   assert_eq(scanner.position(), 0)
   assert_eq(scanner.comments().length(), 0)

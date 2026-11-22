@@ -88,6 +88,13 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
         hash = (hash ^ types.length().to_uint64()) * 0x100000001b3UL
         hash = (hash ^ parameters.length().to_uint64()) * 0x100000001b3UL
       }
+      ArrowFunctionExpression(types, parameters, return_type, _, expression) => {
+        hash = (hash ^ (if return_type is Some(_) { 1UL } else { 0UL })) *
+          0x100000001b3UL
+        hash = (hash ^ types.length().to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ parameters.length().to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ (if expression { 1UL } else { 0UL })) * 0x100000001b3UL
+      }
       ObjectProperty(_, _, form, is_method, shorthand, computed) => {
         let bits = form.id().to_uint64() |
           (if is_method { 4UL } else { 0UL }) |

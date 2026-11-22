@@ -160,7 +160,7 @@ fn project_data(
     }
     ExpressionStatement => NodeData::ExpressionStatement(NodeId(node.p0))
     Block => NodeData::Block(payload_range(extras, node.p0, node.p1))
-    FunctionDeclaration | FunctionExpression => {
+    FunctionDeclaration | FunctionExpression | ArrowFunctionExpression => {
       let first = node.p0.reinterpret_as_int()
       if first < 0 || first > extras.length() || 8 > extras.length() - first {
         raise AstError::InvalidPayload
@@ -178,8 +178,19 @@ fn project_data(
         NodeData::FunctionDeclaration(
           name, types, parameters, return_type, body,
         )
-      } else {
+      } else if kind == FunctionExpression {
         NodeData::FunctionExpression(name, types, parameters, return_type, body)
+      } else {
+        if name is Some(_) {
+          raise InvalidPayload
+        }
+        NodeData::ArrowFunctionExpression(
+          types,
+          parameters,
+          return_type,
+          body,
+          ((node.kind_flags >> 16) & ARROW_EXPRESSION_BODY) != 0U,
+        )
       }
     }
     ReturnStatement => NodeData::ReturnStatement(optional_node(node.p0))
@@ -310,6 +321,11 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     FunctionDeclaration(name, types, parameters, return_type, _)
     | FunctionExpression(name, types, parameters, return_type, _) =>
       (if name is Some(_) { 1 } else { 0 }) +
+      types.length() +
+      parameters.length() +
+      (if return_type is Some(_) { 1 } else { 0 }) +
+      1
+    ArrowFunctionExpression(types, parameters, return_type, _, _) =>
       types.length() +
       parameters.length() +
       (if return_type is Some(_) { 1 } else { 0 }) +
@@ -464,6 +480,28 @@ pub fn Tree::child_at(
         raise AstError::InvalidRange
       }
     }
+    ArrowFunctionExpression(types, parameters, return_type, body, _) => {
+      let mut index = index
+      if index < types.length() {
+        return self.list_at(types, index)
+      }
+      index -= types.length()
+      if index < parameters.length() {
+        return self.list_at(parameters, index)
+      }
+      index -= parameters.length()
+      if return_type is Some(return_type) {
+        if index == 0 {
+          return return_type
+        }
+        index -= 1
+      }
+      if index == 0 {
+        body
+      } else {
+        raise InvalidRange
+      }
+    }
     ConditionalExpression(condition, consequent, alternate)
     | ForInStatement(condition, consequent, alternate)
     | ForOfStatement(condition, consequent, alternate, _) =>
@@ -601,6 +639,13 @@ pub fn Tree::validate(self : Tree) -> Unit raise AstError {
         let first = self.hot[index].p0.reinterpret_as_int()
         if self.extras[first + 7] != 0U {
           raise AstError::InvalidPayload
+        }
+      }
+      ArrowFunctionExpression(_, _, _, body, expression) => {
+        let first = self.hot[index].p0.reinterpret_as_int()
+        if self.extras[first + 7] != 0U ||
+          (self.kind(body) == Block) == expression {
+          raise InvalidPayload
         }
       }
       _ => ()

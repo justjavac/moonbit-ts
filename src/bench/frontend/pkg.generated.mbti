@@ -8,6 +8,8 @@ import {
 }
 
 // Values
+pub fn arrow_corpus(Int32) -> Bytes?
+
 pub fn assignment_corpus(Int32) -> Bytes?
 
 pub fn bytes_checksum(BytesView) -> UInt64

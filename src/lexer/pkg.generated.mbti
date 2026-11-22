@@ -229,11 +229,13 @@ pub fn Scanner::checkpoint(Self) -> Checkpoint raise CheckpointError
 pub fn Scanner::comment_capacity(Self) -> Int32
 pub fn Scanner::comments(Self) -> ArrayView[Comment]
 pub fn Scanner::commit(Self, Checkpoint) -> Unit raise CheckpointError
+pub fn Scanner::current_goal(Self) -> LexicalGoal
 pub fn Scanner::diagnostic_capacity(Self) -> Int32
 pub fn Scanner::diagnostics(Self) -> ArrayView[@diagnostics.Diagnostic]
 pub fn Scanner::next(Self, goal? : LexicalGoal) -> Token
 pub fn Scanner::peek(Self, goal? : LexicalGoal) -> Token
 pub fn Scanner::position(Self) -> Int32
+pub fn Scanner::preflight_checkpoint(Self, Checkpoint, latest? : Bool) -> Unit raise CheckpointError
 pub fn Scanner::rescan_regexp(Self, Token) -> Token?
 pub fn Scanner::rescan_template(Self, Token) -> Token?
 pub fn Scanner::rewind(Self, Checkpoint) -> Unit raise CheckpointError

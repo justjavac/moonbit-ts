@@ -1,6 +1,6 @@
 # Native AST
 
-本包提供 63 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v9 保留 IDs 1–62/布局，追加 FunctionExpression / 63，与 FunctionDeclaration 共用八 word extras。既有 patterns、DIRECTIVE=2048 / USE_STRICT_DIRECTIVE=4096 保持原合同。Parser 已接入 ordinary expressions/statements、patterns、普通函数与复杂参数；async/generator/arrows/完整 for-head/context grammar 按 P2 子项接入。AST 构造能力与 grammar 接受能力分别验收，根包 justjavac/ts 重导出公共类型，方法仍由此包拥有。
+本包提供 64 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v10 保留 IDs 1–63/布局，追加 ArrowFunctionExpression / 64，与两个普通 function kinds 共用八 word extras。既有 patterns 与 directive bits 保持原合同。Parser 已接入 ordinary expressions/statements、patterns、普通函数/复杂参数与普通/async arrows；完整 await/yield/generator/for-head/context grammar 按后续 P2 子项接入。AST 构造能力与 grammar 接受能力分别验收，根包 justjavac/ts 重导出公共类型，方法仍由此包拥有。
 
 Tree 持有 SourceText 和三块主要缓冲区：16 B 的 HotNode、8 B 的 Span、UInt32 extras。字段通过 NodeData 读取；标识符和字面量返回源区间，函数使用八 word 负载，classic for 使用四 word 负载，共享子列表使用 IndexRange。NodeData 是临时值，不放进节点数组，不为每次 projection 建立 heap box；Windows x64 的实际 native C ABI 随各 schema 的证据记录，其它系统按跨系统门禁验证。下表是当前存储；ID 1～47 保留。
 
@@ -97,6 +97,7 @@ test "build a checked native block statement list with child zero" {
 | 61 | AssignmentPattern | target / initializer / 0 |
 | 62 | PatternProperty | key / value / shorthand bit 0、computed bit 1 |
 | 63 | FunctionExpression | 与 FunctionDeclaration 共用八词 extras record start / 0 / 0 |
+| 64 | ArrowFunctionExpression | 八词 extras record start / 0 / 0；name 固定 NULL_NODE、ARROW_EXPRESSION_BODY bit |
 
 `array_pattern` / `object_pattern` 接受共享 extras range，`rest_element` / `assignment_pattern` / `pattern_property` 使用直接 child IDs。Target lists 保留 explicit ArrayHole、final rest 和 source-order；structural validation 检查 property/list/target kinds 与 reserved metadata，具体 binding/assignment/strict grammar 由 parser 检查。Computed key 和 default RHS 保持普通表达式角色。
 
@@ -131,7 +132,43 @@ test "build an anonymous native function with body child zero" {
 }
 ```
 
-kind / flags 合并在热记录第一个 UInt32；kind 是低 16 位、flags 是高 16 位。SYNTHETIC / RECOVERED 是通用 flags，ASYNC / GENERATOR 仅用于函数。未知 kind、flags、非法区间和必需列表中的空节点都拒绝。
+ArrowFunctionExpression 的 projection 是 type parameters、parameters、return type?、body、expression-body Bool，traversal 跳过缺省 return type，按相同 source order 返回。`Builder.arrow_function` 要求显式 `expression_body`：false 必须为 Block、true 必须为非 Block，构造器设置 ARROW_EXPRESSION_BODY=8192；Arrow 允许 ASYNC，拒绝 GENERATOR。具体 grammar、事务与 native 验收见 [ARROWS](../../docs/ARROWS.md)。
+
+`Builder.checkpoint` 保存 owning handle 和 hot/span/extras/undo frontiers，不复制 syntax buffers。外层 checkpoint 前的 committed prefix 禁止编辑；嵌套候选对较早 outer records 的编辑保存在 inline undo journal，包括可选恢复 span。`preflight_checkpoint` 只读校验 owner/nonce/frontiers，`latest=true` 使用 commit 规则。Commit 消费最新 handle，rewind 消费该 handle 与更年轻 handles，先恢复 edits 再 truncate；finish 拒绝未关闭事务。默认最多128个 active checkpoints，0 禁用；active undo entries 受 max_nodes 约束。回滚后须丢弃 provisional NodeIds，index 可被后续 append 重用，nonce 则不复用。
+
+```mbt check
+///|
+test "transactionally build a native expression arrow" {
+  let source = @source.SourceText(
+    b"x=>x",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let builder = @ast.Builder(source)
+  let checkpoint = builder.checkpoint()
+  let parameter = builder.identifier({ start: 0, end: 1, }, role=Binding)
+  let nested = builder.checkpoint()
+  builder.recover_node(parameter, span={ start: 0, end: 4, })
+  builder.rewind(nested)
+  assert_eq(builder.span(parameter), { start: 0, end: 1, })
+  let reference = builder.identifier({ start: 3, end: 4, })
+  let arrow = builder.arrow_function(
+    builder.list([parameter]),
+    reference,
+    { start: 0, end: 4, },
+    expression_body=true,
+  )
+  builder.preflight_checkpoint(checkpoint, latest=true)
+  builder.commit(checkpoint)
+  let statement = builder.expression_statement(arrow, { start: 0, end: 4, })
+  let tree = builder.finish(
+    builder.program(builder.statement_list([statement]), { start: 0, end: 4, }),
+  )
+  assert_eq(tree.flags(arrow), @ast.ARROW_EXPRESSION_BODY)
+  tree.validate()
+}
+```
+
+kind / flags 合并在热记录第一个 UInt32；kind 是低 16 位、flags 是高 16 位。SYNTHETIC / RECOVERED 是通用 flags，ASYNC 用于函数与 arrow，GENERATOR 仅用于普通 function kinds。未知 kind、flags、非法区间和必需列表中的空节点都拒绝。
 
 Schema v3 的 NumericLiteral 另允许 LEGACY_OCTAL_NUMBER / LEGACY_NON_OCTAL_NUMBER（16/32），StringLiteral 另允许 LEGACY_OCTAL_STRING_ESCAPE / LEGACY_NON_OCTAL_STRING_ESCAPE（64/128）。这些是 AST 的语法事实，数值位与 lexer flags 分开翻译，不能把任意 token.flags 直接复制到节点。其它 kind 不允许这些 bits；即使关闭 token 表，后续 strict/parameter 检查仍可读取原始 literal 义务。该扩展不增加 HotNode、Span 或 NodeData 的字段大小。
 

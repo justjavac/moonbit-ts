@@ -127,21 +127,21 @@ test "deep labels and nested clauses respect work depth node and owning result b
 }
 
 ///|
-test "empty switch uses exactly three nodes and six grammar advances" {
+test "empty switch uses three nodes six advances and charged arrow lookahead" {
   let source = input(b"switch(x){}")
   let result = @parser.parse(
     source,
     lang=JavaScript,
     max_nodes=3,
-    max_work=source.length() + 6,
+    max_work=source.length() + 7,
   )
   assert_false(result.has_errors())
   assert_eq(result.tree.node_count(), 3)
   assert_eq(result.tree.extras_count(), 1)
   for
     (nodes, work, expected) in [
-      (2, source.length() + 6, @diagnostics.Code::NodeBudgetExceeded),
-      (3, source.length() + 5, WorkBudgetExceeded),
+      (2, source.length() + 7, @diagnostics.Code::NodeBudgetExceeded),
+      (3, source.length() + 6, WorkBudgetExceeded),
     ] {
     let stopped = @parser.parse(
       source,

@@ -80,6 +80,12 @@ fn mode_signature(tree : @ast.Tree) -> Array[UInt64] raise {
         signature.push(parameters.length().to_uint64())
         signature.push(if return_type is Some(_) { 1UL } else { 0UL })
       }
+      ArrowFunctionExpression(types, parameters, return_type, _, expression) => {
+        signature.push(types.length().to_uint64())
+        signature.push(parameters.length().to_uint64())
+        signature.push(if return_type is Some(_) { 1UL } else { 0UL })
+        signature.push(if expression { 1UL } else { 0UL })
+      }
       PatternProperty(_, _, shorthand, computed) => {
         signature.push(if shorthand { 1UL } else { 0UL })
         signature.push(if computed { 1UL } else { 0UL })

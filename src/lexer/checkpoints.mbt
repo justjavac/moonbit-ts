@@ -130,6 +130,22 @@ fn Scanner::checkpoint_stack(
 }
 
 ///|
+/// Read-only handle validation for a transaction shared with AST/parser state.
+///
+/// Preflight every participant before consuming any handle. latest=true uses
+/// the commit rule; false permits rewinding an ancestor and its younger handles.
+pub fn Scanner::preflight_checkpoint(
+  self : Scanner,
+  checkpoint : Checkpoint,
+  latest~ : Bool = false,
+) -> Unit raise CheckpointError {
+  let active = self.checkpoint_stack(checkpoint)
+  if latest && checkpoint.depth != active.length() - 1 {
+    raise NotLatest
+  }
+}
+
+///|
 /// Commit only the latest handle without altering current token/diagnostic tables.
 pub fn Scanner::commit(
   self : Scanner,

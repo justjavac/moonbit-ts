@@ -106,7 +106,7 @@ fn Context::pattern_error(
       parameters=[Text(reason)],
     ),
   )
-  self.builder.recover_node(id)
+  self.builder.recover_node(id, span~)
 }
 
 ///|

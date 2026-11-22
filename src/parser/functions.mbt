@@ -110,16 +110,16 @@ fn Context::function(
 ) -> Parsed raise {
   self.enter()
   let token = self.current
-  let strict_before = self.strict
-  let functions = self.functions
-  let loops = self.loops
-  let switches = self.switches
-  let label_base = self.label_base
+  let frame = self.save_frame()
   let label_length = self.labels.length()
   let parameter_base = self.parameter_scratch.length()
   let scratch_base = self.scratch.length()
   let quasi_base = self.quasi_scratch.length()
   self.advance()
+  if !declaration {
+    self.await_context = false
+    self.yield_context = false
+  }
   let name_token = self.current
   let name = if name_token.kind.is_identifier_name() {
     Some(self.binding_pattern().id)
@@ -129,11 +129,16 @@ fn Context::function(
     }
     None
   }
-  self.functions = functions + 1
+  self.functions = frame.functions + 1
+  self.new_target = true
+  self.await_context = false
+  self.yield_context = false
+  self.in_parameters = true
   self.loops = 0
   self.switches = 0
   self.label_base = label_length
   let parameters = self.formal_parameters()
+  self.in_parameters = false
   let body = if self.current.kind == LeftBrace {
     self.block(directives=true)
   } else {
@@ -160,11 +165,7 @@ fn Context::function(
     duplicates=self.strict || !parameters.simple,
   )
   self.parameter_scratch.truncate(parameter_base)
-  self.strict = strict_before
-  self.functions = functions
-  self.loops = loops
-  self.switches = switches
-  self.label_base = label_base
+  self.restore_frame(frame)
   self.labels.truncate(label_length)
   self.scratch.truncate(scratch_base)
   self.quasi_scratch.truncate(quasi_base)

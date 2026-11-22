@@ -1,6 +1,6 @@
 # Native JS parser 实施合同
 
-本文件落实 JS parser 的设计与生成合同。P2-01/P2-02 已验收普通表达式和 statement 框架，P2-03.01 已验收 binding/assignment pattern 核心；P2-03.02 接入普通函数/复杂参数，合同见 [FUNCTIONS](FUNCTIONS.md)。当前 schema 9 / 63 kinds 保留旧 IDs、16 B hot / 8 B Span 与共享 extras，追加 FunctionExpression；diagnostics schema 16。完整 JS grammar 按 IMPLEMENTATION 的 47 个 P2 子项继续实施，regexp pattern grammar 归 P2-06，实际状态由 PROGRESS 和证据记录。
+本文件落实 JS parser 的设计与生成合同。P2-01/P2-02、patterns 与普通函数/复杂参数已验收；P2-03.03 接入普通/async arrows、单次 cover、同步事务与有界拒绝缓存，合同见 [ARROWS](ARROWS.md)。当前 schema 10 / 64 kinds 保留旧 IDs、16 B hot / 8 B Span 与共享 extras，追加 ArrowFunctionExpression；diagnostics schema 17。完整 JS grammar 按 IMPLEMENTATION 的 47 个 P2 子项继续实施，regexp pattern grammar 归 P2-06，实际状态由 PROGRESS 和证据记录。
 
 ## 规则来源与语法归属
 
@@ -118,6 +118,8 @@ P2-03.01 的 FACT_PATTERN_COVER=4194304 保持在既有 Parsed facts word，plai
 P2-01.09 的 missing-property 恢复保留 caller-owned colon/question/operator/postfix/closing tokens，使用空-span RECOVERED ErrorNode，避免 a?b.:c 的假 missing-colon cascade。非法 node budget 单独返回 NodeBudgetExceeded；source work 在 scanner 创建前预付，charge/enter 失败不重置已耗 work/depth。正常或非终止错误返回恢复 scratch/quasi_scratch/depth；终止预算丢弃整个未发布 Context，发布 constant-size owning empty Program。两种 parens、token/comment policies 分别比较除显式 parens 外的所有节点字段、raw bytes、source-order、spans、diagnostics 与 token traces；终止预算不承诺原 Context 可复用。旧 source/AST snapshots 和失败后的 printer inputs 保持只读。
 
 在 speculative grammar 扫描之前保存 scanner checkpoint、未发布AST hot/span/extras长度、diagnostic/scratch长度和context frame有效状态。失败同步truncate/恢复，成功结束事务；公开 Tree仍由 finish一次发布，旧source、owning值和NodeRef保留已有generation契约。AST/scanner nonce、已耗work与拒绝缓存不回滚。
+
+普通 parenthesized covers 在同一表达式入口解析一次，=> 出现才重分类 binding targets；async/call 歧义先预检全部 scanner/AST/parser owners 再 commit/rewind。Nested AST edits 记录旧 HotNode 与 cold span，prefix/nonce/latest 规则在写入前检查，finish 拒绝 open transactions。原生入口的有效 max_depth 上限128；更大的请求仍返回安全的结构化 stop，不提高宿主 C 栈深度。
 
 拒绝缓存的key包含source-local offset、Lang/source_type、lexicalgoal和影响该production的strict/await/yield/NoIn/class/cover等bits；不同context可以在同一位置尝试。budget计入实际推测/lookahead工作，既不复位计数，也不把重复扫描当成免费操作。默认不构建cookedStore；按需cache保持source-local，不能只truncate文字buffer而保留悬空intern映射。
 

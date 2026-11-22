@@ -20,7 +20,7 @@ test "diagnostics preserve byte spans and copy mutable parameter scratch" {
 
 ///|
 test "numeric diagnostics preserve existing stable identities" {
-  assert_eq(@diagnostics.SCHEMA_VERSION, 16U)
+  assert_eq(@diagnostics.SCHEMA_VERSION, 17U)
   assert_eq(@diagnostics.Code::InvalidIdentifier.id(), 1009U)
   assert_eq(@diagnostics.Code::InvalidIdentifierEscape.id(), 1010U)
   let diagnostic = @diagnostics.Diagnostic(InvalidNumber, { start: 3, end: 9, })
@@ -105,6 +105,7 @@ test "operator diagnostics append stable identities and distinct messages" {
     (DuplicateParameter, 1039U),
     (InvalidParameter, 1040U),
     (StrictNonSimpleParameters, 1041U),
+    (LineTerminatorBeforeArrow, 1042U),
   ]
   let messages : Map[String, Unit] = Map([])
   for (code, expected) in codes {

@@ -12,7 +12,7 @@ fn Context::meta_property(
   let span : @source.Span = { start: keyword.span.start, end: property.end, }
   let expected = if is_new { b"target" } else { b"meta" }
   let valid_context = if is_new {
-    self.functions > 0 || self.source_type == CommonJs
+    self.new_target
   } else {
     self.source_type == Module
   }
