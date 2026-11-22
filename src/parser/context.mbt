@@ -143,6 +143,8 @@ priv struct Context {
   mut steps : Int32
   mut functions : Int32
   mut new_target : Bool
+  mut super_property : Bool
+  mut super_call : Bool
   mut await_context : Bool
   mut yield_context : Bool
   mut in_parameters : Bool

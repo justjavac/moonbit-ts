@@ -153,6 +153,8 @@ fn Context::function(
   }
   self.functions = frame.functions + 1
   self.new_target = true
+  self.super_property = false
+  self.super_call = false
   self.await_context = is_async
   self.yield_context = is_generator
   self.in_parameters = true
@@ -161,30 +163,15 @@ fn Context::function(
   self.label_base = label_length
   let parameters = self.formal_parameters()
   self.in_parameters = false
-  let body = if self.current.kind == LeftBrace {
-    self.block(directives=true)
-  } else {
-    self.error(UnexpectedToken, self.current.span)
-    let span : @source.Span = {
-      start: self.current.span.start,
-      end: self.current.span.start,
-    }
-    Parsed::{
-      id: self.builder.block(self.builder.list([]), span, flags=@ast.RECOVERED),
-      start: span.start,
-      end: span.end,
-      facts: 0U,
-    }
-  }
+  let body = self.function_body()
   if self.strict && name is Some(name) && self.builder.kind(name) == Identifier {
     self.strict_binding_name(name_token)
   }
-  if !parameters.simple && self.function_strict_directive(body.id) is Some(span) {
-    self.error(StrictNonSimpleParameters, span)
-  }
-  self.validate_parameter_names(
+  self.validate_formals(
+    parameters,
     parameter_base,
-    duplicates=is_async || is_generator || self.strict || !parameters.simple,
+    body.id,
+    unique=is_async || is_generator,
   )
   self.parameter_scratch.truncate(parameter_base)
   self.restore_frame(frame)
@@ -213,6 +200,44 @@ fn Context::function(
   }
   self.leave()
   { id, start: span.start, end: span.end, facts: 0U, }
+}
+
+///|
+/// Require a function block while leaving a missing body's caller token intact.
+fn Context::function_body(self : Context) -> Parsed raise {
+  if self.current.kind == LeftBrace {
+    self.block(directives=true)
+  } else {
+    self.error(UnexpectedToken, self.current.span)
+    let span : @source.Span = {
+      start: self.current.span.start,
+      end: self.current.span.start,
+    }
+    {
+      id: self.builder.block(self.builder.list([]), span, flags=@ast.RECOVERED),
+      start: span.start,
+      end: span.end,
+      facts: 0U,
+    }
+  }
+}
+
+///|
+/// Validate simple/non-simple and unique headers after body directives are known.
+fn Context::validate_formals(
+  self : Context,
+  parameters : FormalParameters,
+  parameter_base : Int32,
+  body : @ast.NodeId,
+  unique~ : Bool,
+) -> Unit raise {
+  if !parameters.simple && self.function_strict_directive(body) is Some(span) {
+    self.error(StrictNonSimpleParameters, span)
+  }
+  self.validate_parameter_names(
+    parameter_base,
+    duplicates=unique || self.strict || !parameters.simple,
+  )
 }
 
 ///|

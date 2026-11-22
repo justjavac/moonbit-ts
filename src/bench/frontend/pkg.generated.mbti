@@ -32,6 +32,8 @@ pub fn expression_corpus(Int32) -> Bytes?
 
 pub fn function_corpus(Int32) -> Bytes?
 
+pub fn object_method_corpus(Int32) -> Bytes?
+
 pub fn operator_corpus(Int32) -> Bytes?
 
 pub fn pattern_corpus(Int32) -> Bytes?

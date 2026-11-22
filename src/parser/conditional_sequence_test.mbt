@@ -93,7 +93,7 @@ test "variable initializer commas separate declarations while grouped commas rem
 test "argument array and object roles separate list commas from grouped expressions" {
   let result = @parser.parse(
     input(
-      b"f(a,b?c:d,(e,f),g=h,...(i,j));[a,b?c:d,(e,f),g=h];({[a,b]:(c,d),x:e?f:g,...(h,i)});",
+      b"f(a,b?c:d,(e,f),g=h,...(i,j));[a,b?c:d,(e,f),g=h];({[(a,b)]:(c,d),x:e?f:g,...(h,i)});",
     ),
     lang=JavaScript,
     preserve_parens=false,

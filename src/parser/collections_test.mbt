@@ -200,7 +200,7 @@ test "collection recovery preserves container boundaries and source budgets" {
     bytes in [
       b"[a b];next();", b"[...];next();", b"[a;next();", b"({,a:1});next();", b"({a:});next();",
       b"({[k]});next();", b"({#x:1});next();", b"({1});next();", b"({a=1});next();",
-      b"({m(){return 1;},a:2});", b"({get x(){return 1;},a:2});", b"({a:'\xff',b:2});next();",
+      b"({m(){super();},a:2});", b"({get x(a){return 1;},a:2});", b"({a:'\xff',b:2});next();",
       b"({'\\xGG_____':a});", b"({'__pro\\u{110000}':a});",
     ] {
     let result = @parser.parse(input(bytes), lang=JavaScript)

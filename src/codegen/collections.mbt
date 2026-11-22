@@ -28,7 +28,7 @@ fn Printer::array(
 }
 
 ///|
-/// Emit plain init/shorthand/computed properties; method forms remain later work.
+/// Emit data/method/accessor properties from their independent schema facts.
 fn Printer::property(
   self : Printer,
   id : @ast.NodeId,
@@ -36,8 +36,15 @@ fn Printer::property(
   let span = self.tree.span(id)
   self.comments_before(span.start)
   guard self.tree.data(id)
-    is ObjectProperty(key, value, Init, false, shorthand, computed) else {
+    is ObjectProperty(key, value, kind, is_method, shorthand, computed) else {
     raise InvalidPayload
+  }
+  if is_method || kind != Init {
+    if shorthand || (is_method && kind != Init) {
+      raise InvalidPayload
+    }
+    self.object_method(key, value, kind, computed)
+    return
   }
   if shorthand {
     if computed ||
@@ -50,7 +57,7 @@ fn Printer::property(
   } else {
     if computed {
       self.write(b"[")
-      self.expression(key, 0)
+      self.expression(key, 2)
       self.comments_before(self.tree.span(value).start)
       self.write(b"]")
     } else {

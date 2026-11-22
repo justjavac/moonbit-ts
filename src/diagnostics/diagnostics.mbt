@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 18U
+pub const SCHEMA_VERSION : UInt32 = 19U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -53,6 +53,10 @@ pub(all) enum Code {
   LineTerminatorBeforeArrow
   AwaitInParameters
   YieldInParameters
+  InvalidAccessorParameters
+  InvalidSuperExpression
+  InvalidSuperProperty
+  InvalidSuperCall
 }
 
 ///|
@@ -106,6 +110,10 @@ pub fn Code::id(self : Code) -> UInt32 {
     LineTerminatorBeforeArrow => 1042U
     AwaitInParameters => 1043U
     YieldInParameters => 1044U
+    InvalidAccessorParameters => 1045U
+    InvalidSuperExpression => 1046U
+    InvalidSuperProperty => 1047U
+    InvalidSuperCall => 1048U
   }
 }
 
@@ -232,6 +240,13 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
     AwaitInParameters =>
       "An await expression is forbidden in formal parameters."
     YieldInParameters => "A yield expression is forbidden in formal parameters."
+    InvalidAccessorParameters => "Invalid getter or setter parameter list."
+    InvalidSuperExpression =>
+      "Super must be followed by a member access or argument list."
+    InvalidSuperProperty =>
+      "Super property access requires a method's lexical HomeObject."
+    InvalidSuperCall =>
+      "Super calls require a derived constructor's lexical permission."
   }
 }
 

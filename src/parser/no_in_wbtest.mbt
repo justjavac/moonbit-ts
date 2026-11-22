@@ -28,6 +28,8 @@ fn expression_prefix(
     steps: 0,
     functions: 0,
     new_target: false,
+    super_property: false,
+    super_call: false,
     await_context: false,
     yield_context: false,
     in_parameters: false,

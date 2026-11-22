@@ -4,6 +4,8 @@
 priv struct GrammarFrame {
   functions : Int32
   new_target : Bool
+  super_property : Bool
+  super_call : Bool
   await_context : Bool
   yield_context : Bool
   in_parameters : Bool
@@ -18,6 +20,8 @@ fn Context::save_frame(self : Context) -> GrammarFrame {
   {
     functions: self.functions,
     new_target: self.new_target,
+    super_property: self.super_property,
+    super_call: self.super_call,
     await_context: self.await_context,
     yield_context: self.yield_context,
     in_parameters: self.in_parameters,
@@ -32,6 +36,8 @@ fn Context::save_frame(self : Context) -> GrammarFrame {
 fn Context::restore_frame(self : Context, frame : GrammarFrame) -> Unit {
   self.functions = frame.functions
   self.new_target = frame.new_target
+  self.super_property = frame.super_property
+  self.super_call = frame.super_call
   self.await_context = frame.await_context
   self.yield_context = frame.yield_context
   self.in_parameters = frame.in_parameters

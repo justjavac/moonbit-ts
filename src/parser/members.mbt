@@ -68,6 +68,10 @@ fn Context::static_member(
   optional : Bool,
 ) -> Parsed raise {
   let property = self.property_name()
+  if self.builder.kind(object_node.id) == SuperExpression &&
+    (property.facts & FACT_PRIVATE_MEMBER) != 0U {
+    self.error(InvalidPrivateName, self.builder.span(property.id))
+  }
   let flags = if (property.facts & FACT_MISSING_PROPERTY) != 0U {
     @ast.RECOVERED
   } else {

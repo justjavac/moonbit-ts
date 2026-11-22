@@ -45,6 +45,7 @@ fn Context::new_expression(self : Context) -> Parsed raise {
       self.error(InvalidPrivateName, { start: callee.start, end: callee.end, })
     }
     if self.current.kind == QuestionDot ||
+      self.builder.kind(callee.id) == SuperExpression ||
       (callee.facts & FACT_NEW_FORBIDDEN) != 0U {
       self.error(InvalidNewCallee, {
         start: keyword.span.start,

@@ -1,6 +1,36 @@
 # Native AST
 
-本包提供 66 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v11 保留 IDs 1–64/布局，追加 AwaitExpression65 / YieldExpression66；function/arrow 继续共用八 word extras，suspension nodes 直接使用热记录。Parser 已接入 ordinary expressions/statements、patterns、函数/复杂参数、普通/async arrows 与 async/generator/await/yield；完整 methods/class/for-head/context grammar 按后续 P2 子项接入。AST 构造能力与 grammar 接受能力分别验收，根包 justjavac/ts 重导出公共类型，方法仍由此包拥有。
+本包提供 66 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v11 保留 IDs 1–64/布局，追加 AwaitExpression65 / YieldExpression66；function/arrow 继续共用八 word extras，suspension nodes 直接使用热记录。Parser 已接入 ordinary expressions/statements、patterns、函数/复杂参数、普通/async arrows、async/generator/await/yield 与对象 methods/accessors/HomeObject；完整 class/for-head/context grammar 按后续 P2 子项接入。AST 构造能力与 grammar 接受能力分别验收，根包 justjavac/ts 重导出公共类型，方法仍由此包拥有。
+
+对象方法复用 ObjectProperty34 与匿名 FunctionExpression63，SuperExpression22 是无 child 的热记录。Init/method=true 表示普通方法，Get/Set/method=false 表示访问器；ASYNC/GENERATOR 在 function flags 中。Builder/validate 检查存储和引用，grammar/arity/HomeObject 由 parser 校验，printer 拒绝不一致的访问器 payload。
+
+```mbt check
+///|
+test "typed native getter uses existing property and anonymous function schema" {
+  let source = @source.SourceText(
+    b"x",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let span : @source.Span = { start: 0, end: 1, }
+  let builder = @ast.Builder(source)
+  let key = builder.identifier(span, role=Name)
+  let empty = builder.list([])
+  let body = builder.block(empty, span)
+  let function = builder.function_expression(None, empty, body, span)
+  let getter = builder.property(key, function, span, kind=Get)
+  let object_node = builder.object_expression(builder.list([getter]), span)
+  let statement = builder.expression_statement(object_node, span)
+  let tree = builder.finish(
+    builder.program(builder.statement_list([statement]), span),
+  )
+  tree.validate()
+  assert_eq(
+    tree.data(getter),
+    ObjectProperty(key, function, Get, false, false, false),
+  )
+  assert_eq(tree.child_at(getter, 1), function)
+}
+```
 
 Tree 持有 SourceText 和三块主要缓冲区：16 B 的 HotNode、8 B 的 Span、UInt32 extras。字段通过 NodeData 读取；标识符和字面量返回源区间，函数使用八 word 负载，classic for 使用四 word 负载，共享子列表使用 IndexRange。NodeData 是临时值，不放进节点数组，不为每次 projection 建立 heap box；Windows x64 的实际 native C ABI 随各 schema 的证据记录，其它系统按跨系统门禁验证。下表是当前存储；ID 1～47 保留。
 

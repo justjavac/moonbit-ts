@@ -71,9 +71,10 @@ async fn main {
     ["functions"] => ("p2-03-02", "P2-03.02", "functions", [1, 16, 128], 320)
     ["arrows"] => ("p2-03-03", "P2-03.03", "arrows", [1, 16, 128], 393)
     ["suspension"] => ("p2-03-04", "P2-03.04", "suspension", [1, 16, 128], 483)
+    ["methods"] => ("p2-03-05", "P2-03.05", "methods", [1, 16, 128], 574)
     _ =>
       abort(
-        "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension] [revision]",
+        "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods] [revision]",
       )
   }
   let base = "docs/evidence/\{task}-summary\{suffix}"

@@ -13,7 +13,7 @@ pub fn expression_corpus(groups : Int32) -> Bytes? {
     assignment_corpus(1).unwrap(),
   ]
   let output = @buffer.Buffer(capacity=groups * 2048)
-  output.write_bytes(b"// moonbit-ts P2 ordinary expression corpus v1\n")
+  output.write_bytes(b"// moonbit-ts P2 ordinary expression corpus v2\n")
   for _ in 0..<groups {
     for family in families {
       output.write_bytes(family)

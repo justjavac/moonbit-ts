@@ -1,25 +1,25 @@
 # moonbit-ts 进度与验收记录
 
 > 更新：2026-11-23。范围与任务定义：[IMPLEMENTATION.md](IMPLEMENTATION.md)；架构与性能依据：[PLAN.md](PLAN.md)。
-> 本文件记录实际工作。实施 goal active，P0/P1与Windows G0/G1已验收；P2前20/47子项及P2-01/P2-02父项DONE，下一P2-03.05。
+> 本文件记录实际工作。实施 goal active，P0/P1与Windows G0/G1已验收；P2前21/47子项及P2-01/P2-02父项DONE，下一P2-03.06。
 
 ## 1. 当前快照
 
 | 项目 | 当前状态 |
 | --- | --- |
 | 当前阶段 | P0 / P1 已通过，P2-01/P2-02 父项 DONE，实施 P2-03 |
-| 下一项 | P2-03.05 object methods/accessors、async/generator members与HomeObject |
-| 进行中的代码任务 | 0；P2-03.04 DONE，P2-03.05 READY；完整goal active，按依赖继续 |
+| 下一项 | P2-03.06 完整heads/for-await/Annex B与Tc39V1资源声明 |
+| 进行中的代码任务 | 0；P2-03.05 DONE，P2-03.06 READY；完整goal active，按依赖继续 |
 | 近期任务完成 | 24 / 24（P0 / P1） |
 | 后续工作包验收 | 2 / 48（P2～P8，进入阶段前拆子任务） |
-| P2 必需子项 | 20 / 47 DONE；ordinary expressions/statements/patterns/functions/arrows、async/generator/await/yield、复杂参数/strict/单次cover/同步事务与native基线已验收；methods/HomeObject/完整heads等待其余子项 |
+| P2 必需子项 | 21 / 47 DONE；ordinary expressions/statements/patterns/functions/arrows、async/generator/await/yield、对象methods/accessors/HomeObject、复杂参数/strict/单次cover/同步事务与native基线已验收；完整heads/for-await/using等待其余子项 |
 | 核心父项登记 | 72，26 个 DONE 项；不是工程工时百分比 |
 | 阶段门禁通过 | 2 / 9；G0 / G1 为 Windows x64 原型与 lexer 验收 |
-| 源码基线 | ordinary expression/50operators、statements/declarations/NoIn、clauses/jumps、strict/directive/Annex B、patterns/functions/arrows、async/generator/await/yield与复杂参数；单次cover、lexical new.target、同步事务/undo span、内联attempt及有界拒绝缓存，AST v11/66kinds、diagnostics v18；ResourceManagement默认Disabled/Tc39V1能力诊断，lexer v3；完整grammar待后续 |
+| 源码基线 | ordinary expression/50operators、statements/declarations/NoIn、clauses/jumps、strict/directive/Annex B、patterns/functions/arrows、async/generator/await/yield与复杂参数；对象methods/accessors/HomeObject已实现，独立super property/call与lexical arrows、单次cover/同步事务、有界拒绝缓存，AST v11/66kinds、diagnostics v19；ResourceManagement默认Disabled/Tc39V1能力诊断，lexer v3；完整grammar待后续 |
 | 模块配置 | justjavac/ts；MIT、默认 native、source = src |
 | 本次核对的工具链 | moon 0.1.20261118；moonc v0.10.21+dee3bb8d7-nightly |
-| 功能验证 | 当前529native/debug/release、15commands通过；P2-03.04十二样本0/12→12/12、3456policies/384round trips/120anchors、1304替换组合×3goals×8policies=31296checks、UTF8/UTF16、513-entry duplicates/256层预算、64name frames/32NoIn；双C ABI/32definitions与139unchanged fingerprints；旧固定12statement/13expression pairs、1negative diagnostic、19,008generated/9,504round trips继续通过 |
-| 性能验证 | P2-03.04成功Module语料61,825nodes/205,624bytes、6000raw samples/六PID/双C ABI/139unchanged fingerprints；parse-core median off/on12.1254/13.3321ms但p9961.6076/72.8877ms；consume98.5739/107.54245ms、batch10 1003.12345/1072.27725ms；Private retainedΔ2.0234375/3.89453125MiB、after-releaseΔ1.015625/1.53515625MiB；16group batch分组、大size tails与全部历史残留/Some[Token]继续P8-01 |
+| 功能验证 | 当前550native/debug/release、15commands与机器验收通过；P2-03.05十六样本0/16→16/16、3808policies/456round trips/144anchors、1608替换组合×3goals×8policies=38592checks、96method frames/4computed-super/4cache keys/32NoIn、UTF8/UTF16与513-entry/256层预算；双C ABI/48definitions与167unchanged fingerprints；旧12statement/13expression pairs和19,008generated/9,504round trips继续通过；旧v1裸computed comma语料限制保留 |
+| 性能验证 | P2-03.05成功Module语料73,473nodes/231,350bytes、6000raw samples/六PID/双C ABI/167unchanged fingerprints；core median off/on12.3959/13.8263ms但p9966.7358/74.1044ms；consume109.7413/115.3818ms、batch10 1089.85225/1155.39ms；Private retainedΔ4.02734375/5.23828125MiB、after-release medianΔ0.2578125/1.02734375MiB；16group batch分组、tails与全部历史残留继续P8-01 |
 | 实际阻塞 | 未登记；未满足前置依赖的任务保持 TODO |
 
 文档完成不计为编译器实现；当前源码和实际验证以任务表及证据为准。
@@ -90,7 +90,7 @@
 | P1-14 | lexer 门禁 G1 | DONE | Codex | docs/evidence/P1-14.md、G1.md；193 native tests、3 工具 tests、20 进度自测、98.63% lexer / 95.40% core、35 digests / 7 measured source 通过 |
 | P2-01 | JS 表达式 | DONE | Codex | docs/evidence/P2-01.10.md；10/10必需子项DONE，ordinary expression/reference/native基线；完整primary交叉项按G2联调 |
 | P2-02 | JS 语句、声明与 ASI | DONE | Codex | docs/evidence/P2-02.06.md；6/6必需子项DONE，普通statements/NoIn/strict/directive/Annex B、固定/生成/recovery/native基线；完整patterns/functions等交叉项按P2-03/G2联调 |
-| P2-03 | pattern、function 与 arrow | IN_PROGRESS | Codex | 4/7必需子项DONE；docs/evidence/P2-03.04.md；patterns/functions/arrows/async/generator/await/yield/参数义务、单次cover/同步事务/native基线已验收；下一.05 methods/accessors/HomeObject |
+| P2-03 | pattern、function 与 arrow | IN_PROGRESS | Codex | 5/7必需子项DONE；docs/evidence/P2-03.05.md；patterns/functions/arrows/async/generator/await/yield/methods/accessors/HomeObject/参数义务、单次cover/同步事务/native基线已验收；下一.06 完整heads/for-await/using |
 | P2-04 | class、private 与 super | TODO | — | — |
 | P2-05 | 模块目标与 import / export | TODO | — | — |
 | P2-06 | regexp pattern 语法 | TODO | — | — |
@@ -163,8 +163,8 @@
 | P2-03.02 | function expression/declaration/parameters | DONE | Codex | docs/evidence/P2-03.02.md；473native/debug/release、八样本1/8→8/8、1584+24policy checks/288round trips/32anchor/6budget、双C ABI/FormalParameters12/ParameterSlot16、6000samples/六PID/79unchanged fingerprints；残留/tails/batch分组继续P8-01 |
 | P2-03.03 | arrow/async cover/事务 | DONE | Codex | docs/evidence/P2-03.03.md；507native/debug/release、2184policy checks/384round trips/40anchor/1918mutations、双C ABI/ArrowAttempt20/ParserState108/ParserCheckpoint280、6000samples/六PID/117unchanged fingerprints；缓存/栈/恢复span真实失败及tails/残留保留 |
 | P2-03.04 | async/generator/await/yield/strict义务 | DONE | Codex | docs/evidence/P2-03.04.md；529native debug/release、3456policies/384round trips/120anchors/31296mutation checks、双C ABI/32definitions、6000samples/六PID/139unchanged fingerprints；negative diagnostic单独验收，recovery AST继续.07/G2 |
-| P2-03.05 | object methods/accessors/HomeObject | READY | — | 依赖P2-03.04已完成；复用function/parameter核心，接入property forms、arity与super边界 |
-| P2-03.06 | patterns/for-await/AnnexB联调 | TODO | — | — |
+| P2-03.05 | object methods/accessors/HomeObject | DONE | Codex，2026-11-23 | docs/evidence/P2-03.05.md；p2-03-05-acceptance.json与自检通过；16CLI样本0/16→16/16，550debug/release、3808policies/456round trips/144anchors/38592mutation checks、双C ABI/48definitions、6000samples/六PID/167unchanged fingerprints；tails/batch/Private变化继续P8-01 |
+| P2-03.06 | patterns/for-await/AnnexB联调 | READY | — | 依赖P2-03.05已验收；docs/HEADS_AND_RESOURCES.md准备合同与固定RESOURCE_MANAGEMENT规则，先做真实native before |
 | P2-03.07 | function/arrow/pattern oracle/native | TODO | — | — |
 | P2-04.01 | class/heritage/strict框架 | TODO | — | — |
 | P2-04.02 | fields/private/computed/initializers | TODO | — | — |
@@ -197,7 +197,7 @@
 | --- | --- | --- | --- |
 | G0 | 原型、布局、接口和 native 基线 | PASSED | docs/evidence/G0.md；P0-01～P0-10 DONE，Windows x64 原型与进度 / 证据核对通过 |
 | G1 | 完整 lexer 与原生差分 / 基准 | PASSED | docs/evidence/G1.md；P1 全部 DONE，能力矩阵、native coverage、35 源码 / 7 measured source 一致性通过 |
-| G2 | 完整 JS parser | IN_PROGRESS | P2前20/47子项DONE，P2-01/P2-02父项DONE；expressions/statements/patterns/functions/arrows/async/generator/await/yield与native基线；完整grammar按P2必需子项联调 |
+| G2 | 完整 JS parser | IN_PROGRESS | P2前21/47子项DONE，P2-01/P2-02父项DONE；expressions/statements/patterns/functions/arrows/async/generator/await/yield/methods/accessors/HomeObject与native基线；完整grammar按P2必需子项联调 |
 | G3 | TS / d.ts / JSX / TSX parser | NOT_STARTED | — |
 | G4 | 完整前端、基础 Program、printer / maps | NOT_STARTED | — |
 | G5 | 非类型依赖转译首版 | NOT_STARTED | — |
@@ -273,6 +273,7 @@ P2～P8 在进入阶段前拆子任务，使用 P2-01.01 这样的稳定 ID，�
 | P2-03.02 functions语料：16group consume1.9936/2.1939ms但batch平均单次7.902325/8.23324ms；大size consume p99100.1684/107.9582ms；after-release Private1.015625/1.91015625MiB | P8-01 | TODO；6000raw samples/六PID/79unchanged fingerprints保存，重复session/实际对象/RC/allocator与CPU定位待验收；OS counter不能确认无泄漏 |
 | P2-03.03 arrows语料：16group consume2.735/2.90675ms但batch平均单次11.465345/11.84091ms；大size core p9959.5909/64.4639ms、consume p99120.0897/119.8102ms、print-on p99123.2238ms；after-release Private1.01171875/1.53515625MiB | P8-01 | TODO；6000raw samples/六PID/117unchanged fingerprints保存，场景/轮次/尾部与RC/allocator/CPU定位待验收；不以median或OS counters宣称收敛/无泄漏 |
 | P2-03.04 suspension语料：16group consume3.0089/3.184ms但batch平均单次12.427315/12.980015ms；大size core p9961.6076/72.8877ms、consume p99130.6633/138.7766ms、print-on p99138.4842ms；after-release Private1.015625/1.53515625MiB | P8-01 | TODO；6000raw samples/六PID/139unchanged fingerprints保存，场景/轮次/tails、重复session和实际RC/allocator/CPU成因待定位；不用不同语料和边界推导速度比/释放成本 |
+| P2-03.05 methods语料：16group consume3.2321/3.57055ms但batch平均单次13.3816/13.877335ms；大size core p9966.7358/74.1044ms、consume p99136.1639/150.0788ms、print-on p99122.8249ms；after-release median Private0.2578125/1.02734375MiB | P8-01 | TODO；6000raw samples/六distinct PID/167unchanged fingerprints与24per-round stats保存；tails/batch/重复session及动态RC/allocator/CPU成因待定位，不从OS counters确认无泄漏 |
 
 P5 的局部转译门禁通过不能关闭这些事项；G7 / G8 需要全部有相应证据。
 
@@ -326,8 +327,9 @@ P5 的局部转译门禁通过不能关闭这些事项；G7 / G8 需要全部有
 | 2026-11-22 | 完成普通function declaration/expression、复杂/default/rest参数、参数前frame/strict/duplicate与原Token复用/digest槽、shared AST/printer；保留真实失败/回归/C/时间/内存 | P2-03.02 DONE，18/47子项；473native/debug/release、八样本1/8→8/8、双C ABI/FormalParameters12/ParameterSlot16、6000samples/六PID/79unchanged hashes；batch分组/consume tails/Private残留继续P8-01；.03 READY |
 | 2026-11-22 | 完成普通/async arrows、单次cover、同步checkpoint/preflight/undo span、独立return/new.target/await/yield frame、有界标量拒绝缓存与内联attempt/state；保留缓存重复/栈/恢复范围/工具真实失败与原始采样 | P2-03.03 DONE，19/47子项；507native/debug/release、十二样本2/12→12/12、2184policies/384round trips/40anchors/1918mutations、双C ABI、6000samples/六PID/117unchanged fingerprints；16group batch/大size core tails/Private残留继续P8-01；.04 READY |
 | 2026-11-23 | 完成async/generator/async generator、Await/Yield/yield*、name/header/body许可、canonical duplicate/strict参数义务及cover islands补验；保留工具/测试失败、负例诊断与原生证据 | P2-03.04 DONE，20/47子项；529native/debug/release、十二样本0/12→12/12、3456policies/384round trips/120anchors/31296mutation checks、双C ABI/32definitions、6000samples/六PID/139unchanged fingerprints；tails/batch/Private残留继续P8-01；.05 READY |
+| 2026-11-23 | 完成对象methods/get/set/async/generator/HomeObject、独立super flags/lexical arrows、unique/arity与computed key边界；保留旧v1语料限制、脚本/C/metadata失败和全部正式采样 | P2-03.05 DONE，21/47子项；550native/debug/release、十六样本0/16→16/16、3808policies/456round trips/144anchors/38592mutation checks、双C ABI/48definitions、6000samples/六PID/167unchanged fingerprints/24per-round stats；tails/batch/Private变化继续P8-01；.06 READY |
 
-下一检查点：P2-03.05接入object methods/get/set/async/generator与HomeObject/super，复用已验收的function/parameter核心、独立frames和事务。P2-03.04已完成async/generator/await/yield与参数义务、C及真实时间/内存/139指纹；完整heads/for-await/Tc39V1资源管理继续P2-03.06，整体function/arrow/pattern及负例recovery AST归.07/G2。场景分组/tails/consume/print/batch与Private残留保留，完整JS/TS/项目编译及P2～P8门禁仍未完成。
+下一检查点：P2-03.06接入完整声明/catch/for patterns、for-await、Annex B交叉与固定Tc39V1 using/await-using grammar/AST/printer；docs/HEADS_AND_RESOURCES.md为准备合同，先记录真实native before。P2-03.05方法/HomeObject、550tests、C/6000samples/六PID/167指纹已验收；整体function/arrow/pattern及负例recovery AST归.07/G2。场景/tails/batch/Private变化与旧v1裸computed comma语料限制保留，完整JS/TS/项目编译及P2～P8门禁仍未完成。
 
 tools/progress.mbtx当前实际核对72父项/47子项/9门禁、依赖/父子项/证据与可执行下一leaf，累计24native自测；历史P0-10的20项报告保持原始版本，新层级证据随P2-01.01快照保存。
 

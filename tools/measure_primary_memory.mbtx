@@ -78,9 +78,10 @@ async fn main {
     [executable, "arrows"] => (executable, "p2-03-03", "P2-03.03", 128, 50305)
     [executable, "suspension"] =>
       (executable, "p2-03-04", "P2-03.04", 128, 61825)
+    [executable, "methods"] => (executable, "p2-03-05", "P2-03.05", 128, 73473)
     _ =>
       abort(
-        "measure_primary_memory <native-frontend-memory> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension] [revision]",
+        "measure_primary_memory <native-frontend-memory> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods] [revision]",
       )
   }
   let path = "docs/evidence/\{task}-memory\{suffix}.json"

@@ -4,6 +4,8 @@ fn same_parser_state(context : Context, state : ParserState) -> Unit raise {
   assert_eq(context.depth, state.depth)
   assert_eq(context.functions, state.frame.functions)
   assert_eq(context.new_target, state.frame.new_target)
+  assert_eq(context.super_property, state.frame.super_property)
+  assert_eq(context.super_call, state.frame.super_call)
   assert_eq(context.await_context, state.frame.await_context)
   assert_eq(context.yield_context, state.frame.yield_context)
   assert_eq(context.in_parameters, state.frame.in_parameters)

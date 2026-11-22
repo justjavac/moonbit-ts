@@ -155,6 +155,7 @@ fn Context::primary(self : Context) -> Parsed raise {
         }
       }
       KwFunction => self.function(declaration=false)
+      KwSuper => self.super_expression()
       LeftParen => self.parenthesized_cover(allow_arrow=false, allow_in=true)
       _ => {
         if token.kind != Unknown {

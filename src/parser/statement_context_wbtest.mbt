@@ -26,6 +26,8 @@ fn statement_context(
     steps: 0,
     functions: 0,
     new_target: source_type == CommonJs,
+    super_property: false,
+    super_call: false,
     await_context: source_type == Module,
     yield_context: false,
     in_parameters: false,

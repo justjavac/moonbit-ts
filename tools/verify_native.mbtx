@@ -40,6 +40,7 @@ async fn main {
       "tools/probe_patterns.mbtx", "tools/probe_functions.mbtx", "tools/probe_arrows.mbtx",
       "tools/probe_async_generators.mbtx", "tools/export_frontend_fixtures.mbtx",
       "tools/freeze_frontend_inputs.mbtx", "tools/verify_async_generators.mbtx",
+      "tools/probe_object_methods.mbtx", "tools/verify_object_methods.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",

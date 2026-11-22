@@ -8,7 +8,7 @@ test "ordinary expression corpus covers all 50 operators and six verified syntax
     let result = @ts.parse(source, lang=JavaScript, tokens=true)
     assert_false(result.has_errors())
     result.tree.validate()
-    assert_eq(result.tree.node_count(), groups * 743 + 1)
+    assert_eq(result.tree.node_count(), groups * 744 + 1)
     let operators = Array::make(51, false)
     let kinds : Map[UInt32, Unit] = Map([])
     for index in 0..<result.tree.node_count() {

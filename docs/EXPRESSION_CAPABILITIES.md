@@ -1,6 +1,8 @@
 # 原生普通表达式能力与 P2 联调矩阵
 
-当前基线：AST schema11 / 66 kinds、50 个共享 operator positions、diagnostics schema18。纯 MoonBit native；ordinary expressions/statements、patterns、functions/arrows、async/generator/await/yield 已接入，单项验收以 PROGRESS 为准。完整 methods/class/for-head/module/regexp contexts 按依赖继续，完整 JS 门禁为 G2。
+当前基线：AST schema11 / 66 kinds、50 个共享 operator positions、diagnostics schema19。纯 MoonBit native；ordinary expressions/statements、patterns、functions/arrows、async/generator/await/yield 与对象 methods/accessors/HomeObject 已接入，单项验收以 PROGRESS 为准。完整 class/for-head/module/regexp contexts 按依赖继续，完整 JS 门禁为 G2。
+
+P2-03.05 修正 computed PropertyName 的 AssignmentExpression 边界：裸 `[a,b]` 拒绝，`[(a,b)]` 接受并由 printer 恢复必要分组。旧 assignment/combined-expression corpus v1 曾包含裸 computed comma；历史 P2-01.08/.10 原始 bytes、时间和指纹保留，但其“成功 JS 语料”表述存在这一已发现的限制，不能据此推断完整 grammar 正确或与当前结果做速度比。当前 generator 改为 v2，preserve_parens=true 每组分别297/744 nodes；历史 fixture 与读取历史数据的摘要入口不重写。
 
 ## 当前实现与验收入口
 
@@ -43,7 +45,7 @@ third_party/yuku_parser/manifest.json 锁定 Yuku commit f215d1f25322751162ec462
 | 联调 | 负责工作包 | 当前证据/完成条件 |
 | --- | --- | --- |
 | FunctionExpression、ArrowFunctionExpression、async/generator/await/yield、cover parameters | P2-03.01～.04/.07 / P2-08.01 | grammar 与参数/context 核心已接入；locked non-async-arrow fixture 的 Script 拒绝/diagnostic span 已实际核对，Yuku 丢弃错误 statement 的恢复 AST 与本实现保留策略继续 .07/G2 验收；保持13个正例 AST pairs与1个负例诊断分别计数 |
-| Object methods/get/set/async/generator 与 HomeObject/super | P2-03.05 / P2-08.01 | methods/accessors 当前会诊断，不把 ObjectExpression 框架当作这些 grammar 已实现 |
+| Object methods/get/set/async/generator 与 HomeObject/super | P2-03.05 / P2-08.01 | property forms、unique parameters/arity、super property/call、computed caller frame 与 lexical arrow 已接入；object_method_* 测试和 OBJECT_METHODS 合同记录实际验收，class derived-call 继续 P2-04.03 |
 | Binding/destructuring/default/rest/assignment patterns | P2-03.01/.06 / P2-08.01 | simple assignment targets 不能关闭合法 destructuring patterns 的验收 |
 | ClassExpression、private declarations/reference rules、super、static/field contexts | P2-04 / P4 / P2-08.01 | private member/brand-check AST 框架不替代 class/scope 检查 |
 | Module goals、dynamic/meta imports、proposal switches 跨 context | P2-05 / P2-08.01 | Script/Module/CommonJs/function/arrow/class 按规则分别接受/拒绝 |

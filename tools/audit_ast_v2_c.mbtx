@@ -61,18 +61,27 @@ async fn main {
   guard @env.get_env_var("OS") == Some("Windows_NT") else {
     abort("locked Windows ABI collector required")
   }
-  let task = match @env.args()[1:] {
-    [] => "p2-01-02"
-    [task] => task
-    _ => abort("audit_ast_v2_c [task-slug]")
+  let (task, revision) = match @env.args()[1:] {
+    [] => ("p2-01-02", "")
+    [task] => (task, "")
+    [task, revision] => (task, revision)
+    _ => abort("audit_ast_v2_c [task-slug] [revision]")
   }
   assert_true(
     task.length() <= 32 &&
     task.iter().all(c => c is ('a'..<='z' | '0'..<='9' | '-')),
   )
-  let path = "docs/evidence/\{task}-c-audit.json"
+  assert_true(
+    revision.length() <= 16 &&
+    revision.iter().all(c => c is ('a'..<='z' | '0'..<='9' | '-')),
+  )
+  let suffix = if revision == "" { "" } else { "-" + revision }
+  let path = "docs/evidence/\{task}-c-audit\{suffix}.json"
   assert_false(@fs.exists(path), msg="C evidence already exists")
   let compiler = "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe"
+  let grammar_frame_size = if task == "p2-03-05" { 44 } else { 36 }
+  let parser_state_size = if task == "p2-03-05" { 116 } else { 108 }
+  let parser_checkpoint_size = if task == "p2-03-05" { 288 } else { 280 }
   let records : Array[Json] = []
   for
     (name, source_path, additional) in [
@@ -155,7 +164,8 @@ async fn main {
       } else {
         ""
       })
-    let assertions = (if task is ("p2-03-03" | "p2-03-04") && name == "frontend" {
+    let assertions = (if task is ("p2-03-03" | "p2-03-04" | "p2-03-05") &&
+        name == "frontend" {
         (
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser9Arguments) == 40, "Arguments ABI");
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser13StatementList) == 12, "StatementList ABI");
@@ -165,18 +175,18 @@ async fn main {
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser10CoverError) == 12, "CoverError ABI");
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser16FormalParameters) == 12, "FormalParameters ABI");
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser13ParameterSlot) == 16, "ParameterSlot ABI");
-          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser12GrammarFrame) == 36, "GrammarFrame ABI");
-          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser11ParserState) == 108, "ParserState ABI");
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser12ArrowAttempt) == 20, "ArrowAttempt ABI");
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast14CheckpointMark) == 24, "AST mark ABI");
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast10Checkpoint) == 40, "AST checkpoint ABI");
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast8NodeEdit) == 28, "NodeEdit ABI");
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts5lexer12ScannerState) == 80, "ScannerState ABI");
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts5lexer10Checkpoint) == 104, "lexer checkpoint ABI");
-          #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser16ParserCheckpoint) == 280, "ParserCheckpoint ABI");
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser8ArrowKey) == 8, "ArrowKey ABI");
           #|
-        )
+        ) +
+        "_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser12GrammarFrame) == \{grammar_frame_size}, \"GrammarFrame ABI\");\n" +
+        "_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser11ParserState) == \{parser_state_size}, \"ParserState ABI\");\n" +
+        "_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser16ParserCheckpoint) == \{parser_checkpoint_size}, \"ParserCheckpoint ABI\");\n"
       } else {
         ""
       }) +
@@ -204,7 +214,28 @@ async fn main {
       probe,
     ]
     let output = @shell.Cmd(compiler, arguments).output()
+    if output.exit_code() != 0 {
+      let failure : Json = {
+        "task": task,
+        "source": source_path,
+        "probe": probe,
+        "compiler": compiler,
+        "arguments": arguments,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+        "assertions": assertions + additional,
+      }
+      @fs.write_file(
+        "docs/evidence/\{task}-c-failure\{suffix}-\{name}.json",
+        failure.stringify(indent=2),
+        create_mode=CreateNew,
+      )
+      println(output.stdout())
+      println(output.stderr())
+    }
     output.check()
+    println("Compiled \{name} ABI probe: exit=\{output.exit_code()}")
     assert_true(source.contains("moonbit_make_scalar_valtype_array_raw"))
     assert_false(
       source.contains("RefGRP39justjavac2ts3ast8NodeDataE"),
@@ -586,14 +617,20 @@ async fn main {
         })
       }
     }
-    if task is ("p2-03-03" | "p2-03-04") && name == "frontend" {
+    if task is ("p2-03-03" | "p2-03-04" | "p2-03-05") && name == "frontend" {
       for
         marker in [
           "struct _M0TP39justjavac2ts6parser12ArrowAttempt {", "struct _M0TP39justjavac2ts6parser11ParserState {",
           "struct _M0TP39justjavac2ts6parser16ParserCheckpoint {", "struct _M0TP39justjavac2ts3ast8NodeEdit {",
-          "struct _M0TP39justjavac2ts6parser8ArrowKey {",
+          "struct _M0TP39justjavac2ts6parser8ArrowKey {", "struct _M0TP39justjavac2ts6parser12GrammarFrame {",
         ] {
-        let count = if marker.contains("ParserState") { 19 } else { 12 }
+        let count = if marker.contains("ParserState") {
+          19
+        } else if marker.contains("GrammarFrame") {
+          15
+        } else {
+          12
+        }
         excerpts.push(excerpt(source, marker, count))
       }
       let saved = function_body(
@@ -657,7 +694,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-03-04" && name == "frontend" {
+    if task is ("p2-03-04" | "p2-03-05") && name == "frontend" {
       let awaited = function_body(
         source, "_M0MP39justjavac2ts3ast7Builder25await__expression_2einner(",
       )
@@ -697,6 +734,51 @@ async fn main {
         })
       }
     }
+    if task == "p2-03-05" && name == "frontend" {
+      for
+        marker in [
+          "_M0MP39justjavac2ts6parser7Context14object__method(", "_M0MP39justjavac2ts6parser7Context16object__property(",
+          "_M0MP39justjavac2ts6parser7Context18object__expression(", "_M0MP39justjavac2ts6parser7Context17super__expression(",
+          "_M0MP39justjavac2ts6parser7Context14function__body(", "_M0MP39justjavac2ts6parser7Context17validate__formals(",
+          "_M0MP39justjavac2ts6parser7Context11save__frame(", "_M0MP39justjavac2ts6parser7Context14restore__frame(",
+          "_M0MP39justjavac2ts6parser7Context10arrow__key(", "_M0MP39justjavac2ts6parser7Context14static__member(",
+          "_M0MP39justjavac2ts6parser7Context12member__head(", "_M0MP39justjavac2ts6parser7Context15new__expression(",
+          "_M0MP39justjavac2ts7codegen7Printer14object__method(", "_M0MP39justjavac2ts7codegen7Printer8property(",
+          "_M0MP39justjavac2ts3ast7Builder16property_2einner(", "_M0MP39justjavac2ts3ast7Builder25super__expression_2einner(",
+        ] {
+        let body = function_body(source, marker)
+        assert_false(
+          body.contains(
+            "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts3ast4Tree)",
+          ),
+        )
+        assert_false(
+          body.contains(
+            "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts6parser7Context)",
+          ),
+        )
+        if marker.contains("save__frame(") || marker.contains("restore__frame(") {
+          assert_true(
+            body.contains("super__property") && body.contains("super__call"),
+          )
+          assert_false(body.contains("moonbit_malloc("))
+        }
+        if marker.contains("arrow__key(") {
+          assert_true(body.contains("->$21") && body.contains("->$22"))
+          assert_true(body.contains("16384u") && body.contains("32768u"))
+          assert_false(body.contains("moonbit_malloc("))
+        }
+        if marker.contains("Builder16property_2einner(") ||
+          marker.contains("Builder25super__expression_2einner(") {
+          assert_false(body.contains("moonbit_malloc("))
+        }
+        excerpts.push({
+          "marker": marker,
+          "has_direct_malloc": body.contains("moonbit_malloc("),
+          "text": body,
+        })
+      }
+    }
     records.push({
       "name": name,
       "source": source_path,
@@ -723,17 +805,17 @@ async fn main {
       "Parsed": 16,
     },
     "boundary": "Compile-time ABI assertions on both real generated executables; typed projection is a 48-byte transient value, not the 16-byte stored hot record. Static absence of NodeData heap/benchmark boxing and presence of scalar-value arrays; not measured allocation/RC counts or CPU profiling.",
-    "arrow_layout": if task is ("p2-03-03" | "p2-03-04") {
+    "arrow_layout": if task is ("p2-03-03" | "p2-03-04" | "p2-03-05") {
       {
-        "GrammarFrame": 36,
-        "ParserState": 108,
+        "GrammarFrame": grammar_frame_size,
+        "ParserState": parser_state_size,
         "ArrowAttempt": 20,
         "AstCheckpointMark": 24,
         "AstCheckpoint": 40,
         "NodeEdit": 28,
         "ScannerState": 80,
         "LexerCheckpoint": 104,
-        "ParserCheckpoint": 280,
+        "ParserCheckpoint": parser_checkpoint_size,
         "ArrowKey": 8,
         "erased_wrappers": "ParserCheckpointMark uses UInt64 slots; ArrowRejection uses ArrowKey slots",
       }
@@ -744,6 +826,11 @@ async fn main {
       "Ordinary cover parses once and uses scalar first-element metadata. ParserState108 has a raw group ID/Span, and save_state contains no direct malloc; ArrowAttempt20 is an inline enum rather than heap Some[Parsed]. Composite checkpoint280 owns its Context/scanner/builder while frontier/undo/cache entries use native value arrays. Both real C units retain HotNode16/Span8/IndexRange8/NodeData48. Twenty complete parser/AST/scanner/printer definitions and their direct-malloc presence are saved. Active marker/cache/undo growth, diagnostics, called functions, source/output ownership, RC and complete call-chain costs remain dynamic profiling work."
     } else {
       "Not an arrow transaction representation audit."
+    },
+    "method_note": if task == "p2-03-05" {
+      "Both actual generated C units retain HotNode16/Span8/IndexRange8/NodeData48. Frontend retains Parsed16/FormalParameters12/ParameterSlot16 and adds only two scalar super permissions: GrammarFrame44, ParserState116, ParserCheckpoint288; ArrowAttempt20 and ArrowKey8 remain inline. Twenty transaction/arrow, twelve suspension/function and sixteen object-method/super/common-header/printer/constructor definitions are saved with direct-malloc presence. save_frame/restore_frame/arrow_key contain both super fields and no direct malloc; property and SuperExpression constructors also contain no direct malloc. ObjectProperty bits and anonymous eight-word function records are reused. Successful call chains, diagnostics, canonical decoding, buffers, RC and dynamic allocation counts require later profiling."
+    } else {
+      "Not an object-method representation audit."
     },
     "suspension_note": if task == "p2-03-04" {
       "Both real native C units assert HotNode16/Span8/IndexRange8/NodeData48. Frontend retains Parsed16, FormalParameters12, ParameterSlot16, GrammarFrame36, ParserState108, ArrowAttempt20 and ParserCheckpoint280 plus all scanner/AST/cache/undo value layouts. Twenty transaction/arrow definitions and twelve async/function/Await/Yield/parameter-island/printer definitions preserve complete code and direct-malloc presence. Await's constructor takes a uint32_t required ID; Yield's nullable ID is an int64_t scalar with transient None4294967296, mapped to stored NULL_NODE4294967295. Both constructor bodies have no direct malloc and neither node requires a cold extras record. No per-function Context or per-preview Tree allocation occurs in these saved bodies; diagnostics, canonical decoding, arrays, source/output owners, RC and the complete call chain remain dynamic profiling work."

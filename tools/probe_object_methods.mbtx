@@ -1,0 +1,70 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [executable, report_path] else {
+    abort("probe_object_methods <native-cli> <new-report.json>")
+  }
+  assert_false(@fs.exists(report_path))
+  let sources = [
+    ("const o={m(a){return a;}};", "script"),
+    ("const o={get value(){return this.x;}};", "script"),
+    ("const o={set value(x){this.x=x;}};", "script"),
+    ("const o={set value({x}={x:1}){this.x=x;}};", "script"),
+    ("const o={async m(a){return await a;}};", "script"),
+    ("const o={*m(a){yield a;yield* values;}};", "script"),
+    ("const o={async *m(a){yield await a;}};", "module"),
+    ("const o={async(){},get(){},set(){},async get(){},*set(){}};", "script"),
+    ("const o={[key](a=1,...rest){return [a,rest];}};", "script"),
+    ("const o={'m'(){},1(){},1n(){}};", "module"),
+    ("const o={m(){return super.value;}};", "script"),
+    ("const o={m(){return super[key](1);}};", "script"),
+    ("const o={m(a=super.value){return ()=>super.value;}};", "script"),
+    ("const o={m(){return new super.Factory();}};", "script"),
+    ("const o={m(){return super.method?.();}};", "module"),
+    (
+      "const o={get\nvalue(){return super.value;},__proto__(){},__proto__:null};",
+      "script",
+    ),
+  ]
+  let records : Array[Json] = []
+  let mut accepted = 0
+  for index, (source, goal) in sources {
+    let path = "_build/p2-03-05-probe-\{index}.js"
+    @fs.write_file(path, source)
+    let arguments = ["parse", path, "--source-type", goal, "--summary"]
+    let output = @shell.Cmd(executable, arguments).output()
+    assert_true(output.exit_code() == 0 || output.exit_code() == 1)
+    if output.exit_code() == 0 {
+      accepted += 1
+    }
+    records.push({
+      "source": source,
+      "expected_acceptance": true,
+      "arguments": arguments,
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+      "result": @json.parse(output.stdout()),
+    })
+  }
+  let report : Json = {
+    "backend": "native",
+    "baseline_commit": "4c48cf3",
+    "cases": sources.length(),
+    "accepted": accepted,
+    "records": records,
+  }
+  @fs.write_file(report_path, report.stringify(indent=2), create_mode=CreateNew)
+  println(
+    "Recorded \{accepted}/\{sources.length()} native object-method acceptances",
+  )
+}

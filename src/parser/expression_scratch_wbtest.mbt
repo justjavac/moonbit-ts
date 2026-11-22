@@ -2,7 +2,8 @@
 test "nested expression lists restore both scratch checkpoints and all depth frames" {
   let cases : Array[Bytes] = [
     b"f((a,b),[a,,...(c,d)],{x:(e,f),[g in h]:i},tag`a${j,k?l:m}`)", b"new C((a,b),{x:c},[`x${d}`])",
-    b"({a:{b:[c,,]},...f((x,y))})", b"a?tag`x${[a,(b,c)]}`:f((d,e),{[f,g]:h})", b"f(a?b.:c,[d?e:],`${f?g:}`)",
+    b"({a:{b:[c,,]},...f((x,y))})", b"a?tag`x${[a,(b,c)]}`:f((d,e),{[(f,g)]:h})",
+    b"f(a?b.:c,[d?e:],`${f?g:}`)",
   ]
   for bytes in cases {
     for preserve_parens in [false, true] {
@@ -28,6 +29,8 @@ test "nested expression lists restore both scratch checkpoints and all depth fra
         steps: 0,
         functions: 0,
         new_target: false,
+        super_property: false,
+        super_call: false,
         await_context: true,
         yield_context: false,
         in_parameters: false,
@@ -90,6 +93,8 @@ test "work charging is monotonic and a rejected charge never resets prior work" 
     steps: 0,
     functions: 0,
     new_target: false,
+    super_property: false,
+    super_call: false,
     await_context: true,
     yield_context: false,
     in_parameters: false,

@@ -45,9 +45,11 @@ async fn main {
       (benchmark, cli, "arrows", "p2-03-03", "P2-03.03")
     [benchmark, cli, "suspension"] =>
       (benchmark, cli, "suspension", "p2-03-04", "P2-03.04")
+    [benchmark, cli, "methods"] =>
+      (benchmark, cli, "methods", "p2-03-05", "P2-03.05")
     _ =>
       abort(
-        "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension]",
+        "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods]",
       )
   }
   let sizes = if mode == "primary" {
@@ -58,7 +60,8 @@ async fn main {
     | "all-statements"
     | "functions"
     | "arrows"
-    | "suspension") {
+    | "suspension"
+    | "methods") {
     [1, 16, 128]
   } else {
     [1, 64, 512]
@@ -79,6 +82,7 @@ async fn main {
     "functions" => 320
     "arrows" => 393
     "suspension" => 483
+    "methods" => 574
     "operators" => 167
     _ => 33
   }
@@ -107,6 +111,7 @@ async fn main {
     "arrows" => "p2-03-03-native-arrow-cover-parser-and-printer-not-full-js"
     "suspension" =>
       "p2-03-04-native-async-generator-parser-and-printer-not-full-js"
+    "methods" => "p2-03-05-native-object-method-parser-and-printer-not-full-js"
     "operators" => "p2-01-04-native-operator-parser-and-printer-not-full-js"
     _ => "p2-01-03-native-ordinary-primary-parser-and-printer-not-full-js"
   }
@@ -145,6 +150,22 @@ async fn main {
       for tokens in options {
         let arguments = [mode, groups.to_string(), "collect", tokens, "100"]
         let output = @shell.Cmd(benchmark, arguments).output()
+        errdefer @async.protect_from_cancel(() => {
+          let failure : Json = {
+            "task": task_id,
+            "round": round,
+            "arguments": arguments,
+            "exit_code": output.exit_code(),
+            "stdout": output.stdout(),
+            "stderr": output.stderr(),
+            "boundary": "Failed command or validation; raw output is retained separately and is not an accepted timing pool.",
+          }
+          @fs.write_file(
+            "docs/evidence/\{task}-timing-failure-\{round}-\{groups}-\{tokens}.json",
+            failure.stringify(indent=2),
+            create_mode=CreateNew,
+          )
+        })
         output.check()
         let result = @json.parse(output.stdout())
         guard result
@@ -322,7 +343,9 @@ async fn main {
     "fixtures": fixtures,
     "records": records,
     "cli_results": cli_results,
-    "boundary": if mode == "suspension" {
+    "boundary": if mode == "methods" {
+      "Generated successful Module object methods/accessors and lexical super before timing. Each isolated block has 574 actual nodes, 22 methods, three getters, one setter, seven async functions, six generators, 33 SuperExpression nodes, complex/default/rest parameters, genuine async-call rejection fallback, new.target, Unicode and a dense 64-parameter async generator method. Property kind/method/shorthand/computed bits and anonymous function fields are consumed by the shared observer together with every node/edge/role/flag/span/list/optional table. Two alternating token-policy rounds, 6000 untrimmed samples, sizes 1/16/128, five native CLI entries and separate core/consume-release/print/batch boundaries. Classes/modules/for-await/using/full JS and cross-system/dynamic allocation/RC acceptance remain later required work."
+    } else if mode == "suspension" {
       "Generated successful Module async/generator/async-generator declarations and expressions, async arrows, top-level Await and genuine async-call fallbacks before timing. Each isolated block has 483 actual nodes, 7 async functions, 8 generators, 3 async arrows, 21 Yield (one bare and five delegates), 19 Await, complex/default/rest parameters, new.target, Unicode and a dense 64-parameter async generator. Await is unary; Yield completes AssignmentExpression with nullable/delegate fields and NoIn/newline obligations. The observer consumes the suspension fields plus every actual node/edge/role/flag/span/list/property/optional table. Two alternating token-policy rounds, 6000 untrimmed samples, sizes 1/16/128, five CLI entries and separate core/consume-release/print/batch boundaries. Full methods/class/modules/for-await/using/JS and cross-system acceptance remain later required work."
     } else if mode == "arrows" {
       "Generated successful Module ordinary/async arrows and genuine async-call/group fallbacks before timing; 393 actual nodes per isolated block, 18 arrows including one async header, binding/default/rest patterns, body/new.target/strict contexts, raw Unicode and a dense 64-parameter arrow. Ordinary parenthesized covers parse once; async ambiguity uses synchronized scanner/AST/parser checkpoints and a bounded inline scalar rejection cache. Observer reads arrow body/nullability/list fields and all nodes/edges/roles/flags/spans/property bits/optional tables. Two alternating token-policy rounds, 6000 untrimmed samples, sizes 1/16/128, five native CLI entries and separate core/consume-release/print/batch boundaries. Complete await/yield/generator/methods/full JS and cross-compiler/cross-system acceptance remain later required work."

@@ -8,7 +8,7 @@ test "assignment corpus contains all positions real lists templates and canonica
     let result = @ts.parse(source, lang=JavaScript, tokens=true)
     assert_false(result.has_errors())
     result.tree.validate()
-    assert_eq(result.tree.node_count(), groups * 296 + 1)
+    assert_eq(result.tree.node_count(), groups * 297 + 1)
     let mut assignments = 0
     let mut conditionals = 0
     let mut sequences = 0

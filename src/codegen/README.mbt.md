@@ -36,6 +36,32 @@ print 接收 immutable Tree，返回连续 Bytes。它直接复制源区间和�
 
 两个函数 kinds 共用 header/body 输出，支持 named/anonymous expression、pattern/default/rest 参数、call/member/tagged/new 位置和实际 directive prologue。Bare function-expression postfix 在 initializer 内沿用合法语法，statement prefix 才恢复必要分组。Raw Unicode/escaped names、参数/body 注释、nullable fields 和 ASYNC/GENERATOR flags 保留；async/generator/async generator grammar 已接入 parser，具体进度与证据见 P2-03.04。
 
+对象 method/get/set 输出 prefix、key、共享 parameters 和 body；FunctionExpression value 的 function keyword 由 property 语法替代。Computed key 的逗号表达式恢复必要分组，保留 method/accessor/async/generator 事实及注释。`super.name`、`super[key]`、成员 optional call 和 `new super.Factory()` 使用既有 member/call/new 打印，接受规则与 lexical HomeObject 由 parser 校验。
+
+```mbt check
+///|
+test "native method printer preserves getter setter async generator and lexical super" {
+  let source = @source.SourceText(
+    b"const o={get x(){return super.x;},set x(v=1){super.x=v;},async *m(v){yield await super.m(v);}};",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  let output = @codegen.print(
+    result.tree,
+    comments=result.comments(),
+    compact=true,
+  )
+  let again = @parser.parse(source.revise(output).unwrap(), lang=JavaScript)
+  assert_false(again.has_errors())
+  assert_eq(again.tree.node_count(), result.tree.node_count())
+  assert_eq(
+    @codegen.print(again.tree, comments=again.comments(), compact=true),
+    output,
+  )
+}
+```
+
 ```mbt check
 ///|
 test "native function printer preserves a bare expression call and complex parameters" {

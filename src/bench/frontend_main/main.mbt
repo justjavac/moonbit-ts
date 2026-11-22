@@ -46,6 +46,7 @@ fn main raise {
     ["functions", .. args] => ("functions", args)
     ["arrows", .. args] => ("arrows", args)
     ["suspension", .. args] => ("suspension", args)
+    ["methods", .. args] => ("methods", args)
     _ => ("p0", args)
   }
   if args is ["fixture", count] {
@@ -68,6 +69,7 @@ fn main raise {
       "functions" => @frontend.function_corpus(groups).unwrap()
       "arrows" => @frontend.arrow_corpus(groups).unwrap()
       "suspension" => @frontend.suspension_corpus(groups).unwrap()
+      "methods" => @frontend.object_method_corpus(groups).unwrap()
       _ => @frontend.corpus(groups).unwrap()
     }
     let source = @ts.SourceText(
@@ -94,7 +96,7 @@ fn main raise {
   }
   guard args is [groups, comments, tokens, samples] else {
     abort(
-      "usage: frontend_main [primary|operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension] <groups> <collect|skip> <on|off> <samples>",
+      "usage: frontend_main [primary|operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods] <groups> <collect|skip> <on|off> <samples>",
     )
   }
   let groups = @string.parse_int(groups)
@@ -130,6 +132,7 @@ fn main raise {
     "functions" => @frontend.function_corpus(groups).unwrap()
     "arrows" => @frontend.arrow_corpus(groups).unwrap()
     "suspension" => @frontend.suspension_corpus(groups).unwrap()
+    "methods" => @frontend.object_method_corpus(groups).unwrap()
     _ => @frontend.corpus(groups).unwrap()
   }
   let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
@@ -151,8 +154,8 @@ fn main raise {
     "postfix" => 95
     "collections" => 84
     "templates" => 68
-    "assignments" => 296
-    "expressions" => 743
+    "assignments" => 297
+    "expressions" => 744
     "statements" => 24
     "declarations" => 49
     "controls" => 53
@@ -163,6 +166,7 @@ fn main raise {
     "functions" => 320
     "arrows" => 393
     "suspension" => 483
+    "methods" => 574
     _ => 23
   }
   assert_eq(baseline.tree.node_count(), groups * nodes_per_group + 1)
@@ -240,6 +244,8 @@ fn main raise {
       "arrows" => "p2-03-03-native-arrow-cover-parser-and-printer-not-full-js"
       "suspension" =>
         "p2-03-04-native-async-generator-parser-and-printer-not-full-js"
+      "methods" =>
+        "p2-03-05-native-object-method-parser-and-printer-not-full-js"
       "expressions" =>
         "p2-01-10-native-ordinary-expression-parser-and-printer-not-full-js"
       _ => "actual-p0-js-parser-and-byte-printer-not-full-language"

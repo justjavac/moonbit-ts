@@ -47,7 +47,11 @@ fn empty_tree(source : @source.SourceText) -> @ast.Tree {
 /// with nullable/delegated operands and newline/NoIn rules. Async/generator lists
 /// always reject canonical duplicates, and parameter expression islands reject
 /// Await/Yield while nested function/arrow boundaries keep their own obligations.
-/// Complete methods/private/class/for-await/using contexts, regexp patterns and
+/// Object methods/get/set use unique parameters, distinct async/generator frames
+/// and lexical HomeObject: super properties are allowed, direct super calls are
+/// forbidden. Ordinary nested functions clear super; arrows inherit it. Computed
+/// keys use caller permissions and require grouping for comma expressions.
+/// Complete private/class/for-await/using contexts, regexp patterns and
 /// JS/TS/JSX remain later work.
 /// Syntax failures are diagnostics;
 /// work-budget failures return an empty Program with a structural error.
@@ -144,6 +148,8 @@ pub fn parse(
       steps: 0,
       functions: 0,
       new_target: source_type == CommonJs,
+      super_property: false,
+      super_call: false,
       await_context: source_type == Module,
       yield_context: false,
       in_parameters: false,

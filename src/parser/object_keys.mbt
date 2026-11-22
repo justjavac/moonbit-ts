@@ -63,7 +63,7 @@ fn Context::property_tail(self : Context, initial_end : Int32) -> Int32 raise {
 }
 
 ///|
-/// Build init/shorthand/computed/spread fields and retain a scalar setter fact.
+/// Build data/method/accessor properties while keeping prefix and key roles apart.
 fn Context::object_property(self : Context) -> Parsed raise {
   let token = self.current
   if token.kind == Ellipsis {
@@ -77,75 +77,120 @@ fn Context::object_property(self : Context) -> Parsed raise {
       facts: 0U,
     }
   }
-  let computed = token.kind == LeftBracket
+  let mut is_async = false
+  let mut is_generator = false
+  let mut kind : @ast.PropertyKind = Init
+  if token.kind == KwAsync {
+    self.charge(1)
+    let next = self.scanner.peek()
+    if !next.newline_before() &&
+      (object_key_start(next.kind) || next.kind == Star) {
+      is_async = true
+      if (token.flags & @lexer.HAS_ESCAPE) != 0U {
+        self.error(UnexpectedToken, token.span)
+      }
+      self.advance()
+    }
+  }
+  if self.current.kind == Star {
+    is_generator = true
+    self.advance()
+  }
+  if !is_async && !is_generator && self.current.kind is (KwGet | KwSet) {
+    self.charge(1)
+    let prefix = self.current
+    if object_key_start(self.scanner.peek().kind) {
+      kind = if prefix.kind == KwGet { Get } else { Set }
+      if (prefix.flags & @lexer.HAS_ESCAPE) != 0U {
+        self.error(UnexpectedToken, prefix.span)
+      }
+      self.advance()
+    }
+  }
+  let key_token = self.current
+  let computed = key_token.kind == LeftBracket
   let key : Parsed = if computed {
     self.advance()
-    let key = self.expression(1)
+    let key = self.expression(2)
     if self.current.kind == RightBracket {
       self.advance()
     } else {
       ignore(self.expect(RightBracket, "']'"))
     }
     key
-  } else if token.kind is (StringLiteral | NumericLiteral | BigIntLiteral) {
-    let id = self.literal(token)
+  } else if key_token.kind is (StringLiteral | NumericLiteral | BigIntLiteral) {
+    let id = self.literal(key_token)
     self.advance()
-    { id, start: token.span.start, end: token.span.end, facts: 0U, }
+    { id, start: key_token.span.start, end: key_token.span.end, facts: 0U, }
   } else {
     let key = self.property_name()
-    if token.kind == PrivateIdentifier {
-      self.error(InvalidObjectProperty, token.span)
+    if key_token.kind == PrivateIdentifier {
+      self.error(InvalidObjectProperty, key_token.span)
     }
     key
+  }
+  if self.current.kind == LeftParen {
+    let value = self.object_method(kind, is_async, is_generator)
+    let span : @source.Span = { start: token.span.start, end: value.end, }
+    return {
+      id: self.builder.property(
+        key.id,
+        value.id,
+        span,
+        kind~,
+        is_method=kind == Init,
+        computed~,
+      ),
+      start: span.start,
+      end: span.end,
+      facts: 0U,
+    }
   }
   let mut prototype = false
   let mut shorthand = false
   let mut recovered = false
   let mut initialized_cover = false
-  let value = if self.current.kind == Colon {
+  let value = if is_async || is_generator || kind != Init {
+    ignore(self.expect(LeftParen, "'(' to start method parameters"))
+    recovered = true
+    let end = self.property_tail(key.end)
+    let span : @source.Span = { start: key.end, end, }
+    { id: self.builder.error_node(span), start: span.start, end, facts: 0U, }
+  } else if self.current.kind == Colon {
     if !computed {
-      prototype = self.prototype_key(token)
+      prototype = self.prototype_key(key_token)
     }
     self.advance()
     self.expression(2)
   } else if !computed &&
-    self.identifier_allowed(token) &&
+    self.identifier_allowed(key_token) &&
     self.current.kind == Equals {
     shorthand = true
     initialized_cover = true
-    let name = self.builder.identifier(token.span)
+    let name = self.builder.identifier(key_token.span)
     self.advance()
     let right = self.expression(2)
     {
       id: self.builder.assignment(name, right.id, {
-        start: token.span.start,
+        start: key_token.span.start,
         end: right.end,
       }),
-      start: token.span.start,
+      start: key_token.span.start,
       end: right.end,
       facts: 0U,
     }
   } else if !computed &&
-    self.identifier_allowed(token) &&
+    self.identifier_allowed(key_token) &&
     self.current.kind is (Comma | RightBrace | Eof) {
     shorthand = true
     {
-      id: self.builder.identifier(token.span),
-      start: token.span.start,
-      end: token.span.end,
+      id: self.builder.identifier(key_token.span),
+      start: key_token.span.start,
+      end: key_token.span.end,
       facts: 0U,
     }
   } else {
-    let raw = self.scanner.source().slice(token.span).unwrap()
-    if self.current.kind == LeftParen ||
-      (
-        (raw == b"get" || raw == b"set" || raw == b"async") &&
-        self.current.kind.is_identifier_name()
-      ) {
-      self.error(UnsupportedSyntax, token.span)
-    } else {
-      self.error(InvalidObjectProperty, token.span)
-    }
+    self.error(InvalidObjectProperty, key_token.span)
     recovered = true
     let end = self.property_tail(key.end)
     let span : @source.Span = { start: key.end, end, }

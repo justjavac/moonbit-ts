@@ -2,7 +2,7 @@
 
 parse 的输入为 owning SourceText，内存入口显式指定 Lang，默认 SourceType 为 Module。返回 ParseResult 拥有 AST、SourceText 和结构化诊断，tokens / comments 是只读视图。默认 comments = Collect、tokens = false、preserve_parens = true。
 
-顶层和 block 共用 source-order statement-list 入口；block 的 `}` 由所属 block 消费，EOF 缺失闭合符的恢复 block span 覆盖到 EOF，包括尾部 trivia。顶层多余 `}` 保存一个消费实际字节的 ErrorNode，并继续后续 statements。显式 semicolon 延长 statement span；EOF、closing brace 或 LineTerminator 的 ASI 不制造 EmptyStatement。表达式先消费合法 continuation，因此 `a\n(b)`、`a\n[b]` 和 `a\n/r/g` 仍分别是 call、member 和 division，`a\n++b` 则拆为两条语句。Strict directives、函数/复杂参数、普通/async arrows、async/generator/await/yield 与既有 Annex B 位置已接入；完整 methods/class/for-head 和交叉 contexts 继续按依赖验收。
+顶层和 block 共用 source-order statement-list 入口；block 的 `}` 由所属 block 消费，EOF 缺失闭合符的恢复 block span 覆盖到 EOF，包括尾部 trivia。顶层多余 `}` 保存一个消费实际字节的 ErrorNode，并继续后续 statements。显式 semicolon 延长 statement span；EOF、closing brace 或 LineTerminator 的 ASI 不制造 EmptyStatement。表达式先消费合法 continuation，因此 `a\n(b)`、`a\n[b]` 和 `a\n/r/g` 仍分别是 call、member 和 division，`a\n++b` 则拆为两条语句。Strict directives、函数/复杂参数、普通/async arrows、async/generator/await/yield、对象 methods/accessors/HomeObject 与既有 Annex B 位置已接入；完整 class/for-head 和交叉 contexts 继续按依赖验收。
 
 Root 与 function body 的 prologue 只接受未扩展的 StringLiteral expression statements；精确无转义的 `use strict` 激活 strict。转义、分组、非 prologue 的相同文字不激活，普通 block 也不是 directive scope。所有前置 legacy strings、函数名称和参数 binding names 在 strict 激活后补查；strict 或 non-simple 参数拒绝 canonical duplicates，non-simple 参数禁止直接 use-strict directive，即使外层已经 strict。内层函数退出恢复外层 strict。Sloppy if/else 与 label 允许普通 function declarations，loop/with 基础 Statement 仍拒绝。
 
@@ -201,7 +201,7 @@ Primary 位置将最近的 Slash/SlashEquals 以 RegExp 重新解释；binary �
 
 Async function declaration/expression、function* 与 async function* 保存独立 ASYNC/GENERATOR flags。Async prefix 与 function 之间禁止 LineTerminator，包含 block comment 中的换行；escaped async 不充当前缀。Declaration name 用 caller Yield/Await，expression name 用函数自身许可，参数与 body 用自身许可，退出恢复 caller。Async/generator 参数始终拒绝 canonical duplicates；actual use-strict 与 non-simple 参数仍按函数合同检查，Annex B 单 Statement 仅允许 sloppy ordinary function。
 
-AwaitExpression 使用 unary operand，未分组的 await 不能作 exponentiation 左侧；YieldExpression 位于 AssignmentExpression，区分 bare / plain / delegated yield。Yield 后的 LineTerminator 使 operand 缺省，yield* 必须有 operand，NoIn 继承自对应 assignment production。函数参数中的 await/yield expression 被诊断；普通 cover 成为 arrow 时补查 default/computed islands，并跳过 nested function/arrow 自身边界。普通 arrow body 重置 Await/Yield，async arrow 只启用 Await，new.target 保持 lexical 继承。Module 顶层支持 await；完整 for-await/using/HomeObject 联调见后续任务。详细合同见 [ASYNC_GENERATORS](../../docs/ASYNC_GENERATORS.md)。
+AwaitExpression 使用 unary operand，未分组的 await 不能作 exponentiation 左侧；YieldExpression 位于 AssignmentExpression，区分 bare / plain / delegated yield。Yield 后的 LineTerminator 使 operand 缺省，yield* 必须有 operand，NoIn 继承自对应 assignment production。函数参数中的 await/yield expression 被诊断；普通 cover 成为 arrow 时补查 default/computed islands，并跳过 nested function/arrow 自身边界。普通 arrow body 重置 Await/Yield，async arrow 只启用 Await，new.target 保持 lexical 继承。Module 顶层支持 await；完整 for-await/using/class 联调见后续任务。详细合同见 [ASYNC_GENERATORS](../../docs/ASYNC_GENERATORS.md)。
 
 ```mbt check
 ///|
@@ -251,7 +251,42 @@ test "native assignments distinguish declaration commas and conditional arms" {
 }
 ```
 
-Array/object literals 保留 explicit ArrayHole、spread 与 source-order properties。普通 key 为 Name、shorthand value 为独立 Reference、computed key 为 expression；string/number/BigInt key 保持 raw。空列表、尾逗号与数组孔洞分别表示，非 computed 的 __proto__ setter 使用 raw 快路径，候选 escape 按需 canonical decode；同一对象内重复 setter 拒绝。Cover/pattern 转换已接入，methods/accessors 继续由 P2-03.05 实施。
+Array/object literals 保留 explicit ArrayHole、spread 与 source-order properties。普通 key 为 Name、shorthand value 为独立 Reference、computed key 为 AssignmentExpression（逗号表达式须分组）；string/number/BigInt key 保持 raw。空列表、尾逗号与数组孔洞分别表示，非 computed 的 __proto__ setter 使用 raw 快路径，候选 escape 按需 canonical decode；同一对象内重复 setter 拒绝。Cover/pattern 转换已接入，method/get/set 不能转为 pattern。
+
+对象 method/get/set 复用匿名 FunctionExpression；普通方法为 Init/method=true，访问器为 Get/Set/method=false，function span 从参数左括号起。Async 前缀禁止换行，get/set 前缀允许换行；`async()`/`get()`/`set()` 是普通方法名。所有方法参数都禁止 canonical duplicates；getter 无参数，setter 恰好一个非 rest 参数，允许 default 或 destructuring。Computed key 保持 caller 许可，参数/body 拥有自身 async/generator 与 HomeObject；super property 允许，super() 拒绝，普通 nested function 清除 super，箭头词法继承。详细合同见 [OBJECT_METHODS](../../docs/OBJECT_METHODS.md)。
+
+```mbt check
+///|
+test "native object methods share anonymous functions and lexical super" {
+  let source = @source.SourceText(
+    b"const o={get x(){return super.x;},set x(v=1){super.x=v;},async *m(v){yield await super.m(v);}};",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  result.tree.validate()
+  let declaration = result.tree.child_at(
+    result.tree.child_at(result.tree.root(), 0),
+    0,
+  )
+  let object_node = result.tree.child_at(declaration, 1)
+  let getter = result.tree.child_at(object_node, 0)
+  assert_true(
+    result.tree.data(getter) is ObjectProperty(_, _, Get, false, false, false),
+  )
+  let method_node = result.tree.child_at(object_node, 2)
+  let function = result.tree.child_at(method_node, 1)
+  assert_true(
+    result.tree.data(function) is FunctionExpression(None, _, _, None, _),
+  )
+  assert_eq(result.tree.flags(function), @ast.ASYNC | @ast.GENERATOR)
+  let invalid = @parser.parse(
+    source.revise(b"const o={m(){super();}};").unwrap(),
+    lang=JavaScript,
+  )
+  assert_true(invalid.has_errors())
+}
+```
 
 Member 的普通属性保存 IdentifierRole.Name，接受 reserved / contextual / escaped IdentifierName；computed 属性使用 expression，private spelling 保存含 # 的 raw 区间。私有名称先接入 member 和 private-in 角色，所属 class / private scope 的合法性由 P2-04/P4 验收；delete private member 已拒绝。Call/new 接受 spread 和尾逗号，共用 parser scratch；dynamic import 直接保存 source/options IDs，不保留无用的参数 extras。
 

@@ -31,6 +31,7 @@ fn Context::yield_operand_starts(self : Context) -> Bool {
   | KwNew
   | KwImport
   | KwThis
+  | KwSuper
   | KwTrue
   | KwFalse
   | KwNull
