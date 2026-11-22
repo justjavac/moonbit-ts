@@ -30,6 +30,8 @@ pub fn expression_corpus(Int32) -> Bytes?
 
 pub fn operator_corpus(Int32) -> Bytes?
 
+pub fn pattern_corpus(Int32) -> Bytes?
+
 pub fn postfix_corpus(Int32) -> Bytes?
 
 pub fn primary_corpus(Int32) -> Bytes?

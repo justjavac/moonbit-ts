@@ -34,7 +34,7 @@ fn Printer::catch_clause(
   self.comments_before(self.tree.span(id).start)
   self.write(b"catch")
   if parameter is Some(parameter) {
-    if self.tree.kind(parameter) != Identifier {
+    if !self.binding_target(parameter, 128 - self.depth) {
       raise InvalidPayload
     }
     if !self.compact {

@@ -1,6 +1,6 @@
 # 原生 statement 框架与后续语法合同
 
-P2-02.01 实施列表/ASI，.02 接入 declarations，.03 接入 if/loops，.04 接入 clauses/jumps，.05 接入 strict directives/Annex B 位置与 using 扩展合同。当前 AST schema 7 / 57 kinds 保持已有 IDs、16 B hot、8 B Span 和共享 extras；各子项用真实 native C/测试核对表示。完整 JS statement grammar 的实际状态以 PROGRESS.md 为准。
+P2-02.01 实施列表/ASI，.02 接入 declarations，.03 接入 if/loops，.04 接入 clauses/jumps，.05 接入 strict directives/Annex B 位置与 using 扩展合同。P2-03.01 的 AST schema 8 / 62 kinds 保持旧 IDs、16 B hot、8 B Span 和共享 extras，追加五种 pattern shapes；普通声明/catch 的基本 binding hook 已接入。完整 JS statement grammar 的实际状态以 PROGRESS.md 为准。
 
 ## 现有字段与顺序
 
@@ -24,7 +24,7 @@ P2-02.01 实施列表/ASI，.02 接入 declarations，.03 接入 if/loops，.04 
 | SwitchStatement / 48 | discriminant / cases start/len | discriminant、cases | ordered clauses；每个 child 为 SwitchCase |
 | SwitchCase / 49 | condition? / consequent start/len | condition?、statements | default 为 None；clause 不能当 statement-list item |
 | TryStatement / 50 | Block / CatchClause? / finalizer Block? | block、catch?、finally? | 正常至少一 clause；RECOVERED 允许 diagnosed missing clause |
-| CatchClause / 51 | parameter? / Block / 0 | parameter?、body | optional catch binding；普通 BindingIdentifier，patterns 后续 |
+| CatchClause / 51 | parameter? / Block / 0 | parameter?、body | optional catch binding；BindingIdentifier 或基本 array/object pattern；上下文/名称义务后续联调 |
 | WithStatement / 52 | object / body / 0 | object、body | 基础 Statement；Module strict 拒绝 |
 | ThrowStatement / 53 | argument / 0 / 0 | argument | 禁止换行；missing 为 ErrorNode |
 | BreakStatement / 54 | label? / 0 / 0 | label? | no-LineTerminator；loop/switch/label target |
@@ -42,13 +42,13 @@ Context.statement 的 declarations 参数区分 StatementListItem 与基础 Stat
 
 P2-02.02 的普通 declarations 已接入：BindingIdentifier 保持 raw byte span 和 Binding 角色，Module 拒绝 strict/await 保留名称与 eval/arguments（含 escape spelling），let/const 禁止 binding 名为 let。Initializer 使用 AssignmentExpression，逗号留给 declaration list。MissingInitializer/InvalidBindingIdentifier 为追加的稳定 diagnostics 1031/1030，schema 12 不改已有 IDs。Keyword let 的一次 cached lookahead 区分 declarations 与 sloppy IdentifierReference，跨换行同样适用，escape keyword 不代替 literal declaration keyword。
 
-For-head 入口令 initializer 的外层为 NoIn，不消费 semicolon，返回 scalar declaration facts；P2-02.03 的 loop owner 检查 classic for 的 const initializer、for-in/of 的单 declarator 与 initializer 限制，追加 InvalidForHead 1032（diagnostics schema 13）。Conditional consequent、parentheses、arguments、array/object 等语法岛按 expression 合同恢复 +In。In 的 RHS 是 Expression，of 的 RHS 是 AssignmentExpression，classic for condition/update 为 +In。Literal let/async 的 Of lookahead 与 escape/grouped spelling 分开判断。Sloppy Script/CommonJs 允许 legacy `for(var x=0 in obj)`，Module 拒绝；完整 strict directives 与 Annex B 后续联调。Full patterns 由 P2-03 替换 BindingIdentifier hook，目前 pattern source 明确诊断 UnsupportedSyntax；for-await 也仍有明确 UnsupportedSyntax。
+For-head 入口令 initializer 的外层为 NoIn，不消费 semicolon，返回 scalar declaration facts；P2-02.03 的 loop owner 检查 classic for 的 const initializer、for-in/of 的单 declarator 与 initializer 限制，追加 InvalidForHead 1032（diagnostics schema 13）。Conditional consequent、parentheses、arguments、array/object 等语法岛按 expression 合同恢复 +In。In 的 RHS 是 Expression，of 的 RHS 是 AssignmentExpression，classic for condition/update 为 +In。Literal let/async 的 Of lookahead 与 escape/grouped spelling 分开判断。Sloppy Script/CommonJs 允许 legacy `for(var x=0 in obj)`，Module/directive strict 拒绝。P2-03.01 支持普通 declaration/catch patterns 和 classic-for 的解构赋值 expression；declaration/in/of heads 的完整 patterns 与 for-await 仍归 P2-03.06。
 
 If 的 else 绑定最近 if；while/for bodies 和 if branches 共用基础 Statement。缺失 body 在 EOF、closing brace 或 else 前留下空-span ErrorNode，让 owner 继续消费。Do 的 body 本身可为 while statement，完整 body 之后才消费 do 的结尾 while。For 的缺省三项用 NULL_NODE 表示，NodeId 0 仍可是真实 child；observer 单独读取三个 nullable slots 的 presence mask，避免同 edges 但不同 clause 的树具有相同语法校验和。
 
 Printer 统一检查 statement prefix；省略 parentheses 时，为未转义 `let [` 恢复必要分组，同时保留现有 object/postfix/optional-chain 的打印边界。Classic for initializer 按 NoIn 恢复必要括号，for-of 的 literal let prefix/bare async 恢复分组；builder 构造的 dangling else 沿 statement tail 检测并用 block 保持绑定。Script/CommonJs let reference 可以继续赋值、member/call/sequence/tagged template；Module 仍按 strict goal 拒绝不合法的 IdentifierReference。
 
-Switch consequent 的 statement-list 在 case/default/closing brace 前结束，保留 input order，default 可位于任意 case 之间但不能重复。Try/catch/finally 使用必需 Block 入口，缺失 block 不吞跟随 clause keyword，而保存 RECOVERED 空 block；正常 try 至少有一个 handler/finalizer。Catch 的普通 parameter 是 BindingIdentifier，strict 名称限制继承 source goal，完整 patterns/作用域冲突由后续工作包接入。
+Switch consequent 的 statement-list 在 case/default/closing brace 前结束，保留 input order，default 可位于任意 case 之间但不能重复。Try/catch/finally 使用必需 Block 入口，缺失 block 不吞跟随 clause keyword，而保存 RECOVERED 空 block；正常 try 至少有一个 handler/finalizer。Catch parameter 共用 BindingIdentifier/基本 array/object pattern hook，strict 名称限制继承 source goal；完整上下文/局部名字与作用域冲突由后续工作包接入。
 
 Labels 使用 source-backed、内联 LabelFrame；连续 chain 先收集，再按最终 body 是否为 while/do/for 分类。Unlabelled break 要求 loop 或 switch，continue 要求 loop；labelled break 可以结束普通 labeled block，labelled continue 只允许 iteration label。比较 raw names 的字节，escape 候选按需 canonical decode，不做 NFC/NFKC；Label 与 jump 的 Identifier 角色为 Name。重复活动 label 拒绝，同一 spelling 可以在退出 label 后或另一个函数内重新使用。函数入口保存并隔离 loop/switch/label_base，出口恢复，外层 target 不穿越函数。
 

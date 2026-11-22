@@ -97,7 +97,8 @@ async fn main {
           task == "p2-02-03" ||
           task == "p2-02-04" ||
           task == "p2-02-05" ||
-          task == "p2-02-06"
+          task == "p2-02-06" ||
+          task == "p2-03-01"
         ) &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser9Arguments) == 40, \"Arguments ABI\");\n"
@@ -111,7 +112,8 @@ async fn main {
           task == "p2-02-03" ||
           task == "p2-02-04" ||
           task == "p2-02-05" ||
-          task == "p2-02-06"
+          task == "p2-02-06" ||
+          task == "p2-03-01"
         ) &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser13StatementList) == 12, \"StatementList ABI\");\n"
@@ -119,7 +121,12 @@ async fn main {
         ""
       })
     let additional = additional +
-      (if (task == "p2-02-04" || task == "p2-02-05" || task == "p2-02-06") &&
+      (if (
+          task == "p2-02-04" ||
+          task == "p2-02-05" ||
+          task == "p2-02-06" ||
+          task == "p2-03-01"
+        ) &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser10LabelFrame) == 16, \"LabelFrame ABI\");\n"
       } else {
@@ -127,8 +134,14 @@ async fn main {
       })
     let source = @fs.read_file(source_path).text()
     let additional = additional +
-      (if task is ("p2-02-05" | "p2-02-06") && name == "frontend" {
+      (if task is ("p2-02-05" | "p2-02-06" | "p2-03-01") && name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts5lexer5Token) == 16, \"parameter token ABI\");\n"
+      } else {
+        ""
+      })
+    let additional = additional +
+      (if task == "p2-03-01" && name == "frontend" {
+        "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser11GroupOrigin) == 12, \"GroupOrigin ABI\");\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser10CoverError) == 12, \"CoverError ABI\");\n"
       } else {
         ""
       })
@@ -459,6 +472,36 @@ async fn main {
         })
       }
     }
+    if task == "p2-03-01" && name == "frontend" {
+      excerpts.push(
+        excerpt(source, "struct _M0TP39justjavac2ts6parser11GroupOrigin {", 9),
+      )
+      excerpts.push(
+        excerpt(source, "struct _M0TP39justjavac2ts6parser10CoverError {", 9),
+      )
+      for
+        marker in [
+          "_M0MP39justjavac2ts6parser7Context24binding__pattern_2einner(", "_M0MP39justjavac2ts6parser7Context19to__pattern_2einner(",
+          "_M0MP39justjavac2ts6parser7Context19pattern__identifier(", "_M0MP39justjavac2ts6parser7Context12group__index(",
+          "_M0MP39justjavac2ts6parser7Context16rest__has__comma(", "_M0MP39justjavac2ts6parser7Context20flush__cover__errors(",
+          "_M0MP39justjavac2ts3ast7Builder20reinterpret__pattern(", "_M0MP39justjavac2ts3ast7Builder13recover__node(",
+          "_M0FP39justjavac2ts3ast13project__data(", "_M0MP39justjavac2ts7codegen7Printer15binding__target(",
+          "_M0MP39justjavac2ts7codegen7Printer17pattern__property(", "_M0MP39justjavac2ts7codegen7Printer16pattern__default(",
+        ] {
+        let body = function_body(source, marker)
+        assert_false(
+          body.contains(
+            "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts3ast4Tree)",
+          ),
+          msg="unpublished reads must not allocate a heap Tree",
+        )
+        excerpts.push({
+          "marker": marker,
+          "has_direct_malloc": body.contains("moonbit_malloc("),
+          "text": body,
+        })
+      }
+    }
     records.push({
       "name": name,
       "source": source_path,
@@ -544,6 +587,11 @@ async fn main {
       "The fixed and generated oracle does not alter production AST/parser layout. Both real translation units assert HotNode16/Span8/IndexRange8/NodeData48; frontend also asserts Parsed16/Arguments40/StatementList12/LabelFrame16/Token16. Twenty-two complete production parser/printer/builder/array definitions and their static direct-malloc flags are saved. The combined benchmark exercises successful Script statements, UTF-8 bindings and strict/sloppy function frames. This verifies representation on Windows x64, while dynamic allocation/RC profiles, repeated-session retention and full-language performance remain later acceptance work."
     } else {
       "Not a combined statement-oracle representation audit."
+    },
+    "pattern_note": if task == "p2-03-01" {
+      "Both real C units assert HotNode16/Span8/IndexRange8/NodeData48; frontend retains Parsed16/Arguments40/StatementList12/LabelFrame16/Token16 and adds inline GroupOrigin12/CoverError12. Twelve complete converter/projection/marker/printer definitions and direct-malloc presence are saved. Reclassification changes scalar kind/metadata fields in unpublished arrays while keeping IDs/spans; common typed projection does not allocate a heap Tree per read. Actual decoding, diagnostics, array growth and RC are dynamic profiling work, and parser transactions/nonce rollback remain P2-03.03 requirements."
+    } else {
+      "Not a pattern representation audit."
     },
   }
   @fs.write_file(path, result.stringify(indent=2), create_mode=CreateNew)

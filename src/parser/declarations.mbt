@@ -19,6 +19,9 @@ fn Context::binding_identifier(
   for_head~ : Bool,
 ) -> Parsed raise {
   let token = self.current
+  if !for_head && token.kind is (LeftBracket | LeftBrace) {
+    return self.binding_pattern(lexical=kind != Var)
+  }
   if self.identifier_allowed(token) {
     if (kind != Var && token.kind == KwLet) ||
       (self.reference_facts(token) & FACT_RESTRICTED_TARGET) != 0U {
@@ -93,8 +96,10 @@ fn Context::variables(self : Context, for_head~ : Bool = false) -> Parsed raise 
       end = value.end
       head_facts = head_facts | FACT_DECL_INITIALIZED
     } else if !for_head &&
-      kind == Const &&
-      (binding.facts & FACT_IDENTIFIER) != 0U {
+      (
+        (kind == Const && (binding.facts & FACT_IDENTIFIER) != 0U) ||
+        (binding.facts & FACT_PATTERN_COVER) != 0U
+      ) {
       self.error(MissingInitializer, { start: binding.start, end: binding.end, })
     }
     if kind == Const &&

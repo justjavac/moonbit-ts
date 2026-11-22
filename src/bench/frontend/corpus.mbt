@@ -80,6 +80,25 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
         hash = hash ^
           (operator.id().to_uint64() * 2UL + (if prefix { 1UL } else { 0UL }))
       VariableStatement(kind, _) => hash = hash ^ kind.id().to_uint64()
+      FunctionDeclaration(name, types, parameters, return_type, _) => {
+        let slots = (if name is Some(_) { 1UL } else { 0UL }) |
+          (if return_type is Some(_) { 2UL } else { 0UL })
+        hash = (hash ^ slots) * 0x100000001b3UL
+        hash = (hash ^ types.length().to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ parameters.length().to_uint64()) * 0x100000001b3UL
+      }
+      ObjectProperty(_, _, form, is_method, shorthand, computed) => {
+        let bits = form.id().to_uint64() |
+          (if is_method { 4UL } else { 0UL }) |
+          (if shorthand { 8UL } else { 0UL }) |
+          (if computed { 16UL } else { 0UL })
+        hash = (hash ^ bits) * 0x100000001b3UL
+      }
+      PatternProperty(_, _, shorthand, computed) => {
+        let bits = (if shorthand { 1UL } else { 0UL }) |
+          (if computed { 2UL } else { 0UL })
+        hash = (hash ^ bits) * 0x100000001b3UL
+      }
       ForStatement(initializer, condition, update, _) => {
         let slots = (if initializer is Some(_) { 1UL } else { 0UL }) |
           (if condition is Some(_) { 2UL } else { 0UL }) |

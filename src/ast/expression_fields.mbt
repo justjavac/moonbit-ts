@@ -13,8 +13,8 @@ fn checked_operator(
 
 ///|
 /// Project new expression records without allocating text or child arrays.
-fn Tree::expression_data(
-  self : Tree,
+fn project_expression(
+  extras : Array[UInt32],
   kind : NodeKind,
   node : HotNode,
   text : @source.Span,
@@ -64,7 +64,7 @@ fn Tree::expression_data(
         NodeId(node.p2),
       )
     SequenceExpression =>
-      NodeData::SequenceExpression(self.payload_range(node.p0, node.p1))
+      NodeData::SequenceExpression(payload_range(extras, node.p0, node.p1))
     MemberExpression => {
       if node.p2 > 3U {
         raise InvalidPayload
@@ -79,15 +79,33 @@ fn Tree::expression_data(
     NewExpression =>
       NodeData::NewExpression(
         NodeId(node.p0),
-        self.payload_range(node.p1, node.p2),
+        payload_range(extras, node.p1, node.p2),
         ((node.kind_flags >> 16) & NEW_WITH_ARGUMENTS) != 0U,
       )
     ChainExpression => NodeData::ChainExpression(NodeId(node.p0))
     ArrayExpression =>
-      NodeData::ArrayExpression(self.payload_range(node.p0, node.p1))
+      NodeData::ArrayExpression(payload_range(extras, node.p0, node.p1))
     ArrayHole => NodeData::ArrayHole
     ObjectExpression =>
-      NodeData::ObjectExpression(self.payload_range(node.p0, node.p1))
+      NodeData::ObjectExpression(payload_range(extras, node.p0, node.p1))
+    ArrayPattern =>
+      NodeData::ArrayPattern(payload_range(extras, node.p0, node.p1))
+    ObjectPattern =>
+      NodeData::ObjectPattern(payload_range(extras, node.p0, node.p1))
+    RestElement => NodeData::RestElement(NodeId(node.p0))
+    AssignmentPattern =>
+      NodeData::AssignmentPattern(NodeId(node.p0), NodeId(node.p1))
+    PatternProperty => {
+      if node.p2 > 3U {
+        raise InvalidPayload
+      }
+      NodeData::PatternProperty(
+        NodeId(node.p0),
+        NodeId(node.p1),
+        (node.p2 & 1U) != 0U,
+        (node.p2 & 2U) != 0U,
+      )
+    }
     ObjectProperty => {
       guard node.p2 <= 31U && PropertyKind::from_id(node.p2 & 3U) is Some(form) else {
         raise InvalidPayload
@@ -104,14 +122,12 @@ fn Tree::expression_data(
     SpreadElement => NodeData::SpreadElement(NodeId(node.p0))
     TemplateLiteral => {
       let first = node.p0.reinterpret_as_int()
-      if first < 0 ||
-        first > self.extras.length() ||
-        4 > self.extras.length() - first {
+      if first < 0 || first > extras.length() || 4 > extras.length() - first {
         raise InvalidPayload
       }
       NodeData::TemplateLiteral(
-        self.payload_range(self.extras[first], self.extras[first + 1]),
-        self.payload_range(self.extras[first + 2], self.extras[first + 3]),
+        payload_range(extras, extras[first], extras[first + 1]),
+        payload_range(extras, extras[first + 2], extras[first + 3]),
       )
     }
     TemplateElement => {
@@ -179,6 +195,9 @@ fn Tree::validate_payload(
     | SequenceExpression
     | ArrayExpression
     | ObjectExpression
+    | ArrayPattern
+    | ObjectPattern
+    | AssignmentPattern
     | UnaryExpression => if node.p2 != 0U { raise InvalidPayload }
     FunctionDeclaration | TemplateLiteral | ForStatement =>
       if node.p1 != 0U || node.p2 != 0U {
@@ -189,6 +208,7 @@ fn Tree::validate_payload(
     | ReturnStatement
     | ChainExpression
     | SpreadElement
+    | RestElement
     | ThrowStatement
     | BreakStatement
     | ContinueStatement =>
@@ -270,6 +290,46 @@ fn Tree::validate_payload(
         }
       }
     }
+    ArrayPattern(elements) =>
+      for index in 0..<elements.length() {
+        let child = self.list_at(elements, index)
+        if self.kind(child) == RestElement && index + 1 != elements.length() {
+          raise InvalidPayload
+        }
+        if self.kind(child) != ArrayHole &&
+          self.kind(child) != RestElement &&
+          !pattern_target_kind(self.kind(child)) {
+          raise InvalidPayload
+        }
+      }
+    ObjectPattern(properties) =>
+      for index in 0..<properties.length() {
+        let child = self.list_at(properties, index)
+        if self.kind(child) == RestElement && index + 1 != properties.length() {
+          raise InvalidPayload
+        }
+        if !(self.kind(child) is (PatternProperty | RestElement | ErrorNode)) {
+          raise InvalidPayload
+        }
+      }
+    AssignmentPattern(left, _) =>
+      if !pattern_target_kind(self.kind(left)) ||
+        self.kind(left) == AssignmentPattern {
+        raise InvalidPayload
+      }
+    RestElement(argument) =>
+      if !pattern_target_kind(self.kind(argument)) ||
+        self.kind(argument) == AssignmentPattern {
+        raise InvalidPayload
+      }
+    PatternProperty(key, value, shorthand, computed) => {
+      if (shorthand && computed) || !pattern_target_kind(self.kind(value)) {
+        raise InvalidPayload
+      }
+      if shorthand && self.kind(key) != Identifier {
+        raise InvalidPayload
+      }
+    }
     SwitchStatement(_, cases) =>
       for index in 0..<cases.length() {
         if self.kind(self.list_at(cases, index)) != SwitchCase {
@@ -307,4 +367,17 @@ fn Tree::validate_payload(
       }
     _ => ()
   }
+}
+
+///|
+/// Structural target classes; source-context grammar belongs to the parser.
+fn pattern_target_kind(kind : NodeKind) -> Bool {
+  kind
+  is (Identifier
+  | MemberExpression
+  | ParenthesizedExpression
+  | ArrayPattern
+  | ObjectPattern
+  | AssignmentPattern
+  | ErrorNode)
 }

@@ -212,7 +212,9 @@ fn Printer::expression(
       }
     }
     AssignmentExpression(left, right, operator) => {
-      if !self.assignment_target(left) {
+      let pattern = self.tree.kind(left) is (ArrayPattern | ObjectPattern)
+      if (pattern && operator != Assign) ||
+        (!pattern && !self.assignment_target(left)) {
         raise InvalidPayload
       }
       let precedence = operator.precedence()
@@ -303,6 +305,12 @@ fn Printer::expression(
       self.write(b"...")
       self.expression(argument, 2)
     }
+    RestElement(argument) => {
+      self.write(b"...")
+      self.expression(argument, 2)
+    }
+    AssignmentPattern(left, right) =>
+      self.pattern_default(left, right, span.end, parent)
     ImportExpression(source, options) => {
       self.write(b"import(")
       self.expression(source, 2)
@@ -319,7 +327,9 @@ fn Printer::expression(
       self.expression(property, 0)
     }
     ArrayExpression(elements) => self.array(elements, span.end)
+    ArrayPattern(elements) => self.array(elements, span.end)
     ObjectExpression(properties) => self.object(properties, span.end)
+    ObjectPattern(properties) => self.pattern_object(properties, span.end)
     TemplateLiteral(_, _) => self.template(id, false)
     TaggedTemplateExpression(tag, quasi) => {
       let parens = 17 < parent
@@ -480,10 +490,14 @@ fn Printer::declaration(
   self.comments_before(span.start)
   match self.tree.data(id) {
     VariableDeclarator(binding, initializer) => {
-      if require_initializer && initializer is None {
+      if initializer is None &&
+        (
+          require_initializer ||
+          self.tree.kind(binding) is (ArrayPattern | ObjectPattern)
+        ) {
         raise InvalidPayload
       }
-      if self.tree.kind(binding) != Identifier {
+      if !self.binding_target(binding, 128 - self.depth) {
         raise InvalidPayload
       }
       self.expression(binding, 0)

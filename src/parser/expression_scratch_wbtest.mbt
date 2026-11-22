@@ -32,6 +32,9 @@ test "nested expression lists restore both scratch checkpoints and all depth fra
         labels: [],
         legacy_directives: [],
         parameter_scratch: [],
+        groups: [],
+        rest_commas: [],
+        cover_errors: [],
         strict: true,
         current: scanner.next(),
       }
@@ -78,6 +81,9 @@ test "work charging is monotonic and a rejected charge never resets prior work" 
     labels: [],
     legacy_directives: [],
     parameter_scratch: [],
+    groups: [],
+    rest_commas: [],
+    cover_errors: [],
     strict: true,
     current: scanner.next(),
   }

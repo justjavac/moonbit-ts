@@ -1,6 +1,6 @@
 # 原生普通表达式能力与 P2 联调矩阵
 
-当前基线：AST schema 7 / 57 kinds、50 个共享 operator positions、diagnostics schema 15。纯 MoonBit native；P2-01 验收 ordinary expression 框架，P2-02.05 接入 strict/directive 和简单 header 义务，函数/arrow/class 等完整 primary 按依赖工作包接入，完整 JS 门禁为 G2。实际状态与性能见 PROGRESS.md 和 docs/evidence。
+当前基线：AST schema 8 / 62 kinds、50 个共享 operator positions、diagnostics schema 15。纯 MoonBit native；P2-01/P2-02/P2-03.01 已验收 ordinary expression/statement 与 binding/assignment pattern 核心；函数/arrow/class 等完整 primary 按依赖工作包接入，完整 JS 门禁为 G2。实际状态与性能见 PROGRESS.md 和 docs/evidence。
 
 ## 当前实现与验收入口
 

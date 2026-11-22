@@ -27,7 +27,7 @@ test "try requires a clause and rejects reversed or repeated catch finally and b
     bytes in [
       b"try{}", b"try{}catch{}catch{}", b"try{}finally{}catch(e){}", b"try{}finally{}finally{}",
       b"try{}catch(){}", b"try{}catch(e,f){}", b"try{}catch(eval){}", b"try{}catch(arguments){}",
-      b"try{}catch(\\u0065val){}", b"try{}catch([e]){}",
+      b"try{}catch(\\u0065val){}", b"try{}catch([eval]){}",
     ] {
     let result = @parser.parse(input(bytes), lang=JavaScript)
     assert_true(result.has_errors(), msg="\{Repr(bytes)}")

@@ -235,7 +235,7 @@ test "const initializer and missing-binding diagnostics retain local source span
 }
 
 ///|
-test "binding pattern hooks stay explicitly unsupported until the pattern grammar task" {
+test "declaration binding hooks now publish actual array and object patterns" {
   for bytes in [b"let [a]=xs;", b"const {a}=obj;", b"var {a:b}=obj;"] {
     let result = @parser.parse(
       input(bytes),
@@ -243,12 +243,16 @@ test "binding pattern hooks stay explicitly unsupported until the pattern gramma
       max_work=1024,
       max_nodes=128,
     )
-    assert_true(result.has_errors())
-    assert_true(
-      result
-      .diagnostics()
-      .any(diagnostic => diagnostic.code == UnsupportedSyntax),
-    )
+    assert_false(result.has_errors())
+    guard result.tree.data(result.tree.child_at(result.tree.root(), 0))
+      is VariableStatement(_, declarations) else {
+      fail("expected variable statement")
+    }
+    guard result.tree.data(result.tree.list_at(declarations, 0))
+      is VariableDeclarator(binding, Some(_)) else {
+      fail("expected initialized pattern")
+    }
+    assert_true(result.tree.kind(binding) is (ArrayPattern | ObjectPattern))
     assert_false(
       result.diagnostics().any(diagnostic => diagnostic.code == InvalidAst),
     )

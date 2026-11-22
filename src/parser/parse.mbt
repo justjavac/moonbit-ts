@@ -25,8 +25,10 @@ fn empty_tree(source : @source.SourceText) -> @ast.Tree {
 /// arrays/objects/templates, import/meta, blocks, simple functions/returns, comments,
 /// if/else, while, do/while, classic for, for-in/of, switch, try/catch/finally,
 /// with, throw, debugger, labels/break/continue and ASI. Loop owners validate
-/// NoIn, declaration heads and simple targets; destructuring/for-await remain
-/// later work. Function entries isolate loop/switch/label jump targets;
+/// NoIn, declaration heads and simple targets. Nested binding/assignment
+/// patterns, elisions, default/rest and computed fields are supported in
+/// ordinary declarations/catch and assignment expressions; complete for-head
+/// patterns/for-await remain later work. Function entries isolate targets;
 /// simple function headers, strict directives and sloppy Annex B statement
 /// positions are supported. Full functions/parameters remain later work.
 /// Resource management is disabled by default; requesting the Tc39V1 grammar
@@ -111,6 +113,9 @@ pub fn parse(
       labels: [],
       legacy_directives: [],
       parameter_scratch: [],
+      groups: [],
+      rest_commas: [],
+      cover_errors: [],
       source_type,
       preserve_parens,
       max_depth,
@@ -125,6 +130,7 @@ pub fn parse(
       current: scanner.next(),
     }
     let items = context.statement_list(in_block=false, 0, directives=true)
+    context.flush_cover_errors()
     let root = builder.program(items.body, { start: 0, end: source.length(), })
     builder.finish(root)
   } catch {

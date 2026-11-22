@@ -32,11 +32,11 @@ print 接收 immutable Tree，返回连续 Bytes。它直接复制源区间和�
 
 当前支持 ordinary primary、全部 binary/logical/unary/update/assignment、conditional/sequence、members/calls/spread/new/optional chain、array/object/template/tagged template、meta/import，以及 P0 的变量/简单函数/block。Boolean/null/this 使用语义值输出，regexp/String/BigInt/private name 保留 raw 源区间。输出重建 power 左侧 unary、nullish/logical、constructor、numeric member 与已完成 chain 作为新 postfix base 的必要分组；即使输入省略 paren nodes 也保持语义。无效 assignment/update targets、recovery nodes、TS payload 等返回 AstError；完整 printer/maps 在 P4 验收。
 
-普通 var/let/const 的 initializer 使用 AssignmentExpression，逗号分隔 declarators；Script/CommonJs 的合法 let reference 由 parser source-goal 决定。省略括号节点时，printer 会恢复导致 statement lookahead 歧义的分组：`(let)[x]` 输出 `(let[x]);`，避免重解析成 lexical binding pattern。原始 escaped let、optional member 和已存在的 postfix 分组边界保持原语法；scope/strict 合法性仍由相应 parse result/后续语义阶段提供。
+普通 var/let/const 的 initializer 使用 AssignmentExpression，逗号分隔 declarators；array/object binding patterns、解构赋值、default/rest 和基本 catch patterns 已接入。Pattern printer 保留 holes、原始 name/key spelling、computed fields 与默认值的普通表达式，leading object-pattern assignment 在 statement 位置恢复括号。Script/CommonJs 的合法 let reference 由 parser source-goal 决定；省略括号时 `(let)[x]` 输出 `(let[x]);`，保持 statement lookahead。Scope/strict 合法性仍由 parse result/后续语义阶段提供。
 
 六种普通控制语句保留 header/body 的源顺序和注释，支持 pretty/compact。Classic for 只输出三个 nullable clause 的实际内容，两个 semicolons 始终存在；initializer 和 declaration initializer 在需要时恢复 NoIn 分组。For-of 的 literal let prefix 和 bare async 恢复必要分组。任意 builder 树的 if consequent 若沿 statement tail 留下未匹配 if，打印器增加 block 保持外层 else 的绑定。ForOf AST 的 await bit 可以打印，parser 的 for-await 接入仍归 P2-03.06。
 
-Switch/case、try/catch/finally、with、throw/debugger 和 labels/break/continue 已接入同一 statement printer。Default/catch/jump 的空字段不制造 placeholder；source-order comments 和 label 的原始 escape spelling 保留。With 和 label 的 tails 参与 dangling-else 检查。Throw 与 jumps 使用必要空格和显式 semicolon；当前 catch printer 接受普通 Identifier parameter，patterns 后续接入。新 missing-block recovery 使用 RECOVERED，statement printer 拒绝该 flag，避免把已诊断的缺失 block 打印成合法源码。
+Switch/case、try/catch/finally、with、throw/debugger 和 labels/break/continue 已接入同一 statement printer。Default/catch/jump 的空字段不制造 placeholder；source-order comments 和 label 的原始 escape spelling 保留。With 和 label 的 tails 参与 dangling-else 检查。Throw 与 jumps 使用必要空格和显式 semicolon；catch printer 接受 Identifier 和基本 array/object pattern parameters。新 missing-block recovery 使用 RECOVERED，statement printer 拒绝该 flag，避免把已诊断的缺失 block 打印成合法源码。
 
 ```mbt check
 ///|

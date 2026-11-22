@@ -31,6 +31,10 @@ fn Context::expression(
       break
     }
     let token = self.current
+    if operator == Assign && (left.facts & FACT_PATTERN_COVER) != 0U {
+      self.to_pattern(left.id, binding=false)
+      left = { ..left, facts: FACT_ASSIGNABLE, }
+    }
     self.advance()
     let precedence = operator.precedence()
     let right = self.expression(
@@ -122,6 +126,7 @@ fn Context::primary(self : Context) -> Parsed raise {
         } else {
           inner.id
         }
+        self.remember_group(id, span)
         {
           id,
           start: span.start,

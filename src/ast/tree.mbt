@@ -91,8 +91,8 @@ fn optional_node(raw : UInt32) -> NodeId? {
 
 ///|
 /// Decode a previously validated child-list range.
-fn Tree::payload_range(
-  self : Tree,
+fn payload_range(
+  extras : Array[UInt32],
   start : UInt32,
   len : UInt32,
 ) -> IndexRange raise AstError {
@@ -100,7 +100,7 @@ fn Tree::payload_range(
     IndexRange::checked(
       start.reinterpret_as_int(),
       len.reinterpret_as_int(),
-      self.extras.length(),
+      extras.length(),
     ) {
     Some(range) => range
     None => raise AstError::InvalidRange
@@ -113,13 +113,25 @@ fn Tree::payload_range(
 /// Projections do not copy source text or sublists. Function fields are name,
 /// type parameters, parameters, return type and body, in source child order.
 pub fn Tree::data(self : Tree, id : NodeId) -> NodeData raise AstError {
-  let node = self.record(id)
+  project_data(self.record(id), self.extras)
+}
+
+///|
+/// Project a checked physical value for both immutable trees and open builders.
+fn project_data(
+  node : HotNode,
+  extras : Array[UInt32],
+) -> NodeData raise AstError {
   let text : @source.Span = {
     start: node.p0.reinterpret_as_int(),
     end: node.p1.reinterpret_as_int(),
   }
-  match self.kind(id) {
-    Program => NodeData::Program(self.payload_range(node.p0, node.p1))
+  let kind = match NodeKind::from_id(node.kind_flags & 0xffffU) {
+    Some(kind) => kind
+    None => raise InvalidPayload
+  }
+  match kind {
+    Program => NodeData::Program(payload_range(extras, node.p0, node.p1))
     Identifier => NodeData::Identifier(text)
     NumericLiteral => NodeData::NumericLiteral(text)
     StringLiteral => NodeData::StringLiteral(text)
@@ -144,23 +156,21 @@ pub fn Tree::data(self : Tree, id : NodeId) -> NodeData raise AstError {
         3U => Const
         _ => raise AstError::InvalidPayload
       }
-      NodeData::VariableStatement(kind, self.payload_range(node.p0, node.p1))
+      NodeData::VariableStatement(kind, payload_range(extras, node.p0, node.p1))
     }
     ExpressionStatement => NodeData::ExpressionStatement(NodeId(node.p0))
-    Block => NodeData::Block(self.payload_range(node.p0, node.p1))
+    Block => NodeData::Block(payload_range(extras, node.p0, node.p1))
     FunctionDeclaration => {
       let first = node.p0.reinterpret_as_int()
-      if first < 0 ||
-        first > self.extras.length() ||
-        8 > self.extras.length() - first {
+      if first < 0 || first > extras.length() || 8 > extras.length() - first {
         raise AstError::InvalidPayload
       }
       NodeData::FunctionDeclaration(
-        optional_node(self.extras[first]),
-        self.payload_range(self.extras[first + 5], self.extras[first + 6]),
-        self.payload_range(self.extras[first + 1], self.extras[first + 2]),
-        optional_node(self.extras[first + 4]),
-        NodeId(self.extras[first + 3]),
+        optional_node(extras[first]),
+        payload_range(extras, extras[first + 5], extras[first + 6]),
+        payload_range(extras, extras[first + 1], extras[first + 2]),
+        optional_node(extras[first + 4]),
+        NodeId(extras[first + 3]),
       )
     }
     ReturnStatement => NodeData::ReturnStatement(optional_node(node.p0))
@@ -169,7 +179,7 @@ pub fn Tree::data(self : Tree, id : NodeId) -> NodeData raise AstError {
     CallExpression =>
       NodeData::CallExpression(
         NodeId(node.p0),
-        self.payload_range(node.p1, node.p2),
+        payload_range(extras, node.p1, node.p2),
         ((node.kind_flags >> 16) & OPTIONAL_CALL) != 0U,
       )
     kind if kind
@@ -178,7 +188,7 @@ pub fn Tree::data(self : Tree, id : NodeId) -> NodeData raise AstError {
       | DoWhileStatement
       | ForStatement
       | ForInStatement
-      | ForOfStatement) => self.control_data(kind, node)
+      | ForOfStatement) => project_control(extras, kind, node)
     kind if kind
       is (SwitchStatement
       | SwitchCase
@@ -189,8 +199,8 @@ pub fn Tree::data(self : Tree, id : NodeId) -> NodeData raise AstError {
       | BreakStatement
       | ContinueStatement
       | LabeledStatement
-      | DebuggerStatement) => self.clause_data(kind, node)
-    kind => self.expression_data(kind, node, text)
+      | DebuggerStatement) => project_clause(extras, kind, node)
+    kind => project_expression(extras, kind, node, text)
   }
 }
 
@@ -238,6 +248,8 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     | AssignmentExpression(_, _, _)
     | MemberExpression(_, _, _, _)
     | ObjectProperty(_, _, _, _, _, _)
+    | PatternProperty(_, _, _, _)
+    | AssignmentPattern(_, _)
     | TaggedTemplateExpression(_, _)
     | MetaProperty(_, _)
     | WhileStatement(_, _)
@@ -250,6 +262,7 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     | UpdateExpression(_, _, _)
     | ChainExpression(_)
     | SpreadElement(_)
+    | RestElement(_)
     | ThrowStatement(_) => 1
     VariableDeclarator(_, value) => 1 + (if value is Some(_) { 1 } else { 0 })
     VariableStatement(_, range) => range.length()
@@ -281,6 +294,7 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     SequenceExpression(range)
     | ArrayExpression(range)
     | ObjectExpression(range) => range.length()
+    ArrayPattern(range) | ObjectPattern(range) => range.length()
     TemplateLiteral(quasis, expressions) =>
       quasis.length() + expressions.length()
     ImportExpression(_, options) => 1 + (if options is Some(_) { 1 } else { 0 })
@@ -309,12 +323,16 @@ pub fn Tree::child_at(
     | VariableStatement(_, range)
     | SequenceExpression(range)
     | ArrayExpression(range)
-    | ObjectExpression(range) => self.list_at(range, index)
+    | ObjectExpression(range)
+    | ArrayPattern(range)
+    | ObjectPattern(range) => self.list_at(range, index)
     BinaryExpression(left, right, _)
     | AssignmentExpression(left, right, _)
     | LogicalExpression(left, right, _)
     | MemberExpression(left, right, _, _)
     | ObjectProperty(left, right, _, _, _, _)
+    | PatternProperty(left, right, _, _)
+    | AssignmentPattern(left, right)
     | TaggedTemplateExpression(left, right)
     | MetaProperty(left, right)
     | WhileStatement(left, right)
@@ -332,6 +350,7 @@ pub fn Tree::child_at(
     | UpdateExpression(child, _, _)
     | ChainExpression(child)
     | SpreadElement(child)
+    | RestElement(child)
     | ThrowStatement(child) =>
       if index == 0 {
         child

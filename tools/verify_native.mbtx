@@ -37,6 +37,7 @@ async fn main {
       "tools/record_command.mbtx", "tools/run_expression_limits.mbtx", "tools/run_expression_oracle.mbtx",
       "tools/lock_resource_management.mbtx", "tools/verify_resource_management_cli.mbtx",
       "tools/verify_measured_inputs.mbtx", "tools/lock_statement_fixtures.mbtx",
+      "tools/probe_patterns.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",

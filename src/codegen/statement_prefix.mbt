@@ -7,7 +7,7 @@ fn Printer::statement_needs_grouping(
   let mut in_postfix = false
   for current = id {
     match self.tree.data(current) {
-      ObjectExpression(_) => break !in_postfix
+      ObjectExpression(_) | ObjectPattern(_) => break !in_postfix
       BinaryExpression(left, _, _)
       | LogicalExpression(left, _, _)
       | AssignmentExpression(left, _, _) => {

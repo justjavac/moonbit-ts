@@ -1,6 +1,6 @@
 # Native JS parser 实施合同
 
-本文件落实 JS parser 的设计与生成合同。P2-01 已验收普通表达式框架，P2-02 接入 declarations、controls、clauses/jumps 和 strict directives。当前 schema 7 / 57 kinds 保留已有 ID、16 B hot / 8 B Span 与共享 extras；diagnostics schema 15。完整 JS grammar 按 IMPLEMENTATION 的 47 个 P2 子项继续实施，regexp pattern grammar 归 P2-06，实际状态由 PROGRESS 和证据记录。
+本文件落实 JS parser 的设计与生成合同。P2-01/P2-02 已验收普通表达式和 statement 框架，P2-03.01 已验收 binding/assignment pattern 核心，下一完整普通函数/参数为 P2-03.02。当前 schema 8 / 62 kinds 保留旧 IDs、16 B hot / 8 B Span 与共享 extras，追加五种 pattern shapes；diagnostics schema 15。完整 JS grammar 按 IMPLEMENTATION 的 47 个 P2 子项继续实施，regexp pattern grammar 归 P2-06，实际状态由 PROGRESS 和证据记录。
 
 ## 规则来源与语法归属
 
@@ -112,6 +112,8 @@ Div/RegExp、template continuation 与嵌套 brace由 parser 选择已实现的�
 P2-01.07 接入 source-backed template/tagged template。Context.quasi_scratch 为 parser-wide 第二列表，与普通 scratch 各自保存/恢复长度；nested substitutions 不分配临时 quasis/expressions arrays。Head 后使用 Div expression，closing RightBrace 已消费时以 rescan_template 重解释并计入一个重复字节的 work。NoSubstitution/Head/Middle/Tail 与 invalid_escape 位直接存入 TemplateElement，TV/TRV 不提前创建。缺失/非法 tail 用 RECOVERED synthetic Tail 完成可验证列表，printer 拒绝恢复树；untagged invalid escape 使用 diagnostic 1029/schema 11。普通 template 表达式的 comma/conditional/context 完整联调归 P2-01.08/.09/G2。
 
 P2-01.08 接入 conditional、sequence 和全部 16 assignment positions，AST/schema4/diagnostics11 的 IDs 与物理字段不变。Conditional consequent 使用 AssignmentExpression[+In]，alternate 使用 AssignmentExpression[?In]；infix 右操作数继承 expression 的 allow_in 标量，不修改共享 Context。括号、computed member/key、array/object/call/import 参数与 template substitutions 的特定入口使用 +In。变量 initializer 与其他列表项使用 assignment 绑定力，完整 Expression 的 comma 才生成一个 flat shared-extras SequenceExpression；分组 sequence 不跨边界合并。Parsed 的 conditional/sequence/assignment 结果清除 simple-target/ungrouped operator facts，目标检查仍区别连续 chain 与分组后的新 member。NoIn 的真实 for-header 联调归 P2-02，binding/destructuring assignment patterns 归 P2-03.01。Printer 使用同一绑定力在 test/arms/items/postfix boundaries 恢复必要括号。
+
+P2-03.01 的 FACT_PATTERN_COVER=4194304 保持在既有 Parsed facts word，plain assignment 在 RHS 前转换 ungrouped cover。Builder/Tree 共用纯 typed projection，未发布编辑保持 NodeId/span；group/rest-comma/CoverError 使用 source-local inline scratch，source-context work 单调计费。普通声明/catch 的 binding hook 先接入，函数参数与完整 for heads/await 仍按后续子项验收。详见 [PATTERNS.md](PATTERNS.md)。
 
 P2-01.09 的 missing-property 恢复保留 caller-owned colon/question/operator/postfix/closing tokens，使用空-span RECOVERED ErrorNode，避免 a?b.:c 的假 missing-colon cascade。非法 node budget 单独返回 NodeBudgetExceeded；source work 在 scanner 创建前预付，charge/enter 失败不重置已耗 work/depth。正常或非终止错误返回恢复 scratch/quasi_scratch/depth；终止预算丢弃整个未发布 Context，发布 constant-size owning empty Program。两种 parens、token/comment policies 分别比较除显式 parens 外的所有节点字段、raw bytes、source-order、spans、diagnostics 与 token traces；终止预算不承诺原 Context 可复用。旧 source/AST snapshots 和失败后的 printer inputs 保持只读。
 

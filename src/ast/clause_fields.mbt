@@ -1,7 +1,7 @@
 ///|
 /// Project clause, jump and labeled statement fields from three hot words.
-fn Tree::clause_data(
-  self : Tree,
+fn project_clause(
+  extras : Array[UInt32],
   kind : NodeKind,
   node : HotNode,
 ) -> NodeData raise AstError {
@@ -9,12 +9,12 @@ fn Tree::clause_data(
     SwitchStatement =>
       NodeData::SwitchStatement(
         NodeId(node.p0),
-        self.payload_range(node.p1, node.p2),
+        payload_range(extras, node.p1, node.p2),
       )
     SwitchCase =>
       NodeData::SwitchCase(
         optional_node(node.p0),
-        self.payload_range(node.p1, node.p2),
+        payload_range(extras, node.p1, node.p2),
       )
     TryStatement =>
       NodeData::TryStatement(

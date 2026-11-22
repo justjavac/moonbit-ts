@@ -5,6 +5,7 @@ fn Context::object_expression(self : Context) -> Parsed raise {
   let open = self.current
   self.advance()
   let base = self.scratch.length()
+  let issue_base = self.cover_errors.length()
   let mut end = open.span.end
   let mut prototype = false
   for ;; {
@@ -16,12 +17,19 @@ fn Context::object_expression(self : Context) -> Parsed raise {
     let property = self.object_property()
     let setter = (property.facts & FACT_PROTOTYPE_SETTER) != 0U
     if setter && prototype {
-      self.error(DuplicateProto, { start: property.start, end: property.end, })
+      self.cover_errors.push({
+        owner: @ast.NULL_NODE,
+        site: property.id,
+        code: DuplicateProto,
+      })
     }
     prototype = prototype || setter
     self.scratch.push(property.id)
     end = property.end
     if self.current.kind == Comma {
+      if self.builder.kind(property.id) == SpreadElement {
+        self.rest_commas.push(property.id)
+      }
       self.advance()
       continue
     }
@@ -43,6 +51,13 @@ fn Context::object_expression(self : Context) -> Parsed raise {
   }
   let span : @source.Span = { start: open.span.start, end, }
   let id = self.builder.object_expression(properties, span)
+  for index in issue_base..<self.cover_errors.length() {
+    self.charge(1)
+    let issue = self.cover_errors[index]
+    if issue.owner == @ast.NULL_NODE {
+      self.cover_errors[index] = { ..issue, owner: id.raw(), }
+    }
+  }
   self.leave()
-  { id, start: span.start, end, facts: 0U, }
+  { id, start: span.start, end, facts: FACT_PATTERN_COVER, }
 }

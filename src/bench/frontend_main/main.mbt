@@ -42,6 +42,7 @@ fn main raise {
     ["clauses", .. args] => ("clauses", args)
     ["directives", .. args] => ("directives", args)
     ["all-statements", .. args] => ("all-statements", args)
+    ["patterns", .. args] => ("patterns", args)
     _ => ("p0", args)
   }
   if args is ["fixture", count] {
@@ -60,6 +61,7 @@ fn main raise {
       "clauses" => @frontend.clause_corpus(groups).unwrap()
       "directives" => @frontend.directive_corpus(groups).unwrap()
       "all-statements" => @frontend.statement_all_corpus(groups).unwrap()
+      "patterns" => @frontend.pattern_corpus(groups).unwrap()
       _ => @frontend.corpus(groups).unwrap()
     }
     let fixture : Json = {
@@ -72,7 +74,7 @@ fn main raise {
   }
   guard args is [groups, comments, tokens, samples] else {
     abort(
-      "usage: frontend_main [primary|operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements] <groups> <collect|skip> <on|off> <samples>",
+      "usage: frontend_main [primary|operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns] <groups> <collect|skip> <on|off> <samples>",
     )
   }
   let groups = @string.parse_int(groups)
@@ -104,6 +106,7 @@ fn main raise {
     "clauses" => @frontend.clause_corpus(groups).unwrap()
     "directives" => @frontend.directive_corpus(groups).unwrap()
     "all-statements" => @frontend.statement_all_corpus(groups).unwrap()
+    "patterns" => @frontend.pattern_corpus(groups).unwrap()
     _ => @frontend.corpus(groups).unwrap()
   }
   let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
@@ -133,6 +136,7 @@ fn main raise {
     "clauses" => 60
     "directives" => 71
     "all-statements" => 258
+    "patterns" => 87
     _ => 23
   }
   assert_eq(baseline.tree.node_count(), groups * nodes_per_group + 1)
@@ -203,6 +207,8 @@ fn main raise {
         "p2-02-05-native-Script-directive-parser-and-printer-not-full-js"
       "all-statements" =>
         "p2-02-06-native-combined-Script-statement-parser-and-printer-not-full-js"
+      "patterns" =>
+        "p2-03-01-native-binding-assignment-pattern-parser-and-printer-not-full-js"
       "expressions" =>
         "p2-01-10-native-ordinary-expression-parser-and-printer-not-full-js"
       _ => "actual-p0-js-parser-and-byte-printer-not-full-language"

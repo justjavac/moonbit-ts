@@ -28,18 +28,20 @@ fn Context::array_expression(self : Context) -> Parsed raise {
       self.advance()
     }
     let element = self.expression(2)
-    self.scratch.push(
-      if spread {
-        self.builder.spread(element.id, {
-          start: token.span.start,
-          end: element.end,
-        })
-      } else {
-        element.id
-      },
-    )
+    let element_id = if spread {
+      self.builder.spread(element.id, {
+        start: token.span.start,
+        end: element.end,
+      })
+    } else {
+      element.id
+    }
+    self.scratch.push(element_id)
     end = element.end
     if self.current.kind == Comma {
+      if spread {
+        self.rest_commas.push(element_id)
+      }
       self.advance()
       continue
     }
@@ -62,5 +64,5 @@ fn Context::array_expression(self : Context) -> Parsed raise {
   let span : @source.Span = { start: open.span.start, end, }
   let id = self.builder.array_expression(elements, span)
   self.leave()
-  { id, start: span.start, end, facts: 0U, }
+  { id, start: span.start, end, facts: FACT_PATTERN_COVER, }
 }

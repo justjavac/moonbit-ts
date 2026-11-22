@@ -26,6 +26,9 @@ test "grouped target facts remain independent of AST parenthesis retention" {
       labels: [],
       legacy_directives: [],
       parameter_scratch: [],
+      groups: [],
+      rest_commas: [],
+      cover_errors: [],
       strict: false,
       current: scanner.next(),
     }

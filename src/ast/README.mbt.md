@@ -1,6 +1,6 @@
 # Native AST
 
-本包提供 57 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v7 保留既有 IDs/布局，为 ExpressionStatement 添加 DIRECTIVE=2048 / USE_STRICT_DIRECTIVE=4096：directive 必须指向 StringLiteral，use-strict 必须同时有 directive bit 和精确 raw spelling。Parser 已接入 ordinary expressions、declarations、普通语句和 directives，完整 grammar 按 P2 子项接入；AST 构造能力与 grammar 接受能力分别验收。根包 justjavac/ts 重导出公共类型，方法仍由此包拥有。
+本包提供 62 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v8 保留 IDs 1–57/布局，追加 array/object/default/rest/property patterns。既有 DIRECTIVE=2048 / USE_STRICT_DIRECTIVE=4096 保持原合同。Parser 已接入 ordinary expressions、declarations、普通语句/directives 和 pattern 核心；完整函数/for-head/context grammar 按 P2 子项接入。AST 构造能力与 grammar 接受能力分别验收，根包 justjavac/ts 重导出公共类型，方法仍由此包拥有。
 
 Tree 持有 SourceText 和三块主要缓冲区：16 B 的 HotNode、8 B 的 Span、UInt32 extras。字段通过 NodeData 读取；标识符和字面量返回源区间，函数使用八 word 负载，classic for 使用四 word 负载，共享子列表使用 IndexRange。NodeData 是临时值，不放进节点数组，不为每次 projection 建立 heap box；Windows x64 的实际 native C ABI 随各 schema 的证据记录，其它系统按跨系统门禁验证。下表是当前存储；ID 1～47 保留。
 
@@ -91,6 +91,15 @@ test "build a checked native block statement list with child zero" {
 | 55 | ContinueStatement | label Identifier 或 NULL_NODE / 0 / 0 |
 | 56 | LabeledStatement | label Identifier / body / 0 |
 | 57 | DebuggerStatement | 0 / 0 / 0 |
+| 58 | ArrayPattern | elements start / len / 0 |
+| 59 | ObjectPattern | properties start / len / 0 |
+| 60 | RestElement | argument / 0 / 0 |
+| 61 | AssignmentPattern | target / initializer / 0 |
+| 62 | PatternProperty | key / value / shorthand bit 0、computed bit 1 |
+
+`array_pattern` / `object_pattern` 接受共享 extras range，`rest_element` / `assignment_pattern` / `pattern_property` 使用直接 child IDs。Target lists 保留 explicit ArrayHole、final rest 和 source-order；structural validation 检查 property/list/target kinds 与 reserved metadata，具体 binding/assignment/strict grammar 由 parser 检查。Computed key 和 default RHS 保持普通表达式角色。
+
+Builder 的 `data` / `kind` / `span` / `list_at` 使用同一 typed projection 读取已追加记录，不发布 Tree。`reinterpret_pattern` 仅接受 array/object/spread/plain-assignment/init-property covers，保持 NodeId/span，compound defaults/methods/accessors 在写入前拒绝；`set_identifier_role` 调整标识符角色，`recover_node` 用 ErrorNode 替换已诊断的非法目标。全部修改在 finish 之前进行，已冻结 builder 的所有别名都拒绝编辑，已发布 Tree 保持不可变。实际 grammar、测试和 native 表示见 [pattern 合同](../../docs/PATTERNS.md)。
 
 kind / flags 合并在热记录第一个 UInt32；kind 是低 16 位、flags 是高 16 位。SYNTHETIC / RECOVERED 是通用 flags，ASYNC / GENERATOR 仅用于函数。未知 kind、flags、非法区间和必需列表中的空节点都拒绝。
 

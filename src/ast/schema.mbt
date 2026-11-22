@@ -1,10 +1,10 @@
 ///|
 /// Version of the compact native node/field schema.
-pub const SCHEMA_VERSION : UInt32 = 7U
+pub const SCHEMA_VERSION : UInt32 = 8U
 
 ///|
 /// Number of stable node kinds in the current native schema.
-pub const NODE_KIND_COUNT : Int32 = 57
+pub const NODE_KIND_COUNT : Int32 = 62
 
 ///|
 /// Node flags packed above the stable 16-bit kind ID.
@@ -119,6 +119,11 @@ pub(all) enum NodeKind {
   ContinueStatement
   LabeledStatement
   DebuggerStatement
+  ArrayPattern
+  ObjectPattern
+  RestElement
+  AssignmentPattern
+  PatternProperty
 }
 
 ///|
@@ -182,6 +187,11 @@ pub fn NodeKind::id(self : NodeKind) -> UInt32 {
     ContinueStatement => 55U
     LabeledStatement => 56U
     DebuggerStatement => 57U
+    ArrayPattern => 58U
+    ObjectPattern => 59U
+    RestElement => 60U
+    AssignmentPattern => 61U
+    PatternProperty => 62U
   }
 }
 
@@ -246,6 +256,11 @@ pub fn NodeKind::from_id(id : UInt32) -> NodeKind? {
     55U => Some(ContinueStatement)
     56U => Some(LabeledStatement)
     57U => Some(DebuggerStatement)
+    58U => Some(ArrayPattern)
+    59U => Some(ObjectPattern)
+    60U => Some(RestElement)
+    61U => Some(AssignmentPattern)
+    62U => Some(PatternProperty)
     _ => None
   }
 }
@@ -453,6 +468,11 @@ pub(all) enum NodeData {
   ContinueStatement(NodeId?)
   LabeledStatement(NodeId, NodeId)
   DebuggerStatement
+  ArrayPattern(IndexRange)
+  ObjectPattern(IndexRange)
+  RestElement(NodeId)
+  AssignmentPattern(NodeId, NodeId)
+  PatternProperty(NodeId, NodeId, Bool, Bool)
 }
 
 ///|

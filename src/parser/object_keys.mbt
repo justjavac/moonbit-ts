@@ -101,12 +101,30 @@ fn Context::object_property(self : Context) -> Parsed raise {
   let mut prototype = false
   let mut shorthand = false
   let mut recovered = false
+  let mut initialized_cover = false
   let value = if self.current.kind == Colon {
     if !computed {
       prototype = self.prototype_key(token)
     }
     self.advance()
     self.expression(2)
+  } else if !computed &&
+    self.identifier_allowed(token) &&
+    self.current.kind == Equals {
+    shorthand = true
+    initialized_cover = true
+    let name = self.builder.identifier(token.span)
+    self.advance()
+    let right = self.expression(2)
+    {
+      id: self.builder.assignment(name, right.id, {
+        start: token.span.start,
+        end: right.end,
+      }),
+      start: token.span.start,
+      end: right.end,
+      facts: 0U,
+    }
   } else if !computed &&
     self.identifier_allowed(token) &&
     self.current.kind is (Comma | RightBrace | Eof) {
@@ -142,6 +160,13 @@ fn Context::object_property(self : Context) -> Parsed raise {
     computed~,
     flags=if recovered { @ast.RECOVERED } else { 0U },
   )
+  if initialized_cover {
+    self.cover_errors.push({
+      owner: @ast.NULL_NODE,
+      site: property,
+      code: InvalidObjectProperty,
+    })
+  }
   {
     id: property,
     start: span.start,

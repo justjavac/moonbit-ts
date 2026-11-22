@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
 > 更新：2026-11-22。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前16项及P2-01/P2-02父项，下一P2-03.01。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
+> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前17项及P2-01/P2-02父项，下一P2-03.02。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -193,7 +193,7 @@ P2 共 47 个必需子项；所有子项继承父工作包的前置依赖。表�
 | P2-02.04 | P2-02.03 | switch/try/catch/finally/with/throw/debugger、labels/break/continue/return | newline restrictions、clause order、label/loop targets与语法层局部错误 |
 | P2-02.05 | P2-02.04 | ASI/strict directive、Annex B statement positions；using 扩展合同与版本开关 | directive raw/escape区别、retroactive strict obligations、sloppy/strict对照；扩展不混入默认基线 |
 | P2-02.06 | P2-02.05 | statement 固定/生成 oracle、recovery与 native 验证 | 全登记普通 statements、span/fields/ASI/NoIn；函数/class/pattern完整联调留 G2 |
-| P2-03.01 | — | binding/assignment patterns、rest/default与cover转换 | nested object/array、elisions、computed/default/rest、trailing comma/非法目标与 raw byte spans |
+| P2-03.01 | — | binding/assignment patterns、rest/default与cover转换；基本声明/catch共用hook先接入 | nested object/array、elisions、computed/default/rest、trailing comma/非法目标与 raw byte spans；完整for-head/函数上下文联调仍归.06 |
 | P2-03.02 | P2-03.01 | function declaration/expression、parameters/body与函数上下文 | named/anonymous、simple/non-simple parameters、new.target/return 与 context进入恢复 |
 | P2-03.03 | P2-03.02 | 普通/async arrows、cover grammar、parser/AST/scanner 事务与拒绝缓存 | 同位置不同 context、line terminator、无表复制的 rollback；nonce/work 不回滚、失败不污染结果 |
 | P2-03.04 | P2-03.03 | async/generator、await/yield/yield*、strict parameter义务 | 参数/body不同许可、strict prologue、duplicate params、nested arrow/function 与 Module/Script |
@@ -374,7 +374,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前16项及P2-01/P2-02父项DONE，下一P2-03.01的binding/assignment patterns、rest/default和cover转换。Statement固定/生成/recovery/native证据见docs/STATEMENT_TESTING.md；已实现lexer契约见docs/LEXER.md、LEXER_CAPABILITIES.md，parser/using合同见docs/PARSER.md、RESOURCE_MANAGEMENT.md；实际状态以PROGRESS为准。
+P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前17项及P2-01/P2-02父项DONE，下一P2-03.02的function declaration/expression、parameters/body与函数上下文。Pattern核心证据见docs/PATTERNS.md与P2-03.01；statement固定/生成/recovery/native证据见docs/STATEMENT_TESTING.md；已实现lexer契约见docs/LEXER.md、LEXER_CAPABILITIES.md，parser/using合同见docs/PARSER.md、RESOURCE_MANAGEMENT.md；实际状态以PROGRESS为准。
 
 
 

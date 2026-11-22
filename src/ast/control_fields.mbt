@@ -1,7 +1,7 @@
 ///|
 /// Project control records using direct IDs or bounded shared cold words.
-fn Tree::control_data(
-  self : Tree,
+fn project_control(
+  extras : Array[UInt32],
   kind : NodeKind,
   node : HotNode,
 ) -> NodeData raise AstError {
@@ -17,16 +17,14 @@ fn Tree::control_data(
       NodeData::DoWhileStatement(NodeId(node.p0), NodeId(node.p1))
     ForStatement => {
       let first = node.p0.reinterpret_as_int()
-      if first < 0 ||
-        first > self.extras.length() ||
-        4 > self.extras.length() - first {
+      if first < 0 || first > extras.length() || 4 > extras.length() - first {
         raise InvalidPayload
       }
       NodeData::ForStatement(
-        optional_node(self.extras[first]),
-        optional_node(self.extras[first + 1]),
-        optional_node(self.extras[first + 2]),
-        NodeId(self.extras[first + 3]),
+        optional_node(extras[first]),
+        optional_node(extras[first + 1]),
+        optional_node(extras[first + 2]),
+        NodeId(extras[first + 3]),
       )
     }
     ForInStatement =>

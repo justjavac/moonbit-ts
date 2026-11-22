@@ -103,6 +103,10 @@ const FACT_DECL_MISSING_INITIALIZER : UInt32 = 1048576U
 const FACT_USE_STRICT : UInt32 = 2097152U
 
 ///|
+/// An ungrouped array/object cover may be reclassified by plain assignment.
+const FACT_PATTERN_COVER : UInt32 = 4194304U
+
+///|
 /// A source-backed label frame; no decoded String or per-label heap record.
 #valtype
 priv struct LabelFrame {
@@ -122,6 +126,9 @@ priv struct Context {
   labels : Array[LabelFrame]
   legacy_directives : Array[@source.Span]
   parameter_scratch : Array[@lexer.Token]
+  groups : Array[GroupOrigin]
+  rest_commas : Array[@ast.NodeId]
+  cover_errors : Array[CoverError]
   source_type : SourceType
   preserve_parens : Bool
   max_depth : Int32

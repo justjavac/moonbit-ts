@@ -32,6 +32,9 @@ fn expression_prefix(
     labels: [],
     legacy_directives: [],
     parameter_scratch: [],
+    groups: [],
+    rest_commas: [],
+    cover_errors: [],
     strict: false,
     current: scanner.next(),
   }

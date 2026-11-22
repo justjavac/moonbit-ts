@@ -29,6 +29,9 @@ fn statement_context(
     labels: [],
     legacy_directives: [],
     parameter_scratch: [],
+    groups: [],
+    rest_commas: [],
+    cover_errors: [],
     strict: source_type == Module,
     current: scanner.next(),
   }
