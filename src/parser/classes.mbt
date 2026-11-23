@@ -63,7 +63,7 @@ fn Context::class_contents(self : Context, declaration~ : Bool) -> Parsed raise 
     }
     super_class = Some(heritage.id)
   }
-  let body = self.class_body()
+  let body = self.class_body(derived=super_class is Some(_))
   let span : @source.Span = { start: token.span.start, end: body.end, }
   let id = if declaration {
     self.builder.class_declaration(name, super_class, body.id, span)
@@ -74,8 +74,8 @@ fn Context::class_contents(self : Context, declaration~ : Bool) -> Parsed raise 
 }
 
 ///|
-/// Keep fields and recovered unsupported members in one source-ordered list.
-fn Context::class_body(self : Context) -> Parsed raise {
+/// Keep fields and methods in source order with a class-local constructor bit.
+fn Context::class_body(self : Context, derived~ : Bool) -> Parsed raise {
   let token = self.current
   if token.kind != LeftBrace {
     ignore(self.expect(LeftBrace, "'{'"))
@@ -94,13 +94,22 @@ fn Context::class_body(self : Context) -> Parsed raise {
   self.advance()
   let scratch_base = self.scratch.length()
   let mut flags = 0U
+  let mut constructor_seen = false
   for ;; {
     match self.current.kind {
       Eof | RightBrace => break
       Semicolon => self.advance()
       _ => {
         let before = self.current.span.start
-        let element = self.class_field()
+        let element = self.class_member(derived~)
+        if self.builder.data(element)
+          is MethodDefinition(key, _, Constructor, _, _) {
+          if constructor_seen {
+            self.error(DuplicateConstructor, self.builder.span(key))
+            self.builder.recover_node(element)
+          }
+          constructor_seen = true
+        }
         self.scratch.push(element)
         if (self.builder.flags(element) & @ast.RECOVERED) != 0U {
           flags = @ast.RECOVERED
@@ -137,6 +146,16 @@ fn Context::unsupported_class_member(
   initial_end~ : Int32? = None,
 ) -> @ast.NodeId raise {
   self.error(UnsupportedSyntax, token.span)
+  self.recover_class_member(token, initial_end~)
+}
+
+///|
+/// Recover a malformed member without introducing an unrelated diagnostic.
+fn Context::recover_class_member(
+  self : Context,
+  token : @lexer.Token,
+  initial_end~ : Int32? = None,
+) -> @ast.NodeId raise {
   let mut braces = 0
   let mut parens = 0
   let mut brackets = 0

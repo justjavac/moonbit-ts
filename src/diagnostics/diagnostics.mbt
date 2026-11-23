@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 21U
+pub const SCHEMA_VERSION : UInt32 = 22U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -61,6 +61,9 @@ pub(all) enum Code {
   InvalidResourceScope
   InvalidClassField
   InvalidFieldArguments
+  InvalidClassMethod
+  InvalidConstructor
+  DuplicateConstructor
 }
 
 ///|
@@ -122,6 +125,9 @@ pub fn Code::id(self : Code) -> UInt32 {
     InvalidResourceScope => 1050U
     InvalidClassField => 1051U
     InvalidFieldArguments => 1052U
+    InvalidClassMethod => 1053U
+    InvalidConstructor => 1054U
+    DuplicateConstructor => 1055U
   }
 }
 
@@ -175,6 +181,10 @@ pub fn Diagnostic::parameters(self : Diagnostic) -> ArrayView[Parameter] {
 /// Format the initial message only when the caller asks for it.
 pub fn Diagnostic::message(self : Diagnostic) -> String {
   match self.code {
+    InvalidClassMethod => "Invalid class method name."
+    InvalidConstructor =>
+      "A constructor cannot be async, a generator or an accessor."
+    DuplicateConstructor => "A class cannot declare more than one constructor."
     UnexpectedToken => "Unexpected token."
     ExpectedToken =>
       match self.parameters.get(0) {

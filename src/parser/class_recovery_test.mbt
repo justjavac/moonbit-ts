@@ -1,14 +1,22 @@
 ///|
-test "class recovery retains unsupported source extents and following debugger in every goal and policy" {
-  let sources : Array[Bytes] = [
-    b"class eval{}debugger;", b"class yield{}debugger;", b"class{}debugger;", b"class C extends ;debugger;",
-    b"class C extends B debugger;", b"class C{m(){}}debugger;", b"class C{m(){if(x){return y;}}}debugger;",
-    b"class C{static{foo();}}debugger;", b"class C{m(){return `a${{y:1}.y}b`;}}debugger;",
-    b"class C{[foo({x:1})](){}}debugger;", b"class C extends (a+b){*m(){}}debugger;",
-    b"class C extends function(a,a){}{}debugger;", b"class C extends ('\\1'){}debugger;",
+test "class recovery and newly supported methods retain source extents and following debugger in every policy" {
+  let sources : Array[(Bytes, Bool)] = [
+    (b"class eval{}debugger;", true),
+    (b"class yield{}debugger;", true),
+    (b"class{}debugger;", true),
+    (b"class C extends ;debugger;", true),
+    (b"class C extends B debugger;", true),
+    (b"class C{m(){}}debugger;", false),
+    (b"class C{m(){if(x){return y;}}}debugger;", false),
+    (b"class C{static{foo();}}debugger;", true),
+    (b"class C{m(){return `a${{y:1}.y}b`;}}debugger;", false),
+    (b"class C{[foo({x:1})](){}}debugger;", false),
+    (b"class C extends (a+b){*m(){}}debugger;", false),
+    (b"class C extends function(a,a){}{}debugger;", true),
+    (b"class C extends ('\\1'){}debugger;", true),
   ]
   let mut checked = 0
-  for bytes in sources {
+  for (bytes, diagnosed) in sources {
     for source_type in [@parser.SourceType::Script, Module, CommonJs] {
       checked += verify_expression_modes(bytes, source_type~)
       for tokens in [false, true] {
@@ -20,7 +28,7 @@ test "class recovery retains unsupported source extents and following debugger i
             tokens~,
             preserve_parens~,
           )
-          assert_true(result.has_errors(), msg="\{Repr(bytes)}")
+          assert_eq(result.has_errors(), diagnosed, msg="\{Repr(bytes)}")
           assert_false(result.diagnostics().any(d => d.code == InvalidAst))
           result.tree.validate()
           let root = result.tree.root()
@@ -44,10 +52,14 @@ test "class recovery retains unsupported source extents and following debugger i
             let id = @ast.NodeId::from_index(index).unwrap()
             if result.tree.data(id) is ClassBody(members) &&
               members.length() > 0 {
-              assert_true((result.tree.flags(id) & @ast.RECOVERED) != 0U)
               for item_index in 0..<members.length() {
                 let child = result.tree.list_at(members, item_index)
-                assert_eq(result.tree.kind(child), ErrorNode)
+                if result.tree.kind(child) == ErrorNode {
+                  assert_true((result.tree.flags(id) & @ast.RECOVERED) != 0U)
+                } else {
+                  assert_eq(result.tree.kind(child), MethodDefinition)
+                  assert_eq(result.tree.flags(child), 0U)
+                }
                 let span = result.tree.span(child)
                 assert_true(span.start < span.end)
                 assert_true(span.end <= result.tree.span(id).end)

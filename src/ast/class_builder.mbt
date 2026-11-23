@@ -69,7 +69,7 @@ fn Builder::class_record(
 ///|
 /// Append a source-ordered class member range in the shared extras table.
 ///
-/// Public, private and computed fields share this ordered member range.
+/// Public, private and computed fields and methods share this member range.
 /// Unsupported members are ErrorNodes and require RECOVERED. Range, child and
 /// flag errors mutate no buffers; fields keep their own direct hot payload.
 pub fn Builder::class_body(
@@ -82,7 +82,7 @@ pub fn Builder::class_body(
   self.check_list(members)
   for index in 0..<members.length() {
     let kind = self.kind(self.list_at(members, index))
-    if kind != PropertyDefinition &&
+    if !(kind is (PropertyDefinition | MethodDefinition)) &&
       !(kind == ErrorNode && (flags & RECOVERED) != 0U) {
       raise InvalidPayload
     }

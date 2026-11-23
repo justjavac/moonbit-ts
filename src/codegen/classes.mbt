@@ -1,5 +1,5 @@
 ///|
-/// Print direct class fields, restoring LHS grouping for omitted parentheses.
+/// Print source-ordered class members, restoring omitted heritage grouping.
 fn Printer::class_definition(
   self : Printer,
   name : @ast.NodeId?,
@@ -48,7 +48,11 @@ fn Printer::class_definition(
       let element = self.tree.list_at(members, index)
       self.comments_before(self.tree.span(element).start)
       self.indent()
-      self.class_field(element)
+      match self.tree.kind(element) {
+        PropertyDefinition => self.class_field(element)
+        MethodDefinition => self.class_method(element)
+        _ => raise InvalidPayload
+      }
       if !self.compact {
         self.newline()
       }

@@ -95,6 +95,16 @@ fn mode_signature(tree : @ast.Tree) -> Array[UInt64] raise {
         signature.push(if name is Some(_) { 1UL } else { 0UL })
         signature.push(if super_class is Some(_) { 1UL } else { 0UL })
       }
+      PropertyDefinition(_, value, computed, is_static) => {
+        signature.push(if value is Some(_) { 1UL } else { 0UL })
+        signature.push(if computed { 1UL } else { 0UL })
+        signature.push(if is_static { 1UL } else { 0UL })
+      }
+      MethodDefinition(_, _, kind, computed, is_static) => {
+        signature.push(kind.id().to_uint64())
+        signature.push(if computed { 1UL } else { 0UL })
+        signature.push(if is_static { 1UL } else { 0UL })
+      }
       PatternProperty(_, _, shorthand, computed) => {
         signature.push(if shorthand { 1UL } else { 0UL })
         signature.push(if computed { 1UL } else { 0UL })

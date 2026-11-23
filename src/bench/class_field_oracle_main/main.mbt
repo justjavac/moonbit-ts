@@ -1,14 +1,15 @@
 ///|
-/// Validate whole pinned sources against complete independent class/field snapshots.
+/// Validate whole pinned sources against complete independent member snapshots.
 async fn main {
-  guard @env.args()[1:] is [path] else {
-    abort("class_field_oracle_main <new-report.json>")
+  let (manifest, path) = match @env.args()[1:] {
+    [path] => ("third_party/yuku_class_fields/manifest.json", path)
+    [manifest, path] => (manifest, path)
+    _ => abort("class_field_oracle_main [manifest.json] <new-report.json>")
   }
   assert_false(@fs.exists(path))
-  guard @json.parse(
-      @fs.read_file("third_party/yuku_class_fields/manifest.json").text(),
-    )
+  guard @json.parse(@fs.read_file(manifest).text())
     is {
+      "task": String(task),
       "commit": String(commit),
       "cases": Array(cases),
       "deferred": Array(deferred),
@@ -16,6 +17,7 @@ async fn main {
     } else {
     abort("missing complete class field fixtures")
   }
+  assert_true(task == "P2-04.02" || task == "P2-04.03")
   let records : Array[Json] = []
   let mut shapes = 0
   let mut round_trips = 0
@@ -26,11 +28,12 @@ async fn main {
         "snapshot": String(snapshot_path),
         "source_type": String(goal),
         "expected_accepted": True,
-        "required_task": String("P2-04.02"),
+        "required_task": String(required),
         ..
       } else {
       abort("invalid whole field-only registration")
     }
+    assert_eq(required, task)
     let source = @ts.SourceText(
       @fs.read_file(source_path).binary(),
       file_id=@ts.FileId::from_index(0).unwrap(),
@@ -56,7 +59,7 @@ async fn main {
         result.has_errors(),
         msg="\{source_path} \{Repr(result.diagnostics())}",
       )
-      @exprcheck.verify_snapshot(result, expected)
+      @exprcheck.verify_statement_snapshot(result, expected)
       shapes += 1
       for compact in [false, true] {
         let output = @ts.print(
@@ -95,7 +98,7 @@ async fn main {
   assert_eq(shapes, 4)
   assert_eq(round_trips, 8)
   let report : Json = {
-    "task": "P2-04.02",
+    "task": task,
     "backend": "native",
     "commit": commit,
     "complete_sources": cases.length(),
@@ -103,10 +106,11 @@ async fn main {
     "semantic_round_trips": round_trips,
     "records": records,
     "deferred": deferred,
-    "boundary": "Every expected field of two complete original snapshots is checked after UTF16-to-byte relocation. Unknown, missing or changed fields fail. Three whole method/export-dependent fixtures remain deferred; their import or presence is not current acceptance evidence.",
+    "manifest": manifest,
+    "boundary": "Every expected field of two complete original member snapshots is checked after UTF16-to-byte relocation. Unknown, missing or changed fields fail. Other manifests retain full class/private/static/export registrations for their required later tasks; this is not the complete class gate.",
   }
   @fs.write_file(path, report.stringify(indent=2), create_mode=CreateNew)
   println(
-    "class-field-fixed sources=2 shapes=4 semantic-round-trips=8 deferred=\{deferred.length()}",
+    "class-member-fixed task=\{task} sources=2 shapes=4 semantic-round-trips=8 deferred=\{deferred.length()}",
   )
 }

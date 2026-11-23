@@ -8,7 +8,7 @@
 - Span、NodeId 和 IndexRange 检查边界与溢出；NodeRef 检查文件及版本。
 - 内联 AST 热记录 16 B、span 冷列 8 B、共享 extras；finish 发布后只读，builder 别名不能继续修改。
 - 根包重导出非 internal 公共类型；原生 CLI、测试与错误用例随每个实现任务验证，实际计数见 [PROGRESS](PROGRESS.md)。
-- AST 的 70 种 typed nodes、50 个共享 operator positions 与 source-order fields 已实施；schema v14 追加 PropertyDefinition70，保留原1～69 IDs和布局。类与字段各使用三个直接热槽，本身无extras record；Using4/AwaitUsing5、AwaitExpression65/YieldExpression66与function/arrow的八word extras保持不变。
+- AST 的 71 种 typed nodes、50 个共享 operator positions 与 source-order fields 已实施；schema v15 追加 MethodDefinition71，保留原1～70 IDs和布局。类、字段与方法各使用三个直接热槽，本身无extras record；function/arrow/anonymous method value复用八word extras，ASYNC/GENERATOR在function flags。
 - Parser/printer 支持 ordinary primary、Boolean/null/this/BigInt/regexp lexical goals、全部 50 operator positions、conditional/sequence、members/calls/spread/new/optional chain、array/object/template/tagged template、meta/import、await/yield 与对象 methods/accessors/super properties；既有 assignment/template/postfix/collection/operator/regexp 固定与生成检查继续验收。Private/class scope、regexp pattern 与完整 JS/TS grammar 按阶段推进。
 - 词法 schema v3 登记 158 个 token、85 words、七种目标与 Unicode 17.0.0；literals / JSX / 253 XHTML entities、decoded UInt16 按需缓存、bounded checkpoint、完整登记范围差分与 native 基准已接入。
 - G1 快照的手写 lexer / 前端覆盖率为 98.63% / 95.40%；扩展后的完整 parser coverage 在 G2 重新验收，生成表单独核对。具体支持与后续 grammar 责任见 [lexer 能力矩阵](docs/LEXER_CAPABILITIES.md)。
@@ -22,7 +22,8 @@
 - [Async/generator](docs/ASYNC_GENERATORS.md) 支持 declarations/expressions、async generator、Module top-level await、nullable yield/yield*、参数/body 独立许可、canonical duplicate 与 strict 参数义务。普通 cover 转箭头时补验 await/yield，跳过 nested function/arrow 自身边界；[P2-03.04](docs/evidence/P2-03.04.md) 已通过529native debug/release、双C ABI、6000samples/六PID/139测量指纹。
 - [对象方法与访问器](docs/OBJECT_METHODS.md) 支持普通/async/generator/async generator、get/set、computed keys、unique parameters 与 lexical super properties。普通嵌套函数清除 super，箭头继承；对象方法拒绝 super call。`get()`/`set()`/`async()` 为普通方法名，setter 支持单个 default/destructuring 参数；最新验收状态见 PROGRESS。
 - [Class header](docs/CLASSES.md) 已接入declaration/expression、named/anonymous、LHS heritage与空body/semicolon，strict与caller Await/Yield/new.target/super/parameter许可分开恢复。P2-04.01的608双模式tests、6000raw samples/六PID/双C ABI/257指纹与最终审核通过；示例：[class-headers.js](examples/class-headers.js)。
-- [Class fields](docs/CLASS_FIELDS.md) 已实现public/private/computed/static fields、nullable initializers、ASI/name歧义与独立initializer frame；key与initializer区分Await/Yield/parameters/new.target/super/arguments许可。[P2-04.02验收](docs/evidence/P2-04.02.md) 的628双模式tests、16commands、85完整C定义、两wholefield references、6000raw samples/六PID/308指纹通过；波动、非线性和释放后内存继续P8。Methods/constructors/static blocks与完整private规则仍按后续子项。示例：[class-fields.js](examples/class-fields.js)。
+- [Class fields](docs/CLASS_FIELDS.md) 已实现public/private/computed/static fields、nullable initializers、ASI/name歧义与独立initializer frame；[P2-04.02验收](docs/evidence/P2-04.02.md) 的628双模式tests、16commands、85完整C定义、两wholefield references、6000raw samples/六PID/308指纹保留。波动、非线性和释放后内存继续P8。示例：[class-fields.js](examples/class-fields.js)。
+- [Class methods](docs/CLASS_METHODS.md) 已验收methods/constructors/accessors、async/generator、derived super()与lexical arrows、caller keys及独立method frame；651双模式tests/16commands、2208语法策略/384semantic round trips/5928事务变异、两完整Yuku method源、90完整C定义、6000raw samples/六PID/350测量期指纹与最终审核通过。最大98945nodes/292149bytes的core median off/on18.559/19.84985ms、complete39.09995/40.3784ms；tails/Private残留继续P8，static blocks/private局部规则与class门禁继续.04/.05。示例：[class-methods.js](examples/class-methods.js)。
 - Script/CommonJs 的 raw `use strict`、prologue membership、前置 legacy strings 与简单函数头的 retroactive strict 检查已实现；escaped/grouped/非 prologue 文字不激活 strict。Sloppy if/label 的普通 Annex B function 位置接受，strict 拒绝；printer 在省略 paren nodes 时恢复避免误激活 directive 的分组。
 - [Statement oracle](docs/STATEMENT_TESTING.md) 已通过 12 个固定 Yuku pairs、19,008 个独立生成 AST/span/role 检查和 9,504 次打印往返；恢复/预算/字节变异另验证 768/3,174/6,048 次有界组合。
 - [Function oracle](docs/FUNCTION_TESTING.md) 已核对36个完整正负源的接受结果、38次成功reference AST、48,096次独立生成检查和24,048次逐字段打印往返；5,208次事务变异与参数存储复用通过。588双模式测试、6,000raw samples/六memory PID/双C ABI/235指纹复验通过，P2-03父项完成；负例恢复差异和综合语料的非线性性能增长继续按PROGRESS跟踪。
@@ -50,6 +51,7 @@ moon run --release --target native src/cmd/main -- print examples/functions.js
 moon run --release --target native src/cmd/main -- print examples/async-generators.js
 moon run --release --target native src/cmd/main -- print examples/class-headers.js --source-type script
 moon run --release --target native src/cmd/main -- print examples/class-fields.js --source-type script
+moon run --release --target native src/cmd/main -- print examples/class-methods.js --source-type script
 ```
 
 构建命令会输出实际可执行文件路径。当前使用本地记录的 moon 0.1.20261118 / moonc 0.10.21 nightly；[toolchain.lock.json](toolchain.lock.json) 记录基线。内存算法只使用 core，CLI 与维护工具使用固定版本的 MoonBit async native I/O。

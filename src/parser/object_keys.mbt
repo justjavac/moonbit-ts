@@ -130,7 +130,7 @@ fn Context::object_property(self : Context) -> Parsed raise {
     key
   }
   if self.current.kind == LeftParen {
-    let value = self.object_method(kind, is_async, is_generator)
+    let value = self.method_function(kind, is_async, is_generator)
     let span : @source.Span = { start: token.span.start, end: value.end, }
     return {
       id: self.builder.property(

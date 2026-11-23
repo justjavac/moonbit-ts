@@ -160,6 +160,18 @@ fn project_expression(
         (node.p2 & 2U) != 0U,
       )
     }
+    MethodDefinition => {
+      guard node.p2 <= 15U && MethodKind::from_id(node.p2 & 3U) is Some(form) else {
+        raise InvalidPayload
+      }
+      NodeData::MethodDefinition(
+        NodeId(node.p0),
+        NodeId(node.p1),
+        form,
+        (node.p2 & 4U) != 0U,
+        (node.p2 & 8U) != 0U,
+      )
+    }
     _ => raise InvalidPayload
   }
 }
@@ -259,7 +271,7 @@ fn Tree::validate_payload(
     ClassBody(members) =>
       for index in 0..<members.length() {
         let kind = self.kind(self.list_at(members, index))
-        if kind != PropertyDefinition &&
+        if !(kind is (PropertyDefinition | MethodDefinition)) &&
           !(kind == ErrorNode && (self.flags(id) & RECOVERED) != 0U) {
           raise InvalidPayload
         }
@@ -273,6 +285,32 @@ fn Tree::validate_payload(
         | NumericLiteral
         | BigIntLiteral)) &&
         !(kind == ErrorNode && (self.flags(id) & RECOVERED) != 0U) {
+        raise InvalidPayload
+      }
+    }
+    MethodDefinition(key, value, form, computed, is_static) => {
+      let key_kind = self.kind(key)
+      if !computed &&
+        !(key_kind
+        is (Identifier
+        | PrivateIdentifier
+        | StringLiteral
+        | NumericLiteral
+        | BigIntLiteral)) &&
+        !(key_kind == ErrorNode && (self.flags(id) & RECOVERED) != 0U) {
+        raise InvalidPayload
+      }
+      guard self.data(value) is FunctionExpression(None, _, _, _, body) &&
+        self.kind(body) == Block else {
+        raise InvalidPayload
+      }
+      if !method_form_valid(
+          form,
+          computed,
+          is_static,
+          self.flags(value),
+          self.flags(id),
+        ) {
         raise InvalidPayload
       }
     }

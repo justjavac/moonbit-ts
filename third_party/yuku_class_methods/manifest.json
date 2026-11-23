@@ -1,0 +1,102 @@
+{
+  "task": "P2-04.03",
+  "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+  "license": "MIT",
+  "cases": [
+    {
+      "source": "third_party/yuku_class_methods/upstream/test/parser/misc/js/class-async-line-terminator.js",
+      "snapshot": "third_party/yuku_class_methods/upstream/test/parser/misc/js/snapshots/class-async-line-terminator.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true,
+      "resource_management": "off",
+      "expected_accepted": true,
+      "expected_diagnostics": 0,
+      "required_task": "P2-04.03"
+    },
+    {
+      "source": "third_party/yuku_class_methods/upstream/test/parser/misc/js/bigint-class-property-key.js",
+      "snapshot": "third_party/yuku_class_methods/upstream/test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true,
+      "resource_management": "off",
+      "expected_accepted": true,
+      "expected_diagnostics": 0,
+      "required_task": "P2-04.03"
+    }
+  ],
+  "deferred": [],
+  "files": [
+    {
+      "upstream_path": "test/parser/misc/js/class-async-line-terminator.js",
+      "path": "third_party/yuku_class_methods/upstream/test/parser/misc/js/class-async-line-terminator.js",
+      "bytes": 475,
+      "sha256": "7cd5f82681ec7168e13e0647215c7dd9cc0cfebe63cf828eb7a1e6abc012d7a4",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-async-line-terminator.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/snapshots/class-async-line-terminator.snapshot.json",
+      "path": "third_party/yuku_class_methods/upstream/test/parser/misc/js/snapshots/class-async-line-terminator.snapshot.json",
+      "bytes": 12860,
+      "sha256": "583de21acd05afc3d66d59ece88432134acacfc2cc8d5123919db43e7e67eab6",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-async-line-terminator.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/bigint-class-property-key.js",
+      "path": "third_party/yuku_class_methods/upstream/test/parser/misc/js/bigint-class-property-key.js",
+      "bytes": 76,
+      "sha256": "df6916b51d44b3ee25d5fb90db9916585d5d3a1426c0bff0881dade09d935fa9",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/bigint-class-property-key.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json",
+      "path": "third_party/yuku_class_methods/upstream/test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json",
+      "bytes": 3134,
+      "sha256": "3abfe6290337e10b2c2206a12b4a5d109b7d0294b00991cd9187069d0f64995e",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "LICENSE",
+      "path": "third_party/yuku_class_methods/upstream/LICENSE",
+      "bytes": 1061,
+      "sha256": "8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:LICENSE"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "coordinate_boundary": "Complete binary Git blobs and original snapshots; UTF16 reference offsets are checked against UTF8 source boundaries in the native adapter.",
+  "oracle_boundary": "Two whole method-dependent sources require current acceptance and complete AST comparison. Full class/private/static and the original deferred class registrations remain mandatory at P2-04.05. Importing a snapshot is not acceptance evidence."
+}

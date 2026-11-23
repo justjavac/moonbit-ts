@@ -79,6 +79,8 @@ async fn main {
       ("p2-04-01", "P2-04.01", "class-headers", [1, 16, 128], 291)
     ["class-fields"] =>
       ("p2-04-02", "P2-04.02", "class-fields", [1, 16, 128], 587)
+    ["class-methods"] =>
+      ("p2-04-03", "P2-04.03", "class-methods", [1, 16, 128], 773)
     _ =>
       abort(
         "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",
@@ -239,7 +241,7 @@ async fn main {
     })
   }
   let c_path = "docs/evidence/\{task}-c-audit" +
-    (if task is ("p2-04-01" | "p2-04-02") { suffix } else { "" }) +
+    (if task is ("p2-04-01" | "p2-04-02" | "p2-04-03") { suffix } else { "" }) +
     ".json"
   let c = @json.parse(@fs.read_file(c_path).text())
   guard c

@@ -68,9 +68,11 @@ fn Context::check_parameter_expressions(
       }
       for index in 0..<members.length() {
         self.charge(1)
-        if self.builder.data(self.builder.list_at(members, index))
-          is PropertyDefinition(key, _, true, _) {
-          self.check_parameter_expressions(key)
+        match self.builder.data(self.builder.list_at(members, index)) {
+          PropertyDefinition(key, _, true, _)
+          | MethodDefinition(key, _, _, true, _) =>
+            self.check_parameter_expressions(key)
+          _ => ()
         }
       }
     }

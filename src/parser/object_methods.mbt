@@ -6,31 +6,43 @@ fn object_key_start(kind : @lexer.TokenKind) -> Bool {
 }
 
 ///|
-/// Share function formals/body with a method's own HomeObject and suspension frame.
-fn Context::object_method(
+/// Share class/object formals and bodies with an isolated HomeObject frame.
+fn Context::method_function(
   self : Context,
   kind : @ast.PropertyKind,
   is_async : Bool,
   is_generator : Bool,
+  super_call~ : Bool = false,
 ) -> Parsed raise {
+  let depth_base = self.depth
   self.enter()
   let open = self.current
   let frame = self.save_frame()
   let labels = self.labels.length()
   let parameters_base = self.parameter_scratch.length()
+  let slots_base = self.parameter_slots.length()
   let scratch = self.scratch.length()
   let quasis = self.quasi_scratch.length()
   self.functions = frame.functions + 1
   self.field_initializer = false
   self.new_target = true
   self.super_property = true
-  self.super_call = false
+  self.super_call = super_call
   self.await_context = is_async
   self.yield_context = is_generator
   self.in_parameters = true
   self.loops = 0
   self.switches = 0
   self.label_base = labels
+  errdefer {
+    self.restore_frame(frame)
+    self.depth = depth_base
+    self.labels.truncate(labels)
+    self.parameter_scratch.truncate(parameters_base)
+    self.parameter_slots.truncate(slots_base)
+    self.scratch.truncate(scratch)
+    self.quasi_scratch.truncate(quasis)
+  }
   let parameters = self.formal_parameters()
   let count = parameters.nodes.length()
   let rest = count == 1 &&
@@ -56,6 +68,7 @@ fn Context::object_method(
   let body = self.function_body()
   self.validate_formals(parameters, parameters_base, body.id, unique=true)
   self.parameter_scratch.truncate(parameters_base)
+  self.parameter_slots.truncate(slots_base)
   self.restore_frame(frame)
   self.labels.truncate(labels)
   self.scratch.truncate(scratch)

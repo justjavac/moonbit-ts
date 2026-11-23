@@ -73,6 +73,21 @@ fn verify_node(
       let number = @string.parse_double(raw)
       assert_eq(@json.to_json(number), value["value"])
     }
+    BigIntLiteral(_) => {
+      let value = fields(expected, [
+        "type", "start", "end", "value", "raw", "bigint",
+      ])
+      same_span(expected, span, "Literal")
+      let raw = @utf8.decode(tree.raw_text(id))
+      assert_eq(raw, text(value["raw"]))
+      // These complete pinned inputs use decimal BigInts. Radix/separator
+      // spellings retain their separate native lexical/raw tests.
+      assert_true(raw.length() >= 2 && raw.has_suffix("n"))
+      let digits = raw[:raw.length() - 1].to_owned()
+      assert_true(digits.iter().all(c => c is ('0'..<='9')))
+      assert_eq(digits, text(value["bigint"]))
+      assert_eq("(BigInt) " + raw, text(value["value"]))
+    }
     StringLiteral(_) => {
       let value = fields(expected, ["type", "start", "end", "value", "raw"])
       same_span(expected, span, "Literal")
@@ -199,7 +214,8 @@ fn verify_node(
     ClassDeclaration(_, _, _)
     | ClassExpression(_, _, _)
     | ClassBody(_)
-    | PropertyDefinition(_, _, _, _) =>
+    | PropertyDefinition(_, _, _, _)
+    | MethodDefinition(_, _, _, _, _) =>
       verify_class_field_node(result, id, expected)
     _ => verify_statement_node(result, id, expected)
   }

@@ -20,7 +20,7 @@ test "diagnostics preserve byte spans and copy mutable parameter scratch" {
 
 ///|
 test "numeric diagnostics preserve existing stable identities" {
-  assert_eq(@diagnostics.SCHEMA_VERSION, 21U)
+  assert_eq(@diagnostics.SCHEMA_VERSION, 22U)
   assert_eq(@diagnostics.Code::InvalidIdentifier.id(), 1009U)
   assert_eq(@diagnostics.Code::InvalidIdentifierEscape.id(), 1010U)
   let diagnostic = @diagnostics.Diagnostic(InvalidNumber, { start: 3, end: 9, })
@@ -29,6 +29,35 @@ test "numeric diagnostics preserve existing stable identities" {
     diagnostic.message(),
     "Invalid numeric literal spelling or strict-mode legacy form.",
   )
+}
+
+///|
+test "class method errors append stable identities and distinct constructor and name messages" {
+  assert_eq(@diagnostics.Code::InvalidFieldArguments.id(), 1052U)
+  let span : @source.Span = { start: 3, end: 14, }
+  for
+    (code, id, message) in [
+      (
+        @diagnostics.Code::InvalidClassMethod,
+        1053U,
+        "Invalid class method name.",
+      ),
+      (
+        InvalidConstructor,
+        1054U,
+        "A constructor cannot be async, a generator or an accessor.",
+      ),
+      (
+        DuplicateConstructor,
+        1055U,
+        "A class cannot declare more than one constructor.",
+      ),
+    ] {
+    let diagnostic = @diagnostics.Diagnostic(code, span)
+    assert_eq(diagnostic.code.id(), id)
+    assert_eq(diagnostic.span, span)
+    assert_eq(diagnostic.message(), message)
+  }
 }
 
 ///|

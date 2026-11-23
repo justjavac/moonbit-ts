@@ -1,13 +1,13 @@
 ///|
 test "await and yield append stable kinds and inline source-order children" {
-  assert_eq(@ast.SCHEMA_VERSION, 14U)
-  assert_eq(@ast.NODE_KIND_COUNT, 70)
+  assert_eq(@ast.SCHEMA_VERSION, 15U)
+  assert_eq(@ast.NODE_KIND_COUNT, 71)
   assert_eq(@ast.NodeKind::ArrowFunctionExpression.id(), 64U)
   assert_eq(@ast.NodeKind::AwaitExpression.id(), 65U)
   assert_eq(@ast.NodeKind::YieldExpression.id(), 66U)
   assert_eq(@ast.NodeKind::from_id(65U), Some(AwaitExpression))
   assert_eq(@ast.NodeKind::from_id(66U), Some(YieldExpression))
-  assert_eq(@ast.NodeKind::from_id(71U), None)
+  assert_eq(@ast.NodeKind::from_id(72U), None)
   let input = source(b"x")
   let span : @source.Span = { start: 0, end: 1, }
   let builder = @ast.Builder(input, max_extras=0)

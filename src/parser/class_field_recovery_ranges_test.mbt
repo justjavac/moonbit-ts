@@ -1,14 +1,20 @@
 ///|
-test "unsupported class members retain the complete source range through nested formals templates and regexp" {
-  let members : Array[String] = [
-    "m(a={x:1}){return `${{v:1}.v}`;}", "static(){if(x){f();}}", "static{if(x){f();}}",
-    "get x(){return y;}", "accessor x=1;", "m(a={x:1}){return /[}]/g.test(a);}",
-    "static{const expression=/}/;}", "m(){if(x)/}/.test(x);}", "m(){const value=f()/divisor;return /[}]/;}",
+test "supported methods and unsupported extensions retain complete nested formals template and regexp ranges" {
+  let members : Array[(String, Bool)] = [
+    ("m(a={x:1}){return `${{v:1}.v}`;}", false),
+    ("static(){if(x){f();}}", false),
+    ("static{if(x){f();}}", true),
+    ("get x(){return y;}", false),
+    ("accessor x=1;", true),
+    ("m(a={x:1}){return /[}]/g.test(a);}", false),
+    ("static{const expression=/}/;}", true),
+    ("m(){if(x)/}/.test(x);}", false),
+    ("m(){const value=f()/divisor;return /[}]/;}", false),
   ]
-  for text in members {
+  for (text, diagnosed) in members {
     let bytes = @utf8.encode("class C{\{text}z=2;}debugger;")
     let result = @parser.parse(input(bytes), lang=JavaScript, tokens=true)
-    assert_true(result.has_errors())
+    assert_eq(result.has_errors(), diagnosed, msg=text)
     result.tree.validate()
     let body = field_body(result)
     assert_eq(
@@ -17,7 +23,14 @@ test "unsupported class members retain the complete source range through nested 
       msg="\{text} \{Repr(result.diagnostics())}",
     )
     let recovered = result.tree.child_at(body, 0)
-    assert_eq(result.tree.kind(recovered), ErrorNode)
+    assert_eq(
+      result.tree.kind(recovered),
+      if diagnosed {
+        ErrorNode
+      } else {
+        MethodDefinition
+      },
+    )
     assert_eq(
       result.source().slice(result.tree.span(recovered)).unwrap(),
       @utf8.encode(text)[:],

@@ -1,16 +1,26 @@
 ///|
-test "class field recovery retains valid following members and statement anchors in all policies" {
-  let sources : Array[Bytes] = [
-    b"class C{x=;y=2;}debugger;", b"class C{x,y;z=2;}debugger;", b"class C{x=1,y=2;z=3;}debugger;",
-    b"class C{[a,b]=1;z=2;}debugger;", b"class C{constructor;z=2;}debugger;", b"class C{static prototype=1;z=2;}debugger;",
-    b"class C{x=arguments;z=2;}debugger;", b"class C{x=super();z=2;}debugger;", b"class C{x=yield;z=2;}debugger;",
-    b"class C{x y\nz=2;}debugger;", b"class C{x=()=>{break;};z=2;}debugger;", b"class C{m(a={x:1}){return `${{v:1}.v}`;}z=2;}debugger;",
-    b"class C{static(){if(x){f();}}z=2;}debugger;", b"class C{static{if(x){f();}}z=2;}debugger;",
-    b"class C{get x(){return y;}z=2;}debugger;", b"class C{accessor x=1;z=2;}debugger;",
+test "class fields and newly supported methods retain recovery and following anchors in all policies" {
+  let sources : Array[(Bytes, Bool)] = [
+    (b"class C{x=;y=2;}debugger;", true),
+    (b"class C{x,y;z=2;}debugger;", true),
+    (b"class C{x=1,y=2;z=3;}debugger;", true),
+    (b"class C{[a,b]=1;z=2;}debugger;", true),
+    (b"class C{constructor;z=2;}debugger;", true),
+    (b"class C{static prototype=1;z=2;}debugger;", true),
+    (b"class C{x=arguments;z=2;}debugger;", true),
+    (b"class C{x=super();z=2;}debugger;", true),
+    (b"class C{x=yield;z=2;}debugger;", true),
+    (b"class C{x y\nz=2;}debugger;", true),
+    (b"class C{x=()=>{break;};z=2;}debugger;", true),
+    (b"class C{m(a={x:1}){return `${{v:1}.v}`;}z=2;}debugger;", false),
+    (b"class C{static(){if(x){f();}}z=2;}debugger;", false),
+    (b"class C{static{if(x){f();}}z=2;}debugger;", true),
+    (b"class C{get x(){return y;}z=2;}debugger;", false),
+    (b"class C{accessor x=1;z=2;}debugger;", true),
   ]
   let mut policies = 0
   let mut anchors = 0
-  for bytes in sources {
+  for (bytes, diagnosed) in sources {
     for source_type in [@parser.SourceType::Script, Module, CommonJs] {
       policies += verify_expression_modes(bytes, source_type~)
       for tokens in [false, true] {
@@ -22,7 +32,7 @@ test "class field recovery retains valid following members and statement anchors
             tokens~,
             preserve_parens~,
           )
-          assert_true(result.has_errors())
+          assert_eq(result.has_errors(), diagnosed, msg="\{Repr(bytes)}")
           assert_false(result.diagnostics().any(d => d.code == InvalidAst))
           result.tree.validate()
           let root = result.tree.root()
@@ -40,7 +50,7 @@ test "class field recovery retains valid following members and statement anchors
             b"debugger;",
           )
           let body = field_body(result)
-          assert_true((result.tree.flags(body) & @ast.RECOVERED) != 0U)
+          assert_eq((result.tree.flags(body) & @ast.RECOVERED) != 0U, diagnosed)
           assert_true(result.tree.child_count(body) >= 2, msg="\{Repr(bytes)}")
           let last_field = result.tree.child_at(
             body,

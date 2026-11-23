@@ -2,7 +2,7 @@
 
 parse 的输入为 owning SourceText，内存入口显式指定 Lang，默认 SourceType 为 Module。返回 ParseResult 拥有 AST、SourceText 和结构化诊断，tokens / comments 是只读视图。默认 comments = Collect、tokens = false、preserve_parens = true。
 
-Class declaration/expression、named/anonymous、LHS heritage、空body与semicolon已接入；类名/heritage/body使用strict，heritage按caller继承Await/Yield/new.target/super与参数义务，退出或work停止恢复caller frame。单条statement位置拒绝class declaration，普通declaration必须有名字；完整members/private/static仍按P2-04子项实现，未支持内容保留诊断和恢复节点。详见 [class合同](../../docs/CLASSES.md)。
+Class declaration/expression、LHS heritage、public/private/computed/static fields、constructors/methods/accessors、async/generator及super已接入。类整体strict，heritage与computed keys继承caller权限；initializer与method formals/body分别使用独立frame，derived constructor才开放super()，arrow继承lexical许可。修饰词不能带escape，async不能跨行；static/get/set可跨行，escaped words可作为ASI fields和普通方法名。退出、诊断与work停止恢复caller frame。普通declaration必须有名字；static blocks、完整private局部规则和综合class门禁按后续子项完成。详见 [class](../../docs/CLASSES.md)、[fields](../../docs/CLASS_FIELDS.md) 和 [methods合同](../../docs/CLASS_METHODS.md)。
 
 ```mbt check
 ///|

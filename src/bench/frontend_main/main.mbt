@@ -52,6 +52,7 @@ fn main raise {
     ["all-functions", .. args] => ("all-functions", args)
     ["class-headers", .. args] => ("class-headers", args)
     ["class-fields", .. args] => ("class-fields", args)
+    ["class-methods", .. args] => ("class-methods", args)
     _ => ("p0", args)
   }
   if args is ["fixture", count] {
@@ -79,6 +80,7 @@ fn main raise {
       "all-functions" => @frontend.function_all_corpus(groups).unwrap()
       "class-headers" => @frontend.class_header_corpus(groups).unwrap()
       "class-fields" => @frontend.class_field_corpus(groups).unwrap()
+      "class-methods" => @frontend.class_method_corpus(groups).unwrap()
       _ => @frontend.corpus(groups).unwrap()
     }
     let source = @ts.SourceText(
@@ -157,6 +159,7 @@ fn main raise {
     "all-functions" => @frontend.function_all_corpus(groups).unwrap()
     "class-headers" => @frontend.class_header_corpus(groups).unwrap()
     "class-fields" => @frontend.class_field_corpus(groups).unwrap()
+    "class-methods" => @frontend.class_method_corpus(groups).unwrap()
     _ => @frontend.corpus(groups).unwrap()
   }
   let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
@@ -206,6 +209,7 @@ fn main raise {
     "all-functions" => 2347
     "class-headers" => 291
     "class-fields" => 587
+    "class-methods" => 773
     _ => 23
   }
   assert_eq(baseline.tree.node_count(), groups * nodes_per_group + 1)
@@ -292,6 +296,8 @@ fn main raise {
         "p2-04-01-native-class-header-parser-and-printer-not-full-js"
       "class-fields" =>
         "p2-04-02-native-class-field-parser-and-printer-not-full-js"
+      "class-methods" =>
+        "p2-04-03-native-class-method-parser-and-printer-not-full-js"
       "expressions" =>
         "p2-01-10-native-ordinary-expression-parser-and-printer-not-full-js"
       _ => "actual-p0-js-parser-and-byte-printer-not-full-language"

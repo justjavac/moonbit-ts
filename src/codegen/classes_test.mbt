@@ -59,7 +59,7 @@ test "class output restores statement and heritage grouping and preserves comple
 
 ///|
 test "class printer rejects diagnosed nonempty members and anonymous declaration fragments" {
-  let result = @parser.parse(source(b"class C{m(){}}"), lang=JavaScript)
+  let result = @parser.parse(source(b"class C{static{}}"), lang=JavaScript)
   assert_true(result.has_errors())
   try @codegen.print(result.tree) catch {
     @ast.AstError::InvalidPayload => ()

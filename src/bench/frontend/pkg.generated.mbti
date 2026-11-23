@@ -20,6 +20,8 @@ pub fn class_field_corpus(Int32) -> Bytes?
 
 pub fn class_header_corpus(Int32) -> Bytes?
 
+pub fn class_method_corpus(Int32) -> Bytes?
+
 pub fn clause_corpus(Int32) -> Bytes?
 
 pub fn collection_corpus(Int32) -> Bytes?

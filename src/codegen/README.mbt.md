@@ -1,6 +1,6 @@
 # Native printer
 
-Class header printer保存nullable name/heritage、raw名字与comments，输出专用ClassBody。省略parens时，LHS heritage中的binary/assignment/arrow/await/yield与所有update roots恢复必要分组；statement开头的class expression及其postfix链同样恢复分组。当前完整members仍未接入，带RECOVERED的body显式拒绝打印，不能将它输出成成功空类。
+Class printer保存nullable name/heritage、raw/private/computed keys与comments，分派PropertyDefinition和MethodDefinition。字段输出显式semicolon，方法输出static/async/star/get/set及共享formals/body，Constructor语义由member kind保留。省略parens时恢复必要的heritage、key/value与statement前缀分组；拒绝recovered成员、不一致的accessor参数和输出预算溢出。完整语义往返覆盖function flags、kind/computed/static与source roles；static blocks与其他class门禁按后续子项推进。
 
 ```mbt check
 ///|

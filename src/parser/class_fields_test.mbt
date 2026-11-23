@@ -138,7 +138,8 @@ test "class field grammar distinguishes static ASI prefixes continuations and lo
     b"class C{x=class{y=1;};static z=new(class{value=2;})();}", b"for(let C=class{[key in map]=value in table;};;){break;}",
     b"const o={m(){return class{[super.key]=()=>super.value;};}};", b"async function f(){class C{[await key]=1;x=async()=>await value;}}",
     b"function* f(){class C{[yield key]=1;x=function*(){yield value;};}}", b"class C{x=`a${{y:1}.y}b`;}debugger;",
-    b"class C extends (a+b){x;}debugger;",
+    b"class C extends (a+b){x;}debugger;", b"class C{m(){}}", b"class C{static(){}}",
+    b"class C{get x(){}}", b"class C{set x(v){}}", b"class C{async x(){}}", b"class C{*m(){}}",
   ]
   let invalid : Array[(Bytes, @diagnostics.Code)] = [
     (b"class C{x y;}", ExpectedToken),
@@ -175,14 +176,8 @@ test "class field grammar distinguishes static ASI prefixes continuations and lo
     (b"class C{x='\\1';}", InvalidStringEscape),
     (b"class C{x=yield;}", ExpectedExpression),
     (b"class C{x=()=>{break;};}", InvalidJumpTarget),
-    (b"class C{m(){}}", UnsupportedSyntax),
-    (b"class C{static(){}}", UnsupportedSyntax),
     (b"class C{static{}}", UnsupportedSyntax),
-    (b"class C{get x(){}}", UnsupportedSyntax),
-    (b"class C{set x(v){}}", UnsupportedSyntax),
-    (b"class C{async x(){}}", UnsupportedSyntax),
     (b"class C{accessor x=1;}", UnsupportedSyntax),
-    (b"class C{*m(){}}", UnsupportedSyntax),
   ]
   let mut policies = 0
   for source_type in [@parser.SourceType::Script, Module, CommonJs] {

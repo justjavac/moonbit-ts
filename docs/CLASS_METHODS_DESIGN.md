@@ -1,6 +1,6 @@
 # P2-04.03 methods / constructors 预备设计
 
-P2-04.02 验收期间准备的下一项实施输入；不是 grammar 交付或完成证据。P2-04.03 必须等待 .02 的源码、native/C/性能/指纹验收完成后认领。
+P2-04.02 验收期间准备的实施输入；现P2-04.03已完成，实际合同与源码/native/C/性能/指纹证据见CLASS_METHODS.md和evidence/P2-04.03.md。
 
 1. 追加 MethodDefinition71/schema15，保留 1～70 IDs。三个 hot 槽为 key、anonymous FunctionExpression、kind/computed/static bits。独立 MethodKind 区分普通 Method/Get/Set/Constructor；params/body 复用已存在的八-word function extras，验证实际 NodeData48/Hot16/Span8 ABI。
 2. ClassBody 接受 fields、methods 和 RECOVERED ErrorNodes。解析 member prefix 时处理 unescaped static、async（无换行）、get/set、generator star；ordinary `static()`、`async()`、`get()`、`set()` 与普通字段名继续有效。计算键保留 caller Await/Yield/new.target/super/parameter frame，method formals/body 使用自己的 frame。

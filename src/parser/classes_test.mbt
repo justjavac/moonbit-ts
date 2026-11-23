@@ -12,6 +12,7 @@ test "class headers use strict bindings and complete LHS heritage across goals a
     b"const x=()=>class{};", b"const x=[class{},class D{}];", b"const x={C:class{}};",
     b"function f(a=class extends new.target{}){return class{};}", b"async function f(){return class extends (await Base){};}",
     b"function* f(){return class extends (yield Base){};}", b"const o={m(){return class extends super.Base{};}};",
+    b"class C{*m(){}}", b"class C{m(){}}",
   ]
   let invalid : Array[(Bytes, @diagnostics.Code)] = [
     (b"class{}", InvalidBindingIdentifier),
@@ -33,8 +34,6 @@ test "class headers use strict bindings and complete LHS heritage across goals a
     (b"if(x)class C{}", UnexpectedToken),
     (b"label:class C{}", UnexpectedToken),
     (b"while(x)class C{}", UnexpectedToken),
-    (b"class C{*m(){}}", UnsupportedSyntax),
-    (b"class C{m(){}}", UnsupportedSyntax),
     (b"class C{static{}}", UnsupportedSyntax),
     (b"class C extends;", ExpectedExpression),
     (b"class C", ExpectedToken),

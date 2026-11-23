@@ -5,58 +5,18 @@ fn class_key_start(kind : @lexer.TokenKind) -> Bool {
 }
 
 ///|
-/// Read a field with caller-parameterized keys and an isolated initializer.
-fn Context::class_field(self : Context) -> @ast.NodeId raise {
-  let token = self.current
-  let diagnostic_base = self.diagnostics.length()
-  let mut is_static = false
-  if token.kind == KwStatic && (token.flags & @lexer.HAS_ESCAPE) == 0U {
-    self.charge(1)
-    let next = self.scanner.peek()
-    if next.kind == LeftBrace {
-      return self.unsupported_class_member(token)
-    }
-    if class_key_start(next.kind) || next.kind == Star {
-      is_static = true
-      self.advance()
-    }
-  }
-  let key_token = self.current
-  if key_token.kind is (KwAsync | KwGet | KwSet | KwAccessor) &&
-    (key_token.flags & @lexer.HAS_ESCAPE) == 0U {
-    self.charge(1)
-    let next = self.scanner.peek()
-    let same_line = key_token.kind is (KwGet | KwSet) || !next.newline_before()
-    if same_line && (class_key_start(next.kind) || next.kind == Star) {
-      return self.unsupported_class_member(token)
-    }
-  }
-  if !class_key_start(key_token.kind) {
-    return self.unsupported_class_member(token)
-  }
-  let computed = key_token.kind == LeftBracket
-  let mut end = key_token.span.end
-  let key : Parsed = if computed {
-    self.advance()
-    let key = self.expression(2, allow_in=true)
-    end = key.end
-    if self.current.kind == RightBracket {
-      end = self.current.span.end
-      self.advance()
-    } else {
-      ignore(self.expect(RightBracket, "']'"))
-    }
-    key
-  } else if key_token.kind is (StringLiteral | NumericLiteral | BigIntLiteral) {
-    let id = self.literal(key_token)
-    self.advance()
-    { id, start: key_token.span.start, end: key_token.span.end, facts: 0U, }
-  } else {
-    self.property_name()
-  }
-  if self.current.kind == LeftParen {
-    return self.unsupported_class_member(token, initial_end=Some(end))
-  }
+/// Finish a field after the shared member prefix and key have been consumed.
+fn Context::finish_class_field(
+  self : Context,
+  token : @lexer.Token,
+  key_token : @lexer.Token,
+  key : Parsed,
+  key_end : Int32,
+  computed~ : Bool,
+  is_static~ : Bool,
+  diagnostic_base~ : Int32,
+) -> @ast.NodeId raise {
+  let mut end = key_end
   if !computed {
     let name = self.class_field_name(key_token)
     if name == 1 ||

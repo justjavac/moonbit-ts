@@ -1,5 +1,5 @@
 ///|
-/// Compare each field of an undecorated ES class snapshot; unknown fields fail.
+/// Compare all fields of an undecorated class/member snapshot; unknown fields fail.
 fn verify_class_field_node(
   result : @parser.ParseResult,
   id : @ast.NodeId,
@@ -49,6 +49,32 @@ fn verify_class_field_node(
         assert_eq(tree.identifier_role(key), Name)
       }
     }
-    _ => fail("outside the complete class/field reference adapter")
+    MethodDefinition(key, function, kind, computed, is_static) => {
+      let value = fields(expected, [
+        "type", "start", "end", "decorators", "key", "value", "kind", "computed",
+        "static",
+      ])
+      same_span(expected, tree.span(id), "MethodDefinition")
+      assert_true(
+        value["decorators"] is Array(decorators) && decorators.is_empty(),
+      )
+      assert_eq(
+        text(value["kind"]),
+        match kind {
+          Method => "method"
+          Get => "get"
+          Set => "set"
+          Constructor => "constructor"
+        },
+      )
+      verify_node(result, key, value["key"])
+      verify_node(result, function, value["value"])
+      bool_field(computed, value["computed"])
+      bool_field(is_static, value["static"])
+      if !computed && tree.kind(key) == Identifier {
+        assert_eq(tree.identifier_role(key), Name)
+      }
+    }
+    _ => fail("outside the complete class/member reference adapter")
   }
 }

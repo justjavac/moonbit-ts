@@ -37,6 +37,7 @@ pub using @ast {
   type OperatorPosition,
   type IdentifierRole,
   type PropertyKind,
+  type MethodKind,
   type TemplateRole,
   type VariableKind,
   type AstError,

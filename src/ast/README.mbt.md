@@ -1,8 +1,8 @@
 # Native AST
 
-本包提供 69 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v13 追加 ClassDeclaration67/ClassExpression68/ClassBody69，保留原1～66 node/operator IDs、flags和布局；类使用三个直接ID槽，ClassBody使用共享member range，空列表零extras words。完整field/method/private/static语法按P2-04子项接入。Using4/AwaitUsing5、Var1/Let2/Const3与独立FOR_AWAIT保持不变，resource declarations继续使用VariableStatement/VariableDeclarator；grammar与位置许可由parser检查。Function/arrow共用八word extras，AwaitExpression65/YieldExpression66直接使用热记录。根包justjavac/ts重导出公共类型，方法仍由此包拥有。
+本包提供 71 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v15 追加 MethodDefinition71，保留原1～70 node/operator IDs、flags和布局；类、PropertyDefinition70与MethodDefinition71均使用三个直接热槽，ClassBody使用共享member range。方法的参数/body复用匿名FunctionExpression63的八word extras，kind/computed/static在member热槽，ASYNC/GENERATOR在function flags。Using4/AwaitUsing5与独立FOR_AWAIT保持不变；grammar与位置许可由parser检查。根包justjavac/ts重导出公共类型，方法仍由此包拥有。
 
-`class_declaration` / `class_expression` 接受nullable name、nullable heritage和required ClassBody。NULL_NODE与合法NodeId0不同，children按name/heritage/body读取；class本身没有extras record。Name须为Identifier或恢复ErrorNode，body须为ClassBody；ordinary declaration name、strict与继承表达式grammar由parser负责。当前ClassBody的非空range仅允许带RECOVERED的ErrorNode，表示尚未接入的members，printer会拒绝它。
+`class_declaration` / `class_expression` 接受nullable name、nullable heritage和required ClassBody。NULL_NODE与合法NodeId0不同，children按name/heritage/body读取；class本身没有extras record。ClassBody接受PropertyDefinition、MethodDefinition与带RECOVERED的ErrorNode。`property_definition`使用required key/nullable initializer；`method_definition`使用required key/anonymous function与Method/Get/Set/Constructor。Constructor不能computed/static，accessor/constructor不能有async/generator value，恢复节点可保存已诊断的函数标志；parser负责名称和arity，printer拒绝recovered与不一致的accessor参数。
 
 ```mbt check
 ///|

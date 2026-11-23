@@ -97,6 +97,8 @@ pub using @source {type LineMapError}
 
 pub using @lexer {type LiteralError}
 
+pub using @ast {type MethodKind}
+
 pub using @ast {type NodeData}
 
 pub using @ast {type NodeId}
