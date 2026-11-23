@@ -14,7 +14,7 @@ test "class fields and newly supported methods retain recovery and following anc
     (b"class C{x=()=>{break;};z=2;}debugger;", true),
     (b"class C{m(a={x:1}){return `${{v:1}.v}`;}z=2;}debugger;", false),
     (b"class C{static(){if(x){f();}}z=2;}debugger;", false),
-    (b"class C{static{if(x){f();}}z=2;}debugger;", true),
+    (b"class C{static{if(x){f();}}z=2;}debugger;", false),
     (b"class C{get x(){return y;}z=2;}debugger;", false),
     (b"class C{accessor x=1;z=2;}debugger;", true),
   ]

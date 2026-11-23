@@ -8,7 +8,7 @@ test "class recovery and newly supported methods retain source extents and follo
     (b"class C extends B debugger;", true),
     (b"class C{m(){}}debugger;", false),
     (b"class C{m(){if(x){return y;}}}debugger;", false),
-    (b"class C{static{foo();}}debugger;", true),
+    (b"class C{static{foo();}}debugger;", false),
     (b"class C{m(){return `a${{y:1}.y}b`;}}debugger;", false),
     (b"class C{[foo({x:1})](){}}debugger;", false),
     (b"class C extends (a+b){*m(){}}debugger;", false),
@@ -54,13 +54,24 @@ test "class recovery and newly supported methods retain source extents and follo
               members.length() > 0 {
               for item_index in 0..<members.length() {
                 let child = result.tree.list_at(members, item_index)
+                let span = result.tree.span(child)
                 if result.tree.kind(child) == ErrorNode {
                   assert_true((result.tree.flags(id) & @ast.RECOVERED) != 0U)
                 } else {
-                  assert_eq(result.tree.kind(child), MethodDefinition)
+                  assert_eq(
+                    result.tree.kind(child),
+                    if result
+                      .source()
+                      .slice(span)
+                      .unwrap()
+                      .has_prefix(b"static{") {
+                      StaticBlock
+                    } else {
+                      MethodDefinition
+                    },
+                  )
                   assert_eq(result.tree.flags(child), 0U)
                 }
-                let span = result.tree.span(child)
                 assert_true(span.start < span.end)
                 assert_true(span.end <= result.tree.span(id).end)
               }

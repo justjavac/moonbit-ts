@@ -10,7 +10,7 @@
 
 非 static、非 computed、public 的 canonical constructor 名称形成 Constructor，包括字符串键和 Unicode escape 等价名称。static constructor 与 computed constructor 是普通 Method。Constructor 不能为 async/generator/getter/setter，同一个 ClassBody 不能有两个实例 constructor。Private #constructor 与非 computed 的 static public prototype 成员禁止；字段名称规则沿用 [CLASS_FIELDS](CLASS_FIELDS.md)。
 
-Getter 要求零参数，setter 要求一个非 rest 参数；setter 可用 default/destructuring。所有 class 方法的参数须唯一，且遵守 strict binding、rest/default、实际 use-strict 与非简单参数的既有规则。普通 public 方法重名合法。完整 private 重名/配对与 static blocks 归 P2-04.04，跨作用域绑定与 private 引用解析归 P4。
+Getter 要求零参数，setter 要求一个非 rest 参数；setter 可用 default/destructuring。所有 class 方法的参数须唯一，且遵守 strict binding、rest/default、实际 use-strict 与非简单参数的既有规则。普通 public 方法重名合法。Private 重名/配对与 static blocks 现按 [P2-04.04合同](CLASS_STATIC.md) 校验，跨作用域绑定与 private 引用解析归 P4。
 
 ## 上下文
 

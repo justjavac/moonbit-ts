@@ -51,6 +51,7 @@ fn Printer::class_definition(
       match self.tree.kind(element) {
         PropertyDefinition => self.class_field(element)
         MethodDefinition => self.class_method(element)
+        StaticBlock => self.class_static_block(element)
         _ => raise InvalidPayload
       }
       if !self.compact {

@@ -2,7 +2,7 @@
 
 parse 的输入为 owning SourceText，内存入口显式指定 Lang，默认 SourceType 为 Module。返回 ParseResult 拥有 AST、SourceText 和结构化诊断，tokens / comments 是只读视图。默认 comments = Collect、tokens = false、preserve_parens = true。
 
-Class declaration/expression、LHS heritage、public/private/computed/static fields、constructors/methods/accessors、async/generator及super已接入。类整体strict，heritage与computed keys继承caller权限；initializer与method formals/body分别使用独立frame，derived constructor才开放super()，arrow继承lexical许可。修饰词不能带escape，async不能跨行；static/get/set可跨行，escaped words可作为ASI fields和普通方法名。退出、诊断与work停止恢复caller frame。普通declaration必须有名字；static blocks、完整private局部规则和综合class门禁按后续子项完成。详见 [class](../../docs/CLASSES.md)、[fields](../../docs/CLASS_FIELDS.md) 和 [methods合同](../../docs/CLASS_METHODS.md)。
+Class declaration/expression、LHS heritage、public/private/computed/static fields、constructors/methods/accessors、async/generator、super、static blocks与canonical private局部声明校验已接入。类整体strict，heritage与computed keys继承caller权限；field、method与static block各自恢复frame，derived constructor才开放super()。Static body限制arguments、return与直接await，arrow/function边界分别重建许可；同staticness的private getter/setter配对合法，其他同名冲突拒绝。修饰词不能带escape，async不能跨行；static/get/set可跨行，escaped words可作为ASI fields。退出、诊断与work停止恢复caller frame，private scratch在checkpoint frontier为空。综合class门禁与P4引用绑定继续后续阶段。详见 [static/private合同](../../docs/CLASS_STATIC.md)。
 
 ```mbt check
 ///|

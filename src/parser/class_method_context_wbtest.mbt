@@ -12,7 +12,7 @@ test "class methods isolate and restore every caller frame and checkpoint fronti
     context.super_property = (bits & 16) != 0
     context.super_call = (bits & 32) != 0
     context.in_parameters = (bits & 64) != 0
-    context.field_initializer = (bits & 128) != 0
+    context.class_initializer = if (bits & 128) != 0 { Field } else { None }
     context.functions = 3
     context.loops = 2
     context.switches = 4
@@ -109,7 +109,7 @@ test "method work stops restore scalar frame depth and temporary lists without r
     context.super_property = false
     context.super_call = true
     context.new_target = false
-    context.field_initializer = true
+    context.class_initializer = Field
     context.parameter_scratch.push(context.current)
     context.parameter_slots.push({ hash: 11UL, index: 0, })
     let state = context.save_state()

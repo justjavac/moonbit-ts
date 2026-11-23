@@ -152,7 +152,7 @@ fn Context::function(
     None
   }
   self.functions = frame.functions + 1
-  self.field_initializer = false
+  self.class_initializer = None
   self.new_target = true
   self.super_property = false
   self.super_call = false

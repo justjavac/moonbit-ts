@@ -24,7 +24,7 @@ fn Context::method_function(
   let scratch = self.scratch.length()
   let quasis = self.quasi_scratch.length()
   self.functions = frame.functions + 1
-  self.field_initializer = false
+  self.class_initializer = None
   self.new_target = true
   self.super_property = true
   self.super_call = super_call

@@ -1,4 +1,27 @@
 ///|
+test "static and private declaration diagnostics append stable identities" {
+  assert_eq(@diagnostics.SCHEMA_VERSION, 23U)
+  assert_eq(@diagnostics.Code::DuplicateConstructor.id(), 1055U)
+  let messages : Map[String, Unit] = Map([])
+  for
+    (code, id) in [
+      (@diagnostics.Code::DuplicatePrivateName, 1056U),
+      (InvalidStaticArguments, 1057U),
+      (InvalidStaticAwait, 1058U),
+      (InvalidStaticReturn, 1059U),
+    ] {
+    let span : @source.Span = { start: 3, end: 14, }
+    let diagnostic = @diagnostics.Diagnostic(code, span)
+    assert_eq(diagnostic.code.id(), id)
+    assert_eq(diagnostic.span, span)
+    let message = diagnostic.message()
+    assert_false(message.is_empty())
+    assert_false(messages.contains(message))
+    messages[message] = ()
+  }
+}
+
+///|
 test "diagnostics preserve byte spans and copy mutable parameter scratch" {
   let parameters : Array[@diagnostics.Parameter] = [Text("semicolon")]
   let diagnostic = @diagnostics.Diagnostic(
@@ -20,7 +43,7 @@ test "diagnostics preserve byte spans and copy mutable parameter scratch" {
 
 ///|
 test "numeric diagnostics preserve existing stable identities" {
-  assert_eq(@diagnostics.SCHEMA_VERSION, 22U)
+  assert_eq(@diagnostics.SCHEMA_VERSION, 23U)
   assert_eq(@diagnostics.Code::InvalidIdentifier.id(), 1009U)
   assert_eq(@diagnostics.Code::InvalidIdentifierEscape.id(), 1010U)
   let diagnostic = @diagnostics.Diagnostic(InvalidNumber, { start: 3, end: 9, })

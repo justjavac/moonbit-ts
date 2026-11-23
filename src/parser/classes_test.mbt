@@ -1,18 +1,18 @@
 ///|
 test "class headers use strict bindings and complete LHS heritage across goals and table policies" {
   let valid : Array[Bytes] = [
-    b"class C{}", b"class C{; ;}", b"class C extends B{}", b"const C=class{};", b"const C=class Named{};",
-    b"const C=class extends B{};", b"class C extends null{}", b"class C extends base.Constructor{}",
-    b"class C extends base[key]{}", b"class C extends factory(1).Constructor{}",
-    b"class C extends new Base(){}", b"class C extends new Base{}", b"class C extends Base?.Constructor{}",
-    b"class C extends (a+b){}", b"class C extends (a?b:c){}", b"class C extends (a,b){}",
-    b"class C extends (a=b){}", b"class C extends (a in b){}", b"class C extends (a=>a){}",
-    b"class C extends async function(){}{}", b"class C extends function(){}{}", b"class C extends class D{}{}",
-    b"const x=(class{}).name;", b"const x=(class{})(value);", b"const x=new (class{})();",
-    b"const x=()=>class{};", b"const x=[class{},class D{}];", b"const x={C:class{}};",
-    b"function f(a=class extends new.target{}){return class{};}", b"async function f(){return class extends (await Base){};}",
-    b"function* f(){return class extends (yield Base){};}", b"const o={m(){return class extends super.Base{};}};",
-    b"class C{*m(){}}", b"class C{m(){}}",
+    b"class C{static{}}", b"class C{}", b"class C{; ;}", b"class C extends B{}",
+    b"const C=class{};", b"const C=class Named{};", b"const C=class extends B{};",
+    b"class C extends null{}", b"class C extends base.Constructor{}", b"class C extends base[key]{}",
+    b"class C extends factory(1).Constructor{}", b"class C extends new Base(){}",
+    b"class C extends new Base{}", b"class C extends Base?.Constructor{}", b"class C extends (a+b){}",
+    b"class C extends (a?b:c){}", b"class C extends (a,b){}", b"class C extends (a=b){}",
+    b"class C extends (a in b){}", b"class C extends (a=>a){}", b"class C extends async function(){}{}",
+    b"class C extends function(){}{}", b"class C extends class D{}{}", b"const x=(class{}).name;",
+    b"const x=(class{})(value);", b"const x=new (class{})();", b"const x=()=>class{};",
+    b"const x=[class{},class D{}];", b"const x={C:class{}};", b"function f(a=class extends new.target{}){return class{};}",
+    b"async function f(){return class extends (await Base){};}", b"function* f(){return class extends (yield Base){};}",
+    b"const o={m(){return class extends super.Base{};}};", b"class C{*m(){}}", b"class C{m(){}}",
   ]
   let invalid : Array[(Bytes, @diagnostics.Code)] = [
     (b"class{}", InvalidBindingIdentifier),
@@ -34,7 +34,6 @@ test "class headers use strict bindings and complete LHS heritage across goals a
     (b"if(x)class C{}", UnexpectedToken),
     (b"label:class C{}", UnexpectedToken),
     (b"while(x)class C{}", UnexpectedToken),
-    (b"class C{static{}}", UnsupportedSyntax),
     (b"class C extends;", ExpectedExpression),
     (b"class C", ExpectedToken),
     (b"class C extends function(a,a){}{}", DuplicateParameter),

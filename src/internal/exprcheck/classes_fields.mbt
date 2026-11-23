@@ -33,6 +33,11 @@ fn verify_class_field_node(
       same_span(expected, tree.span(id), "ClassBody")
       list_nodes(result, members, value["body"])
     }
+    StaticBlock(body) => {
+      let value = fields(expected, ["type", "start", "end", "body"])
+      same_span(expected, tree.span(id), "StaticBlock")
+      list_nodes(result, body, value["body"])
+    }
     PropertyDefinition(key, initializer, computed, is_static) => {
       let value = fields(expected, [
         "type", "start", "end", "decorators", "key", "value", "computed", "static",

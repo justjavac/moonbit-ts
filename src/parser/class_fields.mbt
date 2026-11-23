@@ -68,7 +68,7 @@ fn Context::class_field_initializer(self : Context) -> Parsed raise {
   self.await_context = false
   self.yield_context = false
   self.in_parameters = false
-  self.field_initializer = true
+  self.class_initializer = Field
   self.strict = true
   self.new_target = true
   self.super_property = true

@@ -44,7 +44,8 @@ async fn main {
       "tools/verify_heads_resources.mbtx", "tools/lock_function_fixtures.mbtx", "tools/probe_class_headers.mbtx",
       "tools/probe_class_fields.mbtx", "tools/lock_class_field_fixtures.mbtx", "tools/verify_class_fields.mbtx",
       "tools/capture_native_sequence.mbtx", "tools/probe_class_methods.mbtx", "tools/lock_class_method_fixtures.mbtx",
-      "tools/verify_class_methods.mbtx",
+      "tools/verify_class_methods.mbtx", "tools/probe_class_static.mbtx", "tools/lock_class_static_fixtures.mbtx",
+      "tools/verify_class_static_node_reference.mbtx", "tools/verify_class_static.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",

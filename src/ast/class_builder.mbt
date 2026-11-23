@@ -82,7 +82,7 @@ pub fn Builder::class_body(
   self.check_list(members)
   for index in 0..<members.length() {
     let kind = self.kind(self.list_at(members, index))
-    if !(kind is (PropertyDefinition | MethodDefinition)) &&
+    if !(kind is (PropertyDefinition | MethodDefinition | StaticBlock)) &&
       !(kind == ErrorNode && (flags & RECOVERED) != 0U) {
       raise InvalidPayload
     }

@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 22U
+pub const SCHEMA_VERSION : UInt32 = 23U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -64,6 +64,10 @@ pub(all) enum Code {
   InvalidClassMethod
   InvalidConstructor
   DuplicateConstructor
+  DuplicatePrivateName
+  InvalidStaticArguments
+  InvalidStaticAwait
+  InvalidStaticReturn
 }
 
 ///|
@@ -128,6 +132,10 @@ pub fn Code::id(self : Code) -> UInt32 {
     InvalidClassMethod => 1053U
     InvalidConstructor => 1054U
     DuplicateConstructor => 1055U
+    DuplicatePrivateName => 1056U
+    InvalidStaticArguments => 1057U
+    InvalidStaticAwait => 1058U
+    InvalidStaticReturn => 1059U
   }
 }
 
@@ -181,6 +189,12 @@ pub fn Diagnostic::parameters(self : Diagnostic) -> ArrayView[Parameter] {
 /// Format the initial message only when the caller asks for it.
 pub fn Diagnostic::message(self : Diagnostic) -> String {
   match self.code {
+    DuplicatePrivateName =>
+      "A private name can be declared only once, except for a getter/setter pair with matching staticness."
+    InvalidStaticArguments =>
+      "Arguments references are forbidden in class static blocks."
+    InvalidStaticAwait => "Await is forbidden in a class static block body."
+    InvalidStaticReturn => "Return is forbidden in a class static block body."
     InvalidClassMethod => "Invalid class method name."
     InvalidConstructor =>
       "A constructor cannot be async, a generator or an accessor."

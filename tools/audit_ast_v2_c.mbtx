@@ -78,10 +78,11 @@ async fn main {
   let suffix = if revision == "" { "" } else { "-" + revision }
   let path = "docs/evidence/\{task}-c-audit\{suffix}.json"
   assert_false(@fs.exists(path), msg="C evidence already exists")
+  let scope = if task == "p2-04-04" { "p2-04-03" } else { task }
   let compiler = "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe"
-  let grammar_frame_size = if task is ("p2-04-02" | "p2-04-03") {
+  let grammar_frame_size = if scope is ("p2-04-02" | "p2-04-03") {
     48
-  } else if task
+  } else if scope
     is ("p2-03-05"
     | "p2-03-06"
     | "p2-03-07"
@@ -92,9 +93,9 @@ async fn main {
   } else {
     36
   }
-  let parser_state_size = if task is ("p2-04-02" | "p2-04-03") {
+  let parser_state_size = if scope is ("p2-04-02" | "p2-04-03") {
     120
-  } else if task
+  } else if scope
     is ("p2-03-05"
     | "p2-03-06"
     | "p2-03-07"
@@ -105,9 +106,9 @@ async fn main {
   } else {
     108
   }
-  let parser_checkpoint_size = if task is ("p2-04-02" | "p2-04-03") {
+  let parser_checkpoint_size = if scope is ("p2-04-02" | "p2-04-03") {
     288
-  } else if task
+  } else if scope
     is ("p2-03-05"
     | "p2-03-06"
     | "p2-03-07"
@@ -132,19 +133,19 @@ async fn main {
     ] {
     let additional = additional +
       (if (
-          task == "p2-01-05" ||
-          task == "p2-01-06" ||
-          task == "p2-01-08" ||
-          task == "p2-01-09" ||
-          task == "p2-01-10" ||
-          task == "p2-02-01" ||
-          task == "p2-02-02" ||
-          task == "p2-02-03" ||
-          task == "p2-02-04" ||
-          task == "p2-02-05" ||
-          task == "p2-02-06" ||
-          task == "p2-03-01" ||
-          task == "p2-03-02"
+          scope == "p2-01-05" ||
+          scope == "p2-01-06" ||
+          scope == "p2-01-08" ||
+          scope == "p2-01-09" ||
+          scope == "p2-01-10" ||
+          scope == "p2-02-01" ||
+          scope == "p2-02-02" ||
+          scope == "p2-02-03" ||
+          scope == "p2-02-04" ||
+          scope == "p2-02-05" ||
+          scope == "p2-02-06" ||
+          scope == "p2-03-01" ||
+          scope == "p2-03-02"
         ) &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser9Arguments) == 40, \"Arguments ABI\");\n"
@@ -153,14 +154,14 @@ async fn main {
       })
     let additional = additional +
       (if (
-          task == "p2-02-01" ||
-          task == "p2-02-02" ||
-          task == "p2-02-03" ||
-          task == "p2-02-04" ||
-          task == "p2-02-05" ||
-          task == "p2-02-06" ||
-          task == "p2-03-01" ||
-          task == "p2-03-02"
+          scope == "p2-02-01" ||
+          scope == "p2-02-02" ||
+          scope == "p2-02-03" ||
+          scope == "p2-02-04" ||
+          scope == "p2-02-05" ||
+          scope == "p2-02-06" ||
+          scope == "p2-03-01" ||
+          scope == "p2-03-02"
         ) &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser13StatementList) == 12, \"StatementList ABI\");\n"
@@ -169,11 +170,11 @@ async fn main {
       })
     let additional = additional +
       (if (
-          task == "p2-02-04" ||
-          task == "p2-02-05" ||
-          task == "p2-02-06" ||
-          task == "p2-03-01" ||
-          task == "p2-03-02"
+          scope == "p2-02-04" ||
+          scope == "p2-02-05" ||
+          scope == "p2-02-06" ||
+          scope == "p2-03-01" ||
+          scope == "p2-03-02"
         ) &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser10LabelFrame) == 16, \"LabelFrame ABI\");\n"
@@ -182,25 +183,31 @@ async fn main {
       })
     let source = @fs.read_file(source_path).text()
     let additional = additional +
-      (if task is ("p2-02-05" | "p2-02-06" | "p2-03-01" | "p2-03-02") &&
+      (if scope is ("p2-02-05" | "p2-02-06" | "p2-03-01" | "p2-03-02") &&
         name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts5lexer5Token) == 16, \"parameter token ABI\");\n"
       } else {
         ""
       })
     let additional = additional +
-      (if task is ("p2-03-01" | "p2-03-02") && name == "frontend" {
+      (if scope is ("p2-03-01" | "p2-03-02") && name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser11GroupOrigin) == 12, \"GroupOrigin ABI\");\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser10CoverError) == 12, \"CoverError ABI\");\n"
       } else {
         ""
       })
     let additional = additional +
-      (if task == "p2-03-02" && name == "frontend" {
+      (if scope == "p2-03-02" && name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser16FormalParameters) == 12, \"FormalParameters ABI\");\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser13ParameterSlot) == 16, \"ParameterSlot ABI\");\n"
       } else {
         ""
       })
-    let assertions = (if task
+    let additional = additional +
+      (if task == "p2-04-04" && name == "frontend" {
+        "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser16ClassPrivateSlot) == 16, \"ClassPrivateSlot ABI\");\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser7Context) == 232, \"Context ABI\");\n"
+      } else {
+        ""
+      })
+    let assertions = (if scope
         is ("p2-03-03"
         | "p2-03-04"
         | "p2-03-05"
@@ -296,7 +303,7 @@ async fn main {
       excerpt(source, "struct _M0TP39justjavac2ts3ast8NodeData {", 45),
       excerpt(source, "moonbit_make_scalar_valtype_array_raw", 5),
     ]
-    if task == "p2-01-03" && name == "frontend" {
+    if scope == "p2-01-03" && name == "frontend" {
       assert_false(
         source.contains("regexp__parts("),
         msg="primary path unexpectedly rescans public regexp parts",
@@ -322,7 +329,7 @@ async fn main {
         ),
       )
     }
-    if task == "p2-01-04" && name == "frontend" {
+    if scope == "p2-01-04" && name == "frontend" {
       let infix = function_body(
         source, "_M0MP39justjavac2ts6parser7Context5infix(",
       )
@@ -347,7 +354,7 @@ async fn main {
       })
       excerpts.push({ "marker": "native unary definition", "text": unary })
     }
-    if task == "p2-01-05" && name == "frontend" {
+    if scope == "p2-01-05" && name == "frontend" {
       assert_false(
         source.contains(
           "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts6parser9Arguments)",
@@ -370,7 +377,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-01-06" && name == "frontend" {
+    if scope == "p2-01-06" && name == "frontend" {
       for
         marker in [
           "_M0MP39justjavac2ts6parser7Context17array__expression(", "_M0MP39justjavac2ts6parser7Context18object__expression(",
@@ -384,7 +391,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-01-07" && name == "frontend" {
+    if scope == "p2-01-07" && name == "frontend" {
       for
         marker in [
           "_M0MP39justjavac2ts6parser7Context17template__literal(", "_M0MP39justjavac2ts6parser7Context15template__quasi(",
@@ -398,7 +405,7 @@ async fn main {
         })
       }
     }
-    if (task == "p2-01-08" || task == "p2-01-10") && name == "frontend" {
+    if (scope == "p2-01-08" || scope == "p2-01-10") && name == "frontend" {
       for
         marker in [
           "_M0MP39justjavac2ts6parser7Context18expression_2einner(", "_M0MP39justjavac2ts6parser7Context11conditional(",
@@ -421,7 +428,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-01-09" && name == "frontend" {
+    if scope == "p2-01-09" && name == "frontend" {
       for
         marker in [
           "_M0FP39justjavac2ts6parser13parse_2einner(", "_M0MP39justjavac2ts6parser7Context14property__name(",
@@ -436,7 +443,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-02-01" && name == "frontend" {
+    if scope == "p2-02-01" && name == "frontend" {
       excerpts.push(
         excerpt(source, "struct _M0TP39justjavac2ts6parser13StatementList {", 8),
       )
@@ -454,7 +461,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-02-02" && name == "frontend" {
+    if scope == "p2-02-02" && name == "frontend" {
       excerpts.push(
         excerpt(source, "struct _M0TP39justjavac2ts6parser13StatementList {", 8),
       )
@@ -472,7 +479,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-02-03" && name == "frontend" {
+    if scope == "p2-02-03" && name == "frontend" {
       excerpts.push(
         excerpt(source, "struct _M0TP39justjavac2ts6parser13StatementList {", 8),
       )
@@ -505,7 +512,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-02-04" && name == "frontend" {
+    if scope == "p2-02-04" && name == "frontend" {
       excerpts.push(
         excerpt(source, "struct _M0TP39justjavac2ts6parser10LabelFrame {", 8),
       )
@@ -539,7 +546,7 @@ async fn main {
         })
       }
     }
-    if task is ("p2-02-05" | "p2-02-06") && name == "frontend" {
+    if scope is ("p2-02-05" | "p2-02-06") && name == "frontend" {
       for
         marker in [
           "struct _M0TP39justjavac2ts6parser6Parsed {", "struct _M0TP39justjavac2ts6parser13StatementList {",
@@ -566,7 +573,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-02-06" && name == "frontend" {
+    if scope == "p2-02-06" && name == "frontend" {
       for
         marker in [
           "_M0MP39justjavac2ts6parser7Context17variables_2einner(", "_M0MP39justjavac2ts6parser7Context14for__statement(",
@@ -583,7 +590,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-03-01" && name == "frontend" {
+    if scope == "p2-03-01" && name == "frontend" {
       excerpts.push(
         excerpt(source, "struct _M0TP39justjavac2ts6parser11GroupOrigin {", 9),
       )
@@ -613,7 +620,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-03-02" && name == "frontend" {
+    if scope == "p2-03-02" && name == "frontend" {
       excerpts.push(
         excerpt(
           source, "struct _M0TP39justjavac2ts6parser16FormalParameters {", 8,
@@ -661,7 +668,7 @@ async fn main {
         })
       }
     }
-    if task
+    if scope
       is ("p2-03-03"
       | "p2-03-04"
       | "p2-03-05"
@@ -730,7 +737,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-03-03-pre-boxing" && name == "frontend" {
+    if scope == "p2-03-03-pre-boxing" && name == "frontend" {
       excerpts.push(
         excerpt(source, "struct _M0TP39justjavac2ts6parser11ParserState {", 18),
       )
@@ -747,7 +754,7 @@ async fn main {
         })
       }
     }
-    if task
+    if scope
       is ("p2-03-04"
       | "p2-03-05"
       | "p2-03-06"
@@ -795,7 +802,7 @@ async fn main {
         })
       }
     }
-    if task
+    if scope
       is ("p2-03-05"
       | "p2-03-06"
       | "p2-03-07"
@@ -805,7 +812,7 @@ async fn main {
       name == "frontend" {
       for
         marker in [
-          if task == "p2-04-03" {
+          if scope == "p2-04-03" {
             "_M0MP39justjavac2ts6parser7Context24method__function_2einner("
           } else {
             "_M0MP39justjavac2ts6parser7Context14object__method("
@@ -845,7 +852,9 @@ async fn main {
         }
         if marker.contains("arrow__key(") {
           assert_true(
-            if task
+            if task == "p2-04-04" {
+              body.contains("->$23") && body.contains("->$24")
+            } else if scope
               is ("p2-03-06"
               | "p2-03-07"
               | "p2-04-01"
@@ -857,9 +866,18 @@ async fn main {
             },
           )
           assert_true(body.contains("16384u") && body.contains("32768u"))
-          if task
+          if scope
             is ("p2-03-06" | "p2-03-07" | "p2-04-01" | "p2-04-02" | "p2-04-03") {
-            assert_true(body.contains("->$14") && body.contains("65536u"))
+            assert_true(
+              body.contains(if task == "p2-04-04" { "->$15" } else { "->$14" }) &&
+              body.contains("65536u"),
+            )
+            if task == "p2-04-04" {
+              assert_true(
+                body.contains("class__initializer") && body.contains("<< 17"),
+              )
+              assert_true(body.contains("Context15return__allowed("))
+            }
           }
           assert_false(body.contains("moonbit_malloc("))
         }
@@ -874,7 +892,7 @@ async fn main {
         })
       }
     }
-    if task is ("p2-03-06" | "p2-03-07" | "p2-04-01" | "p2-04-02" | "p2-04-03") &&
+    if scope is ("p2-03-06" | "p2-03-07" | "p2-04-01" | "p2-04-02" | "p2-04-03") &&
       name == "frontend" {
       excerpts.push(
         excerpt(source, "struct _M0TP39justjavac2ts6parser7Context {", 52),
@@ -922,7 +940,7 @@ async fn main {
         })
       }
     }
-    if task is ("p2-03-07" | "p2-04-01" | "p2-04-02" | "p2-04-03") &&
+    if scope is ("p2-03-07" | "p2-04-01" | "p2-04-02" | "p2-04-03") &&
       name == "frontend" {
       let marker = "_M0FP39justjavac2ts6parser24resource__binding__start("
       let body = function_body(source, marker)
@@ -936,7 +954,7 @@ async fn main {
         "text": body,
       })
     }
-    if task is ("p2-04-01" | "p2-04-02" | "p2-04-03") && name == "frontend" {
+    if scope is ("p2-04-01" | "p2-04-02" | "p2-04-03") && name == "frontend" {
       for
         marker in [
           "_M0MP39justjavac2ts6parser7Context17class__definition(", "_M0MP39justjavac2ts6parser7Context15class__contents(",
@@ -963,10 +981,10 @@ async fn main {
         })
       }
     }
-    if task is ("p2-04-02" | "p2-04-03") && name == "frontend" {
+    if scope is ("p2-04-02" | "p2-04-03") && name == "frontend" {
       for
         marker in [
-          if task == "p2-04-03" {
+          if scope == "p2-04-03" {
             "_M0MP39justjavac2ts6parser7Context20finish__class__field("
           } else {
             "_M0MP39justjavac2ts6parser7Context12class__field("
@@ -1003,7 +1021,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-04-03" && name == "frontend" {
+    if scope == "p2-04-03" && name == "frontend" {
       for
         marker in [
           "_M0MP39justjavac2ts6parser7Context13class__member(", "_M0MP39justjavac2ts6parser7Context30recover__class__member_2einner(",
@@ -1023,6 +1041,46 @@ async fn main {
         )
         if marker.contains("method__definition") ||
           marker.contains("method__form__valid") {
+          assert_false(body.contains("moonbit_malloc("))
+        }
+        excerpts.push({
+          "marker": marker,
+          "has_direct_malloc": body.contains("moonbit_malloc("),
+          "text": body,
+        })
+      }
+    }
+    if task == "p2-04-04" && name == "frontend" {
+      excerpts.push(
+        excerpt(
+          source, "struct _M0TP39justjavac2ts6parser16ClassPrivateSlot {", 8,
+        ),
+      )
+      excerpts.push(
+        excerpt(source, "struct _M0TP39justjavac2ts6parser7Context {", 41),
+      )
+      for
+        marker in [
+          "_M0MP39justjavac2ts6parser7Context20class__static__block(", "_M0MP39justjavac2ts6parser7Context24validate__class__private(",
+          "_M0MP39justjavac2ts6parser7Context24register__class__private(", "_M0MP39justjavac2ts6parser7Context20class__private__name(",
+          "_M0MP39justjavac2ts6parser7Context23class__private__element(", "_M0MP39justjavac2ts6parser7Context20check__static__await(",
+          "_M0MP39justjavac2ts6parser7Context15return__allowed(", "_M0MP39justjavac2ts6parser16ClassInitializer2id(",
+          "_M0MP39justjavac2ts3ast7Builder21static__block_2einner(", "_M0MP39justjavac2ts7codegen7Printer20class__static__block(",
+        ] {
+        let body = function_body(source, marker)
+        assert_false(
+          body.contains(
+            "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts6parser7Context)",
+          ),
+        )
+        assert_false(
+          body.contains(
+            "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts3ast4Tree)",
+          ),
+        )
+        if marker.contains("Builder21static__block") ||
+          marker.contains("check__static__await") ||
+          marker.contains("return__allowed") {
           assert_false(body.contains("moonbit_malloc("))
         }
         excerpts.push({
@@ -1058,7 +1116,7 @@ async fn main {
       "Parsed": 16,
     },
     "boundary": "Compile-time ABI assertions on both real generated executables; typed projection is a 48-byte transient value, not the 16-byte stored hot record. Static absence of NodeData heap/benchmark boxing and presence of scalar-value arrays; not measured allocation/RC counts or CPU profiling.",
-    "arrow_layout": if task
+    "arrow_layout": if scope
       is ("p2-03-03"
       | "p2-03-04"
       | "p2-03-05"
@@ -1083,106 +1141,118 @@ async fn main {
     } else {
       { "note": "Not an arrow layout audit." }
     },
-    "class_note": if task == "p2-04-03" {
+    "class_private_layout": if task == "p2-04-04" {
+      {
+        "ClassPrivateSlot": 16,
+        "Context": 232,
+        "context_boundary": "Actual C struct size; excludes runtime allocation headers and OS allocator overhead.",
+        "checkpoint_frontier": "Scratch is empty at every parse/checkpoint frontier; capacity is reused without retaining a class owner.",
+      }
+    } else {
+      Json::null()
+    },
+    "class_note": if task == "p2-04-04" {
+      "Both real native C units compile HotNode16/Span8/IndexRange8/NodeData48 assertions; frontend also compiles ClassPrivateSlot16 and Parsed16/GrammarFrame48/ParserState120/ParserCheckpoint288. StaticBlock72 stores statement range start/length/reserved zero without a Block wrapper. None/Field/Static uses scalar grammar state and two rejection-key bits; CommonJS return permission excludes the static body. One inline private-name array is reused and empty at every parser frontier, with declaration count gathered during the existing member pass. Full definitions and static malloc presence do not measure dynamic allocation/RC/CPU. P8 profiling, complete class/JS/TS and cross-system gates remain outstanding."
+    } else if scope == "p2-04-03" {
       "Both actual native C units compile HotNode16/Span8/IndexRange8/NodeData48 assertions. Frontend retains Parsed16/GrammarFrame48/ParserState120/ParserCheckpoint288, with no new method Context/checkpoint field. MethodDefinition71 stores required key/function IDs and kind/computed/static bits directly; its anonymous function reuses eight-word extras. ClassBody carries the derived flag and constructor-seen scalar on the call stack. Complete shared-method/member/recovery/builder/form/printer definitions supplement prior class/field/function bodies. Method builder and form predicate have no direct malloc; none of the saved method bodies allocates a per-method Context or temporary Tree. Called helpers, canonical decoding, diagnostics, growth, RC and the full call chain still require dynamic profiling. Static blocks/private-name rules/full class/JS/TS and cross-system gates remain later work."
-    } else if task == "p2-04-02" {
+    } else if scope == "p2-04-02" {
       "Both actual native C units compile HotNode16/Span8/IndexRange8/NodeData48 assertions. Frontend GrammarFrame48/ParserState120 include one scalar field-initializer permission, while ParserCheckpoint remains288 because its previous tail padding absorbs the four-byte increase; rejection keys add bit17. PropertyDefinition70 stores required key, nullable initializer and computed/static bits directly in the hot record, without a per-field extras record. Complete field/initializer/name/recovery/reference/builder/printer definitions supplement the class and function definitions. Initializer and field builder bodies have no direct malloc, and no saved field body allocates a per-field Context or temporary Tree. Called functions, canonical decoding, diagnostics, array growth, RC and full-call-chain costs still require dynamic profiling. Methods/static blocks/private binding/full JS/TS and cross-system acceptance remain later work."
-    } else if task == "p2-04-01" {
+    } else if scope == "p2-04-01" {
       "Both actual native C units compile ABI assertions for HotNode16/Span8/IndexRange8/NodeData48; frontend retains Parsed16/GrammarFrame44/ParserState116/ParserCheckpoint288/Token16/ParameterSlot16. Nine complete class parser/builder/printer definitions supplement the prior sixty-six complete function-stage definitions. Class names and heritage use scalar nullable IDs, body a required ID; no class extras record or new Context field is introduced. Class error cleanup uses the compiler's errdefer path. No saved class body allocates a per-class Context or temporary Tree; called functions, diagnostics, array growth, RC and full-call-chain allocation/CPU costs still need dynamic profiling. Full member/private/static/decorator/TS and cross-system acceptance remain later work."
     } else {
       Json::null()
     },
-    "heads_note": if task is ("p2-03-06" | "p2-03-07") {
+    "heads_note": if scope is ("p2-03-06" | "p2-03-07") {
       "The actual native C units retain HotNode16/Span8/IndexRange8/NodeData48. Frontend retains GrammarFrame44/ParserState116/ParserCheckpoint288, Parsed16, Token16, ParameterSlot16 and ArrowKey8. ResourceManagement is one immutable scalar Context field; resource scope is supplied by the statement-list owner and the cache adds bit16. Using4/AwaitUsing5 reuse VariableStatement payloads while FOR_AWAIT remains independent. Seventeen complete head/resource/name/printer definitions supplement the forty-eight transaction/function/method definitions. starts_resource/resource_second have no direct malloc, AST builder call or buffer-copy helper; variables keeps the first original Token inline and starts shared name storage only for patterns or multiple declarators. Called functions, growth, diagnostics, canonical decoding and RC still require dynamic profiling."
     } else {
       "Not a complete-head/resource representation audit."
     },
-    "function_oracle_note": if task == "p2-03-07" {
+    "function_oracle_note": if scope == "p2-03-07" {
       "The combined function-stage benchmark retains all prior inline AST/frame/checkpoint/token/parameter/cache layouts. Sixty-six complete definitions cover transactions, arrows, functions, suspension, object methods, heads/resources and the new scalar BindingIdentifier-lookahead filter. Both real C units are compiled by MSVC; the new helper has no direct malloc, AST builder or buffer-copy call. Independent fixed/generated comparators and semantic round-trip tests are native test/driver code and do not add fields to the production Context. These are static representation/call-body facts, not measured allocation/RC/CPU or cross-system claims."
     } else {
       "Not a complete function-stage oracle representation audit."
     },
-    "arrow_note": if task == "p2-03-03" {
+    "arrow_note": if scope == "p2-03-03" {
       "Ordinary cover parses once and uses scalar first-element metadata. ParserState108 has a raw group ID/Span, and save_state contains no direct malloc; ArrowAttempt20 is an inline enum rather than heap Some[Parsed]. Composite checkpoint280 owns its Context/scanner/builder while frontier/undo/cache entries use native value arrays. Both real C units retain HotNode16/Span8/IndexRange8/NodeData48. Twenty complete parser/AST/scanner/printer definitions and their direct-malloc presence are saved. Active marker/cache/undo growth, diagnostics, called functions, source/output ownership, RC and complete call-chain costs remain dynamic profiling work."
     } else {
       "Not an arrow transaction representation audit."
     },
-    "method_note": if task == "p2-03-05" {
+    "method_note": if scope == "p2-03-05" {
       "Both actual generated C units retain HotNode16/Span8/IndexRange8/NodeData48. Frontend retains Parsed16/FormalParameters12/ParameterSlot16 and adds only two scalar super permissions: GrammarFrame44, ParserState116, ParserCheckpoint288; ArrowAttempt20 and ArrowKey8 remain inline. Twenty transaction/arrow, twelve suspension/function and sixteen object-method/super/common-header/printer/constructor definitions are saved with direct-malloc presence. save_frame/restore_frame/arrow_key contain both super fields and no direct malloc; property and SuperExpression constructors also contain no direct malloc. ObjectProperty bits and anonymous eight-word function records are reused. Successful call chains, diagnostics, canonical decoding, buffers, RC and dynamic allocation counts require later profiling."
     } else {
       "Not an object-method representation audit."
     },
-    "suspension_note": if task == "p2-03-04" {
+    "suspension_note": if scope == "p2-03-04" {
       "Both real native C units assert HotNode16/Span8/IndexRange8/NodeData48. Frontend retains Parsed16, FormalParameters12, ParameterSlot16, GrammarFrame36, ParserState108, ArrowAttempt20 and ParserCheckpoint280 plus all scanner/AST/cache/undo value layouts. Twenty transaction/arrow definitions and twelve async/function/Await/Yield/parameter-island/printer definitions preserve complete code and direct-malloc presence. Await's constructor takes a uint32_t required ID; Yield's nullable ID is an int64_t scalar with transient None4294967296, mapped to stored NULL_NODE4294967295. Both constructor bodies have no direct malloc and neither node requires a cold extras record. No per-function Context or per-preview Tree allocation occurs in these saved bodies; diagnostics, canonical decoding, arrays, source/output owners, RC and the complete call chain remain dynamic profiling work."
     } else {
       "Not an async/generator representation audit."
     },
-    "primary_note": if task == "p2-01-03" {
+    "primary_note": if scope == "p2-01-03" {
       "Primary suffix metadata is bounded/scalar and public RegExpParts is absent. Existing consumed-token rescan_regexp returns a heap Some[Token]; its actual generated C is retained as a later optimization candidate, not reported as allocation-free parsing."
     } else {
       "Not a primary-grammar allocation audit."
     },
-    "operator_note": if task == "p2-01-04" {
+    "operator_note": if scope == "p2-01-04" {
       "Actual infix join stores id/facts as scalar locals and constructs 16-byte Parsed inline; infix/unary definitions have no direct malloc. Calls, array growth, diagnostics and source ownership are not claimed allocation-free; this is static generated-C evidence."
     } else {
       "Not an operator-body allocation audit."
     },
-    "postfix_note": if task == "p2-01-05" {
+    "postfix_note": if scope == "p2-01-05" {
       "Actual suffix/new/import return Parsed inline and Arguments is a 40-byte scalar value with inline first/second optional IDs. Full generated definitions and direct-malloc presence are saved; scratch/extras growth, diagnostics and called functions may allocate. This is static representation evidence, not allocation or RC profiling."
     } else {
       "Not a postfix-body allocation audit."
     },
-    "collection_note": if task == "p2-01-06" {
+    "collection_note": if scope == "p2-01-06" {
       "Array/object/property results use the same inline Parsed value and shared scratch/extras. Full definitions include prototype-key decoding, whose candidate escape path may allocate cooked text/store; ordinary raw keys stay source-backed. Saved direct-malloc flags are static body evidence, not a call-chain allocation or RC profile."
     } else {
       "Not a collection-body allocation audit."
     },
-    "assignment_note": if task == "p2-01-08" || task == "p2-01-10" {
+    "assignment_note": if scope == "p2-01-08" || scope == "p2-01-10" {
       "Actual expression/conditional/sequence/infix return 16-byte Parsed inline; In permission is an int32_t scalar argument. Conditional stores three direct node IDs, sequence publishes shared scratch/extras. These six parser/printer bodies have no direct malloc; called functions, scanner/source ownership, table/output growth and diagnostics may allocate. Complete definitions are retained, without claiming call-chain allocation freedom or measured RC/CPU costs."
     } else {
       "Not an assignment-body allocation audit."
     },
-    "recovery_note": if task == "p2-01-09" {
+    "recovery_note": if scope == "p2-01-09" {
       "Exact public parse, missing-property synchronization, charge/enter and shared-list bodies are retained. Error paths may allocate structured diagnostics and the owning empty tree; no claim of allocation-free recovery. Both actual C translation units retain HotNode16/Span8/NodeData48 and frontend Parsed16/Arguments40. Static definitions do not substitute for RC or repeated-session memory profiling."
     } else {
       "Not a recovery-body allocation audit."
     },
-    "statement_note": if task == "p2-02-01" {
+    "statement_note": if scope == "p2-02-01" {
       "Actual frontend StatementList is a 12-byte inline value (IndexRange/end), Parsed16 and Arguments40 remain unchanged. In-block/declarations policies are scalar parameters; top-level and nested blocks publish the same checked source-order scratch/extras lists. Six exact generated definitions and direct-malloc presence are retained; called functions, structured errors, buffer growth, source ownership and RC costs require separate dynamic profiling."
     } else {
       "Not a statement-body allocation audit."
     },
-    "declaration_note": if task == "p2-02-02" {
+    "declaration_note": if scope == "p2-02-02" {
       "Actual declaration/binding results retain Parsed16, StatementList12 and Arguments40 with scalar for-head/In/context policies. Shared scratch/extras retain declaration order; raw binding bytes remain source-backed and only escaped strict-name candidates request canonical text. Cached let lookahead and statement-prefix printing use scalar tokens/IDs/flags. Six full generated definitions and direct-malloc presence are retained; called functions, canonical-name decoding, structured diagnostics, arrays/output and RC remain dynamic profiling work."
     } else {
       "Not a declaration-body allocation audit."
     },
-    "control_note": if task == "p2-02-03" {
+    "control_note": if scope == "p2-02-03" {
       "Both actual C translation units assert HotNode16/Span8/IndexRange8/NodeData48; frontend asserts Parsed16/Arguments40/StatementList12. Classic-for head uses a scalar has_head and inline Parsed, declaration facts use the existing UInt32 word, and three optional clause IDs are scalar values. Thirteen full parser/printer/builder/projection definitions and their direct-malloc presence are retained. The four-word for record uses shared extras; growth, called functions, diagnostics, source/output ownership and RC still require dynamic profiling."
     } else {
       "Not a control-statement representation audit."
     },
-    "clause_note": if task == "p2-02-04" {
+    "clause_note": if scope == "p2-02-04" {
       "Both real translation units assert HotNode16/Span8/IndexRange8/NodeData48. Frontend asserts Parsed16/Arguments40/StatementList12/LabelFrame16. LabelFrame is an inline source-span/two-Bool value array, with no per-label frame boxing; raw name comparison uses source views and escaped candidates call the fallible decoder. Twenty exact parser/printer/builder/projection/label-array definitions and direct-malloc presence are retained. Called functions, decode buffers, diagnostics, array/output growth, source ownership and RC still need separate dynamic profiling. With is strict-invalid in the measured Module corpus and has separate native Script/goal tests."
     } else {
       "Not a clause/label representation audit."
     },
-    "directive_note": if task == "p2-02-05" {
+    "directive_note": if scope == "p2-02-05" {
       "Both real translation units assert HotNode16/Span8/IndexRange8/NodeData48; frontend also asserts Parsed16/Arguments40/StatementList12/LabelFrame16/Token16. Directive flags use the existing UInt32 word; strict/prologue are scalar state, and legacy-span/parameter-token arrays store inline values. Thirteen full definitions and actual raw-value array creation are retained. Strict duplicate-header comparisons remain bounded pairwise work; name decoding, diagnostics, scratch/output growth, source ownership and RC require dynamic profiling. Resource-management selection is a scalar entry gate; the extension grammar is not implemented."
     } else {
       "Not a directive/parameter representation audit."
     },
-    "statement_oracle_note": if task == "p2-02-06" {
+    "statement_oracle_note": if scope == "p2-02-06" {
       "The fixed and generated oracle does not alter production AST/parser layout. Both real translation units assert HotNode16/Span8/IndexRange8/NodeData48; frontend also asserts Parsed16/Arguments40/StatementList12/LabelFrame16/Token16. Twenty-two complete production parser/printer/builder/array definitions and their static direct-malloc flags are saved. The combined benchmark exercises successful Script statements, UTF-8 bindings and strict/sloppy function frames. This verifies representation on Windows x64, while dynamic allocation/RC profiles, repeated-session retention and full-language performance remain later acceptance work."
     } else {
       "Not a combined statement-oracle representation audit."
     },
-    "pattern_note": if task == "p2-03-01" {
+    "pattern_note": if scope == "p2-03-01" {
       "Both real C units assert HotNode16/Span8/IndexRange8/NodeData48; frontend retains Parsed16/Arguments40/StatementList12/LabelFrame16/Token16 and adds inline GroupOrigin12/CoverError12. Twelve complete converter/projection/marker/printer definitions and direct-malloc presence are saved. Reclassification changes scalar kind/metadata fields in unpublished arrays while keeping IDs/spans; common typed projection does not allocate a heap Tree per read. Actual decoding, diagnostics, array growth and RC are dynamic profiling work, and parser transactions/nonce rollback remain P2-03.03 requirements."
     } else {
       "Not a pattern representation audit."
     },
-    "function_note": if task == "p2-03-02" {
+    "function_note": if scope == "p2-03-02" {
       "Both actual native C units assert HotNode16/Span8/IndexRange8/NodeData48; frontend also asserts Parsed16/Arguments40/StatementList12/LabelFrame16/Token16/GroupOrigin12/CoverError12 and new FormalParameters12/ParameterSlot16. Fifteen complete binding/function/parameter/hash/constructor/projection/printer definitions and direct-malloc presence are preserved. The shared eight-word function record and reusable scalar token/digest-index arrays avoid per-function Context or per-preview Tree construction. Actual canonical decoding, diagnostics, array growth, RC and complete call-chain costs remain dynamic profiling work. Arrows/async/generator/transactions and full-language/cross-system acceptance remain later tasks."
     } else {
       "Not an ordinary-function representation audit."

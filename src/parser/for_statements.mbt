@@ -26,6 +26,7 @@ fn Context::for_statement(self : Context) -> Parsed raise {
   self.advance()
   let is_await = self.current.kind == KwAwait
   if is_await {
+    self.check_static_await(self.current.span)
     if !self.await_context {
       self.error(InvalidForHead, self.current.span)
     }

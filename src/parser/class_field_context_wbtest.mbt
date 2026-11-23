@@ -12,7 +12,7 @@ test "field initializer isolates lexical permissions and restores all caller fra
     context.super_property = (bits & 16) != 0
     context.super_call = (bits & 32) != 0
     context.in_parameters = (bits & 64) != 0
-    context.field_initializer = (bits & 128) != 0
+    context.class_initializer = if (bits & 128) != 0 { Field } else { None }
     context.functions = 3
     context.loops = 2
     context.switches = 4
@@ -109,7 +109,7 @@ test "field initializer work stops restore its caller scalar frame and temporary
     context.super_property = false
     context.super_call = true
     context.new_target = false
-    context.field_initializer = false
+    context.class_initializer = None
     context.parameter_scratch.push(context.current)
     context.parameter_slots.push({ hash: 11UL, index: 0, })
     let state = context.save_state()

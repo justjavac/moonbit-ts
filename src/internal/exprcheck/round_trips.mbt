@@ -151,6 +151,7 @@ fn same_semantic_node(
     | (ExpressionStatement(_), ExpressionStatement(_))
     | (Block(_), Block(_))
     | (ClassBody(_), ClassBody(_))
+    | (StaticBlock(_), StaticBlock(_))
     | (EmptyStatement, EmptyStatement)
     | (ErrorNode, ErrorNode)
     | (NullLiteral, NullLiteral)
@@ -202,8 +203,8 @@ pub fn verify_round_trip(
   before : @parser.ParseResult,
   after : @parser.ParseResult,
 ) -> Unit raise {
-  assert_eq(@ast.SCHEMA_VERSION, 15U)
-  assert_eq(@ast.NODE_KIND_COUNT, 71)
+  assert_eq(@ast.SCHEMA_VERSION, 16U)
+  assert_eq(@ast.NODE_KIND_COUNT, 72)
   assert_false(before.has_errors())
   assert_false(after.has_errors())
   before.tree.validate()

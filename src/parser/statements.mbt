@@ -139,11 +139,25 @@ fn Context::block(self : Context, directives~ : Bool = false) -> Parsed raise {
 }
 
 ///|
+/// CommonJS returns stop at a static block; nested functions rebuild permission.
+fn Context::return_allowed(self : Context) -> Bool {
+  self.functions > 0 ||
+  (self.source_type == CommonJs && self.class_initializer != Static)
+}
+
+///|
 /// Enforce the return newline restriction and initial source-goal boundary.
 fn Context::return_statement(self : Context) -> Parsed raise {
   let token = self.current
-  if self.functions == 0 && self.source_type != CommonJs {
-    self.error(UnsupportedSyntax, token.span)
+  if !self.return_allowed() {
+    self.error(
+      if self.class_initializer == Static {
+        InvalidStaticReturn
+      } else {
+        UnsupportedSyntax
+      },
+      token.span,
+    )
   }
   self.advance()
   let mut argument : @ast.NodeId? = None

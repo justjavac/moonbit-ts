@@ -30,8 +30,8 @@ test "pattern fields retain explicit elisions rest defaults and source order" {
   assert_eq(tree.child_at(rest, 0), rest_name)
   assert_eq(tree.identifier_role(rest_name), @ast.IdentifierRole::Binding)
   assert_eq(builder.data(pattern), tree.data(pattern))
-  assert_eq(@ast.SCHEMA_VERSION, 15U)
-  assert_eq(@ast.NODE_KIND_COUNT, 71)
+  assert_eq(@ast.SCHEMA_VERSION, 16U)
+  assert_eq(@ast.NODE_KIND_COUNT, 72)
   for
     (kind, raw) in [
       (@ast.NodeKind::ArrayPattern, 58U),

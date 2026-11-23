@@ -135,6 +135,7 @@ priv struct Context {
   legacy_directives : Array[@source.Span]
   parameter_scratch : Array[@lexer.Token]
   parameter_slots : Array[ParameterSlot]
+  class_private_slots : Array[ClassPrivateSlot]
   groups : Array[GroupOrigin]
   rest_commas : Array[@ast.NodeId]
   cover_errors : Array[CoverError]
@@ -153,7 +154,7 @@ priv struct Context {
   mut await_context : Bool
   mut yield_context : Bool
   mut in_parameters : Bool
-  mut field_initializer : Bool
+  mut class_initializer : ClassInitializer
   mut checkpoint_nonce : UInt64
   mut active_checkpoints : Array[ParserCheckpointMark]?
   mut rejected_arrows : Array[ArrowRejection]?

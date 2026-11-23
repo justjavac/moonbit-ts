@@ -95,6 +95,7 @@ fn Context::class_body(self : Context, derived~ : Bool) -> Parsed raise {
   let scratch_base = self.scratch.length()
   let mut flags = 0U
   let mut constructor_seen = false
+  let mut private_count = 0
   for ;; {
     match self.current.kind {
       Eof | RightBrace => break
@@ -102,8 +103,16 @@ fn Context::class_body(self : Context, derived~ : Bool) -> Parsed raise {
       _ => {
         let before = self.current.span.start
         let element = self.class_member(derived~)
-        if self.builder.data(element)
-          is MethodDefinition(key, _, Constructor, _, _) {
+        let data = self.builder.data(element)
+        match data {
+          PropertyDefinition(key, _, false, _)
+          | MethodDefinition(key, _, _, false, _) =>
+            if self.builder.kind(key) == PrivateIdentifier {
+              private_count += 1
+            }
+          _ => ()
+        }
+        if data is MethodDefinition(key, _, Constructor, _, _) {
           if constructor_seen {
             self.error(DuplicateConstructor, self.builder.span(key))
             self.builder.recover_node(element)
@@ -133,6 +142,9 @@ fn Context::class_body(self : Context, derived~ : Bool) -> Parsed raise {
   let span : @source.Span = { start: token.span.start, end, }
   let members = self.builder.list(self.scratch[scratch_base:])
   self.scratch.truncate(scratch_base)
+  if self.validate_class_private(members, private_count) {
+    flags = @ast.RECOVERED
+  }
   let id = self.builder.class_body(members, span, flags~)
   self.leave()
   { id, start: span.start, end: span.end, facts: 0U, }

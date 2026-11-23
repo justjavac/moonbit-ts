@@ -2,6 +2,7 @@
 package "justjavac/ts/internal/exprcheck"
 
 import {
+  "justjavac/ts/diagnostics",
   "justjavac/ts/parser",
   "justjavac/ts/source",
   "moonbitlang/core/json",
@@ -18,7 +19,7 @@ pub fn verify_round_trip(@parser.ParseResult, @parser.ParseResult) -> Unit raise
 
 pub fn verify_snapshot(@parser.ParseResult, @json.Json) -> Unit raise
 
-pub fn verify_statement_snapshot(@parser.ParseResult, @json.Json) -> Unit raise
+pub fn verify_statement_snapshot(@parser.ParseResult, @json.Json, target_diagnostics? : ArrayView[(@diagnostics.Code, @source.Span)]) -> Unit raise
 
 // Errors
 

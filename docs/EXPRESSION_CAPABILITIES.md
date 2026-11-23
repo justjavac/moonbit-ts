@@ -47,7 +47,7 @@ third_party/yuku_parser/manifest.json 锁定 Yuku commit f215d1f25322751162ec462
 | FunctionExpression、ArrowFunctionExpression、async/generator/await/yield、cover parameters | P2-03.01～.04/.07 / P2-08.01 | grammar 与参数/context 核心已接入；locked non-async-arrow fixture 的 Script 拒绝/diagnostic span 已实际核对，Yuku 丢弃错误 statement 的恢复 AST 与本实现保留策略继续 .07/G2 验收；保持13个正例 AST pairs与1个负例诊断分别计数 |
 | Object methods/get/set/async/generator 与 HomeObject/super | P2-03.05 / P2-08.01 | property forms、unique parameters/arity、super property/call、computed caller frame 与 lexical arrow 已接入；object_method_* 测试和 OBJECT_METHODS 合同记录实际验收，class derived-call 继续 P2-04.03 |
 | Binding/destructuring/default/rest/assignment patterns | P2-03.01/.06 / P2-08.01 | simple assignment targets 不能关闭合法 destructuring patterns 的验收 |
-| ClassExpression、private declarations/reference rules、super、static/field contexts | P2-04 / P4 / P2-08.01 | P2-04.01的class headers/LHS heritage/strict与native基线已验收；fields/private/methods/static与完整scope检查继续必需子项 |
+| ClassExpression、private declarations/reference rules、super、static/field contexts | P2-04 / P4 / P2-08.01 | Headers/fields/methods/constructors已验收，static blocks与canonical private局部规则已接入；最新native验收见PROGRESS，综合class与P4引用/绑定继续必需子项 |
 | Module goals、dynamic/meta imports、proposal switches 跨 context | P2-05 / P2-08.01 | Script/Module/CommonJs/function/arrow/class 按规则分别接受/拒绝 |
 | RegExp pattern atoms/captures/names/u/v/Unicode properties | P2-06 / P2-08.01 | lexical rescan/flags 与 pattern validator 接入均必需 |
 | Statements/ASI/directives/NoIn for heads、strict parameter/context obligations | P2-02/P2-03/P2-07 | P0 简单声明/block/function/return 仅为当前承载入口，完整 statements 单独验收 |

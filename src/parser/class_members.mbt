@@ -11,7 +11,7 @@ fn Context::class_member(self : Context, derived~ : Bool) -> @ast.NodeId raise {
     self.charge(1)
     let next = self.scanner.peek()
     if next.kind == LeftBrace {
-      return self.unsupported_class_member(token)
+      return self.class_static_block()
     }
     if class_key_start(next.kind) || next.kind == Star {
       is_static = true

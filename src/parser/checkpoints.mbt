@@ -9,7 +9,7 @@ priv struct GrammarFrame {
   await_context : Bool
   yield_context : Bool
   in_parameters : Bool
-  field_initializer : Bool
+  class_initializer : ClassInitializer
   strict : Bool
   loops : Int32
   switches : Int32
@@ -26,7 +26,7 @@ fn Context::save_frame(self : Context) -> GrammarFrame {
     await_context: self.await_context,
     yield_context: self.yield_context,
     in_parameters: self.in_parameters,
-    field_initializer: self.field_initializer,
+    class_initializer: self.class_initializer,
     strict: self.strict,
     loops: self.loops,
     switches: self.switches,
@@ -43,7 +43,7 @@ fn Context::restore_frame(self : Context, frame : GrammarFrame) -> Unit {
   self.await_context = frame.await_context
   self.yield_context = frame.yield_context
   self.in_parameters = frame.in_parameters
-  self.field_initializer = frame.field_initializer
+  self.class_initializer = frame.class_initializer
   self.strict = frame.strict
   self.loops = frame.loops
   self.switches = frame.switches

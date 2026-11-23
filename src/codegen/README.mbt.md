@@ -1,6 +1,6 @@
 # Native printer
 
-Class printer保存nullable name/heritage、raw/private/computed keys与comments，分派PropertyDefinition和MethodDefinition。字段输出显式semicolon，方法输出static/async/star/get/set及共享formals/body，Constructor语义由member kind保留。省略parens时恢复必要的heritage、key/value与statement前缀分组；拒绝recovered成员、不一致的accessor参数和输出预算溢出。完整语义往返覆盖function flags、kind/computed/static与source roles；static blocks与其他class门禁按后续子项推进。
+Class printer保存nullable name/heritage、raw/private/computed keys与comments，分派PropertyDefinition、MethodDefinition和StaticBlock。字段输出显式semicolon，方法输出static/async/star/get/set及共享formals/body，static block直接输出实际statement list。省略parens时恢复必要分组，static字符串保持普通语句；拒绝recovered成员、private冲突、不一致的accessor参数和输出预算溢出。完整语义往返覆盖function flags、member bits、StaticBlock与source roles；综合class门禁继续后续子项。
 
 ```mbt check
 ///|

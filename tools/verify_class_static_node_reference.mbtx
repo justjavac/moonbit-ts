@@ -1,0 +1,40 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [executable, path] else { abort("verify_class_static_node_reference <native-cli> <new-report.json>") }
+  assert_false(@fs.exists(path))
+  let reference_path = "docs/evidence/p2-04-04-node-syntax-reference.json"
+  guard @json.parse(@fs.read_file(reference_path).text()) is {"node_version": version, "records": Array(expected), ..} else { abort("missing independent syntax records") }
+  let records : Array[Json] = []
+  let mut matched = 0
+  let mut deferred = 0
+  for index, reference in expected {
+    guard reference is {"source": String(source), "source_suffix": String(suffix), "exit_code": Number(wanted, ..), ..} else { abort("invalid Node syntax record") }
+    let goal = if suffix == "cjs" { "commonjs" } else { "module" }
+    let fixture = "_build/p2-04-04-native-node-reference-\{index}.js"
+    @fs.write_file(fixture, source)
+    let args = ["parse", fixture, "--source-type", goal, "--summary"]
+    let actual = @shell.Cmd(executable, args).output()
+    assert_true(actual.exit_code() == 0 || actual.exit_code() == 1)
+    let is_deferred = source == "class C{static{let x;let x;}}" || source == "class C{static{var x;let x;}}"
+    if is_deferred {
+      deferred += 1
+    } else {
+      assert_eq(actual.exit_code().to_double(), wanted, msg="\{suffix} \{source}: \{actual.stdout()}")
+      matched += 1
+    }
+    records.push({"source": source, "source_type": goal, "reference": reference, "exit_code": actual.exit_code(), "stdout": actual.stdout(), "stderr": actual.stderr(), "result": @json.parse(actual.stdout()), "deferred_task": if is_deferred { @json.to_json("P4 binding declaration conflicts") } else { @json.null }})
+  }
+  assert_eq(matched, 68)
+  assert_eq(deferred, 4)
+  @fs.write_file(path, ({"task": "P2-04.04", "backend": "native", "node_version": version, "matched": matched, "deferred": deferred, "total_sources_with_goals": expected.length(), "records": records, "boundary": "Node only checks fixture syntax and is not a product dependency. All 72 original sources and both goals are retained. Four lexical/var conflicts belong to P4 and remain open; the 68 currently applicable static/private context checks must match exactly."} : Json).stringify(indent=2), create_mode=CreateNew)
+  println("Verified \{matched} native static/private syntax matches; retained \{deferred} declaration-conflict checks for P4")
+}

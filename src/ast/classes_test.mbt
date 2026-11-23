@@ -1,7 +1,7 @@
 ///|
 test "classes append stable direct IDs nullable zero and source-order children without extras records" {
-  assert_eq(@ast.SCHEMA_VERSION, 15U)
-  assert_eq(@ast.NODE_KIND_COUNT, 71)
+  assert_eq(@ast.SCHEMA_VERSION, 16U)
+  assert_eq(@ast.NODE_KIND_COUNT, 72)
   for
     (kind, raw) in [
       (@ast.NodeKind::ClassDeclaration, 67U),
@@ -12,7 +12,7 @@ test "classes append stable direct IDs nullable zero and source-order children w
     assert_eq(@ast.NodeKind::from_id(raw), Some(kind))
   }
   assert_eq(@ast.NodeKind::YieldExpression.id(), 66U)
-  assert_eq(@ast.NodeKind::from_id(72U), None)
+  assert_eq(@ast.NodeKind::from_id(73U), None)
   assert_true(@ast.NodeKind::ClassDeclaration.is_statement_list_item())
   assert_false(@ast.NodeKind::ClassExpression.is_statement_list_item())
   assert_false(@ast.NodeKind::ClassBody.is_statement_list_item())

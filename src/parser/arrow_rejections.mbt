@@ -46,16 +46,12 @@ fn Context::arrow_key(self : Context, allow_in : Bool) -> ArrowKey {
     (if self.await_context { 1U << 9 } else { 0U }) |
     (if self.yield_context { 1U << 10 } else { 0U }) |
     (if self.in_parameters { 1U << 11 } else { 0U }) |
-    (if self.functions > 0 || self.source_type == CommonJs {
-      1U << 12
-    } else {
-      0U
-    }) |
+    (if self.return_allowed() { 1U << 12 } else { 0U }) |
     (if self.new_target { 1U << 13 } else { 0U }) |
     (if self.super_property { 1U << 14 } else { 0U }) |
     (if self.super_call { 1U << 15 } else { 0U }) |
     (if self.resource_management == Tc39V1 { 1U << 16 } else { 0U }) |
-    (if self.field_initializer { 1U << 17 } else { 0U }),
+    (self.class_initializer.id() << 17),
   }
 }
 

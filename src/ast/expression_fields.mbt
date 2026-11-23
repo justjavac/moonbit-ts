@@ -223,6 +223,7 @@ fn Tree::validate_payload(
     | Program
     | Block
     | ClassBody
+    | StaticBlock
     | SequenceExpression
     | ArrayExpression
     | ObjectExpression
@@ -271,8 +272,14 @@ fn Tree::validate_payload(
     ClassBody(members) =>
       for index in 0..<members.length() {
         let kind = self.kind(self.list_at(members, index))
-        if !(kind is (PropertyDefinition | MethodDefinition)) &&
+        if !(kind is (PropertyDefinition | MethodDefinition | StaticBlock)) &&
           !(kind == ErrorNode && (self.flags(id) & RECOVERED) != 0U) {
+          raise InvalidPayload
+        }
+      }
+    StaticBlock(body) =>
+      for index in 0..<body.length() {
+        if !self.kind(self.list_at(body, index)).is_statement_list_item() {
           raise InvalidPayload
         }
       }

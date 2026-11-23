@@ -123,8 +123,8 @@ test "field forms use ordered nullable payloads for every static computed and li
 ///|
 test "class field grammar distinguishes static ASI prefixes continuations and local initializer rules" {
   let valid : Array[Bytes] = [
-    b"class C{x;}", b"class C{x=1;y=x+2;}", b"class C{#x;static #y=1;}", b"class C{static;static=1;static static;static [key]=1;}",
-    b"class C{async;get;set;accessor;static async;static get;static set;static accessor;}",
+    b"class C{static{}}", b"class C{x;}", b"class C{x=1;y=x+2;}", b"class C{#x;static #y=1;}",
+    b"class C{static;static=1;static static;static [key]=1;}", b"class C{async;get;set;accessor;static async;static get;static set;static accessor;}",
     b"class C{x\ny\nz=1\nw}", b"class C{x\r\ny\rx=1\ny}", b"class C{static\nx=1;async\ny=2;accessor\nz=3;}",
     b"class C{st\\u0061tic;st\\u0061tic=1;}", b"class C{[key];[(a,b)]=value;[key in map]=value in table;}",
     b"class C{'x'=1;1=2;1n=3;}", b"class C{constructorKey=1;static prototypeKey=2;static #prototype=3;}",
@@ -176,7 +176,6 @@ test "class field grammar distinguishes static ASI prefixes continuations and lo
     (b"class C{x='\\1';}", InvalidStringEscape),
     (b"class C{x=yield;}", ExpectedExpression),
     (b"class C{x=()=>{break;};}", InvalidJumpTarget),
-    (b"class C{static{}}", UnsupportedSyntax),
     (b"class C{accessor x=1;}", UnsupportedSyntax),
   ]
   let mut policies = 0

@@ -8,7 +8,7 @@ import {
 }
 
 // Values
-pub const SCHEMA_VERSION : UInt32 = 22
+pub const SCHEMA_VERSION : UInt32 = 23
 
 // Errors
 
@@ -73,6 +73,10 @@ pub(all) enum Code {
   InvalidClassMethod
   InvalidConstructor
   DuplicateConstructor
+  DuplicatePrivateName
+  InvalidStaticArguments
+  InvalidStaticAwait
+  InvalidStaticReturn
 }
 pub fn Code::id(Self) -> UInt32
 

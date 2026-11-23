@@ -3,6 +3,7 @@ import {
   "justjavac/ts/parser",
   "justjavac/ts/source",
   "justjavac/ts/lexer",
+  "justjavac/ts/diagnostics",
   "moonbitlang/core/json",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/string",

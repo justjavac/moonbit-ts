@@ -3,6 +3,7 @@
 fn Context::await_expression(self : Context) -> Parsed raise {
   self.enter()
   let token = self.current
+  self.check_static_await(token.span)
   if (token.flags & @lexer.HAS_ESCAPE) != 0U {
     self.error(InvalidEscapedOperator, token.span)
   }

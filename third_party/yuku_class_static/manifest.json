@@ -1,0 +1,67 @@
+{
+  "task": "P2-04.04",
+  "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+  "license": "MIT",
+  "files": [
+    {
+      "upstream_path": "test/parser/misc/js/class-static-block-await-context.js",
+      "path": "third_party/yuku_class_static/upstream/test/parser/misc/js/class-static-block-await-context.js",
+      "bytes": 44,
+      "sha256": "68c566e506f52620aada7efaf3c1cf936bde1c2ae8944dabd0253629f26c90bb",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-static-block-await-context.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/snapshots/class-static-block-await-context.snapshot.json",
+      "path": "third_party/yuku_class_static/upstream/test/parser/misc/js/snapshots/class-static-block-await-context.snapshot.json",
+      "bytes": 1520,
+      "sha256": "ad10a64c392ee67d58d8cc770449fb6841adc5ee337f9cc89f9ac70a24598cd7",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-static-block-await-context.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "LICENSE",
+      "path": "third_party/yuku_class_static/upstream/LICENSE",
+      "bytes": 1061,
+      "sha256": "8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:LICENSE"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "source": "third_party/yuku_class_static/upstream/test/parser/misc/js/class-static-block-await-context.js",
+  "snapshot": "third_party/yuku_class_static/upstream/test/parser/misc/js/snapshots/class-static-block-await-context.snapshot.json",
+  "source_type": "script",
+  "complete_sources": 1,
+  "upstream_accepted": true,
+  "target_accepted": false,
+  "target_diagnostic": {
+    "code": 1058,
+    "start": 25,
+    "end": 30
+  },
+  "node_reference": {
+    "version": "v24.1.0\r\n",
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "D:\\Code\\moonbit\\moonbit-ts\\third_party\\yuku_class_static\\upstream\\test\\parser\\misc\\js\\class-static-block-await-context.js:3\r\n    await foo();\r\n    ^^^^^\r\n\r\nSyntaxError: Unexpected reserved word\r\n    at wrapSafe (node:internal/modules/cjs/loader:1666:18)\r\n    at checkSyntax (node:internal/main/check_syntax:76:3)\r\n\r\nNode.js v24.1.0\r\n"
+  },
+  "boundary": "Complete pinned Git blobs, original snapshot and MIT license. Upstream accepts static-block await; the target rejects it with one explicit early error, corroborated by a nonexecuting Node syntax check. The native driver compares the whole AST and all snapshot fields while separately asserting this diagnostic difference. Full class gate and private binding resolution remain later work."
+}

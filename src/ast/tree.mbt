@@ -163,6 +163,8 @@ fn project_data(
     ExpressionStatement => NodeData::ExpressionStatement(NodeId(node.p0))
     Block => NodeData::Block(payload_range(extras, node.p0, node.p1))
     ClassBody => NodeData::ClassBody(payload_range(extras, node.p0, node.p1))
+    StaticBlock =>
+      NodeData::StaticBlock(payload_range(extras, node.p0, node.p1))
     ClassDeclaration =>
       NodeData::ClassDeclaration(
         optional_node(node.p0),
@@ -262,7 +264,8 @@ pub fn Tree::list_at(
 /// Return the number of semantic children, including complex payload lists.
 pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
   match self.data(id) {
-    Program(range) | Block(range) | ClassBody(range) => range.length()
+    Program(range) | Block(range) | ClassBody(range) | StaticBlock(range) =>
+      range.length()
     Identifier(_)
     | NumericLiteral(_)
     | StringLiteral(_)
@@ -368,6 +371,7 @@ pub fn Tree::child_at(
     Program(range)
     | Block(range)
     | ClassBody(range)
+    | StaticBlock(range)
     | VariableStatement(_, range)
     | SequenceExpression(range)
     | ArrayExpression(range)

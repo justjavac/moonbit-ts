@@ -78,6 +78,9 @@ fn Context::variables(self : Context, for_head~ : Bool = false) -> Parsed raise 
     KwAwait => AwaitUsing
     _ => Const
   }
+  if kind == AwaitUsing {
+    self.check_static_await(token.span)
+  }
   self.advance()
   if kind == AwaitUsing {
     self.advance()

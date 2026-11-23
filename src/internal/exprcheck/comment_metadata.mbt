@@ -124,12 +124,23 @@ fn statement_ast(
 /// attachments. This adapter validates every upstream attachment field/span,
 /// its source relation/sameLine and global identity before grammar projection;
 /// no unknown grammar or comment fields are discarded.
+/// A nonempty target_diagnostics must explicitly match every target code/span;
+/// the original snapshot's empty diagnostics table is still checked unchanged.
 pub fn verify_statement_snapshot(
   result : @parser.ParseResult,
   expected : Json,
+  target_diagnostics~ : ArrayView[(@diagnostics.Code, @source.Span)] = [],
 ) -> Unit raise {
   result.tree.validate()
-  assert_false(result.has_errors())
+  assert_eq(result.has_errors(), !target_diagnostics.is_empty())
+  assert_eq(result.diagnostics().length(), target_diagnostics.length())
+  for index, (code, span) in target_diagnostics {
+    let actual = result.diagnostics()[index]
+    assert_eq(actual.code, code)
+    assert_eq(actual.span, span)
+    assert_eq(actual.severity, Error)
+    assert_eq(actual.parameters().length(), 0)
+  }
   let root = fields(expected, ["program", "comments", "diagnostics"])
   guard root["comments"] is Array(comments) &&
     root["diagnostics"] is Array(diagnostics) else {

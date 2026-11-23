@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
 > 更新：2026-11-23。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前26项及P2-01/P2-02/P2-03父项，下一P2-04.04。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
+> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前27项及P2-01/P2-02/P2-03父项，下一P2-04.05。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -225,7 +225,7 @@ P2 共 47 个必需子项；所有子项继承父工作包的前置依赖。表�
 | P2-08.02 | P2-08.01 | native全量、handwritten coverage、正式JS parser基准与C审计 | 95%核心手写证据、generated单验、同功能/选项、完整result/read/release、布局/预算 |
 | P2-08.03 | P2-08.02 | G2 / 公共文档 / 版本与功能矩阵 / 进度验收 | 所有必需子项及父项DONE，G2证据可追溯；未测跨系统继续登记P8 |
 
-P2-04.01的class/heritage/strict合同见docs/CLASSES.md；P2-04.02的fields/initializers见docs/CLASS_FIELDS.md；P2-04.03的methods/constructors/accessors/async/generator/super、key/method frame、直接ID与共享function record、恢复和native/C/性能证据见docs/CLASS_METHODS.md。Static blocks/private局部规则由.04实施，全部上游完整class源与综合门禁仍由.05验收，不将当前成员子集等同完整class门禁。
+P2-04.01的class/heritage/strict合同见docs/CLASSES.md；P2-04.02的fields/initializers见docs/CLASS_FIELDS.md；P2-04.03的methods/constructors/accessors/async/generator/super、key/method frame、直接ID与共享function record、恢复和native/C/性能证据见docs/CLASS_METHODS.md。P2-04.04的static blocks/canonical private局部声明、独立frame与共享值表已验收，合同见CLASS_STATIC.md。全部上游完整class源与独立生成/恢复/native综合门禁仍由.05验收，预备输入见CLASS_TESTING.md。
 
 单个执行者先按 P2-01.01～P2-01.10 推进，再进入 statements/function/class/module；regexp 工作包与表达式框架共享先行合同后可独立执行。父项 DONE 需要全部必需子项验收，设计/生成表任务不算 grammar 已实现。
 
@@ -376,7 +376,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前26项及P2-01/P2-02/P2-03父项DONE，下一P2-04.04 static blocks/private局部声明规则。Class headers/fields/methods的合同与真实证据见docs/CLASSES.md、CLASS_FIELDS.md、CLASS_METHODS.md，static预备输入见CLASS_STATIC_DESIGN.md；普通函数/arrow/async/generator/heads/resources与固定/生成/事务/native证据保留。完整class/module/full JS及后续JS/TS/project/typechecking/emit/cross-system按PROGRESS继续。
+P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前27项及P2-01/P2-02/P2-03父项DONE，下一P2-04.05 综合class oracle/native验收。Class headers/fields/methods/static/private局部声明的合同与真实证据见docs/CLASSES.md、CLASS_FIELDS.md、CLASS_METHODS.md和CLASS_STATIC.md，下一项输入见CLASS_TESTING.md；普通函数/arrow/async/generator/heads/resources与固定/生成/事务/native证据保留。完整class/module/full JS及后续JS/TS/project/typechecking/emit/cross-system按PROGRESS继续。
 
 
 

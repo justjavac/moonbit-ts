@@ -214,6 +214,7 @@ fn verify_node(
     ClassDeclaration(_, _, _)
     | ClassExpression(_, _, _)
     | ClassBody(_)
+    | StaticBlock(_)
     | PropertyDefinition(_, _, _, _)
     | MethodDefinition(_, _, _, _, _) =>
       verify_class_field_node(result, id, expected)

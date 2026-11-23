@@ -18,8 +18,15 @@ fn Context::reference_facts(
     if name == b"eval" || name == b"arguments" {
       facts = facts | FACT_RESTRICTED_TARGET
     }
-    if self.field_initializer && name == b"arguments" {
-      self.error(InvalidFieldArguments, token.span)
+    if self.class_initializer != None && name == b"arguments" {
+      self.error(
+        if self.class_initializer == Static {
+          InvalidStaticArguments
+        } else {
+          InvalidFieldArguments
+        },
+        token.span,
+      )
     }
   }
   facts

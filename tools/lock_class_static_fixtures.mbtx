@@ -1,0 +1,51 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [repository] else { abort("lock_class_static_fixtures <local-yuku-repository>") }
+  let commit = "f215d1f25322751162ec46219dfde5c7314396c4"
+  let base = "third_party/yuku_class_static"
+  assert_false(@fs.exists(base + "/manifest.json"))
+  let source_path = "test/parser/misc/js/class-static-block-await-context.js"
+  let snapshot_path = "test/parser/misc/js/snapshots/class-static-block-await-context.snapshot.json"
+  let records : Array[Json] = []
+  for upstream in [source_path, snapshot_path, "LICENSE"] {
+    let arguments = ["-C", repository, "show", commit + ":" + upstream]
+    let exported = @shell.Cmd("git", arguments).output()
+    exported.check()
+    let target = base + "/upstream/" + upstream
+    let parts = target.split("/").to_array()
+    @fs.mkdir(parts[:parts.length() - 1].map(part => part.to_owned()).join("/"), recursive=true, allow_exist=true)
+    @fs.write_file(target, exported.stdout_bytes(), create_mode=CreateNew)
+    let digest_args = ["-hashfile", target, "SHA256"]
+    let digest = @shell.Cmd("certutil.exe", digest_args).output()
+    digest.check()
+    let mut sha : String? = None
+    for line in digest.stdout().split("\n") {
+      let line = line.trim().to_owned()
+      if line.length() == 64 && line.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) { sha = Some(line.to_lower()) }
+    }
+    let command : Array[String] = ["git", ..arguments]
+    records.push({"upstream_path": upstream, "path": target, "bytes": exported.stdout_bytes().length(), "sha256": sha.unwrap(), "export_command": command, "exit_code": exported.exit_code()})
+  }
+  let node = @shell.Cmd("node", ["--check", base + "/upstream/" + source_path]).output()
+  assert_eq(node.exit_code(), 1)
+  let version = @shell.Cmd("node", ["--version"]).output()
+  version.check()
+  let manifest : Json = {
+    "task": "P2-04.04", "commit": commit, "license": "MIT", "files": records,
+    "source": base + "/upstream/" + source_path, "snapshot": base + "/upstream/" + snapshot_path,
+    "source_type": "script", "complete_sources": 1, "upstream_accepted": true, "target_accepted": false,
+    "target_diagnostic": {"code": 1058, "start": 25, "end": 30},
+    "node_reference": {"version": version.stdout(), "exit_code": node.exit_code(), "stdout": node.stdout(), "stderr": node.stderr()},
+    "boundary": "Complete pinned Git blobs, original snapshot and MIT license. Upstream accepts static-block await; the target rejects it with one explicit early error, corroborated by a nonexecuting Node syntax check. The native driver compares the whole AST and all snapshot fields while separately asserting this diagnostic difference. Full class gate and private binding resolution remain later work.",
+  }
+  @fs.write_file(base + "/manifest.json", manifest.stringify(indent=2), create_mode=CreateNew)
+  println("Locked one complete static-block source and its explicit target diagnostic difference")
+}

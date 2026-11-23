@@ -1,10 +1,34 @@
 # Native AST
 
-本包提供 71 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v15 追加 MethodDefinition71，保留原1～70 node/operator IDs、flags和布局；类、PropertyDefinition70与MethodDefinition71均使用三个直接热槽，ClassBody使用共享member range。方法的参数/body复用匿名FunctionExpression63的八word extras，kind/computed/static在member热槽，ASYNC/GENERATOR在function flags。Using4/AwaitUsing5与独立FOR_AWAIT保持不变；grammar与位置许可由parser检查。根包justjavac/ts重导出公共类型，方法仍由此包拥有。
+本包提供 72 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v16 追加 StaticBlock72，保留原1～71 node/operator IDs、flags和布局；类、PropertyDefinition70与MethodDefinition71均使用三个直接热槽，ClassBody使用共享member range。StaticBlock直接保存statement range start/length/reserved zero，没有Block wrapper或独立cold record。方法的参数/body复用匿名FunctionExpression63的八word extras，kind/computed/static在member热槽，ASYNC/GENERATOR在function flags。Using4/AwaitUsing5与独立FOR_AWAIT保持不变；grammar与位置许可由parser检查。根包justjavac/ts重导出公共类型，方法仍由此包拥有。
 
-`class_declaration` / `class_expression` 接受nullable name、nullable heritage和required ClassBody。NULL_NODE与合法NodeId0不同，children按name/heritage/body读取；class本身没有extras record。ClassBody接受PropertyDefinition、MethodDefinition与带RECOVERED的ErrorNode。`property_definition`使用required key/nullable initializer；`method_definition`使用required key/anonymous function与Method/Get/Set/Constructor。Constructor不能computed/static，accessor/constructor不能有async/generator value，恢复节点可保存已诊断的函数标志；parser负责名称和arity，printer拒绝recovered与不一致的accessor参数。
+`class_declaration` / `class_expression` 接受nullable name、nullable heritage和required ClassBody。NULL_NODE与合法NodeId0不同，children按name/heritage/body读取；class本身没有extras record。ClassBody接受PropertyDefinition、MethodDefinition、StaticBlock与带RECOVERED的ErrorNode。`static_block`要求checked statement-list kinds，不额外保存Block节点。`property_definition`使用required key/nullable initializer；`method_definition`使用required key/anonymous function与Method/Get/Set/Constructor。Constructor不能computed/static，accessor/constructor不能有async/generator value，恢复节点可保存已诊断的函数标志；parser负责名称和arity，printer拒绝recovered与不一致的accessor参数。
 
 ```mbt check
+///|
+test "typed native static block stores a direct empty statement range" {
+  let input = @source.SourceText(
+    b"class C{static{}}",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let builder = @ast.Builder(input)
+  let name = builder.identifier({ start: 6, end: 7, }, role=Binding)
+  let block = builder.static_block(builder.statement_list([]), {
+    start: 8,
+    end: 16,
+  })
+  let body = builder.class_body(builder.list([block]), { start: 7, end: 17, })
+  let span : @source.Span = { start: 0, end: 17, }
+  let declared = builder.class_declaration(Some(name), None, body, span)
+  let tree = builder.finish(
+    builder.program(builder.statement_list([declared]), span),
+  )
+  tree.validate()
+  assert_eq(tree.kind(block), StaticBlock)
+  assert_eq(tree.child_count(block), 0)
+  assert_eq(tree.extras_count(), 2)
+}
+
 ///|
 test "native class stores name zero and its body without a class extras record" {
   let source = @source.SourceText(
@@ -156,6 +180,12 @@ test "build a checked native block statement list with child zero" {
 | 64 | ArrowFunctionExpression | 八词 extras record start / 0 / 0；name 固定 NULL_NODE、ARROW_EXPRESSION_BODY bit |
 | 65 | AwaitExpression | 必需 argument / 0 / 0 |
 | 66 | YieldExpression | argument 或 NULL_NODE / delegate Bool / 0 |
+| 67 | ClassDeclaration | name 或 NULL_NODE / heritage 或 NULL_NODE / ClassBody |
+| 68 | ClassExpression | name 或 NULL_NODE / heritage 或 NULL_NODE / ClassBody |
+| 69 | ClassBody | members start / len / 0 |
+| 70 | PropertyDefinition | key / value 或 NULL_NODE / computed bit 0、static bit 1 |
+| 71 | MethodDefinition | key / anonymous FunctionExpression / kind bits 0～1、computed bit 2、static bit 3 |
+| 72 | StaticBlock | statements start / len / reserved zero |
 
 `array_pattern` / `object_pattern` 接受共享 extras range，`rest_element` / `assignment_pattern` / `pattern_property` 使用直接 child IDs。Target lists 保留 explicit ArrayHole、final rest 和 source-order；structural validation 检查 property/list/target kinds 与 reserved metadata，具体 binding/assignment/strict grammar 由 parser 检查。Computed key 和 default RHS 保持普通表达式角色。
 

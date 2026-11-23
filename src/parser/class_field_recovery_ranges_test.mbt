@@ -3,11 +3,11 @@ test "supported methods and unsupported extensions retain complete nested formal
   let members : Array[(String, Bool)] = [
     ("m(a={x:1}){return `${{v:1}.v}`;}", false),
     ("static(){if(x){f();}}", false),
-    ("static{if(x){f();}}", true),
+    ("static{if(x){f();}}", false),
     ("get x(){return y;}", false),
     ("accessor x=1;", true),
     ("m(a={x:1}){return /[}]/g.test(a);}", false),
-    ("static{const expression=/}/;}", true),
+    ("static{const expression=/}/;}", false),
     ("m(){if(x)/}/.test(x);}", false),
     ("m(){const value=f()/divisor;return /[}]/;}", false),
   ]
@@ -27,6 +27,8 @@ test "supported methods and unsupported extensions retain complete nested formal
       result.tree.kind(recovered),
       if diagnosed {
         ErrorNode
+      } else if text.has_prefix("static{") {
+        StaticBlock
       } else {
         MethodDefinition
       },
