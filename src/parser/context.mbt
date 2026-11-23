@@ -153,6 +153,7 @@ priv struct Context {
   mut await_context : Bool
   mut yield_context : Bool
   mut in_parameters : Bool
+  mut field_initializer : Bool
   mut checkpoint_nonce : UInt64
   mut active_checkpoints : Array[ParserCheckpointMark]?
   mut rejected_arrows : Array[ArrowRejection]?

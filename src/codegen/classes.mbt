@@ -33,14 +33,76 @@ fn Printer::class_definition(
   if (self.tree.flags(body) & @ast.RECOVERED) != 0U {
     raise InvalidPayload
   }
-  guard self.tree.data(body) is ClassBody(members) && members.length() == 0 else {
-    raise InvalidPayload
-  }
+  guard self.tree.data(body) is ClassBody(members) else { raise InvalidPayload }
   self.comments_before(span.start)
   if !self.compact {
     self.write(b" ")
   }
   self.write(b"{")
+  if members.length() > 0 {
+    self.indent_level += 1
+    if !self.compact {
+      self.newline()
+    }
+    for index in 0..<members.length() {
+      let element = self.tree.list_at(members, index)
+      self.comments_before(self.tree.span(element).start)
+      self.indent()
+      self.class_field(element)
+      if !self.compact {
+        self.newline()
+      }
+    }
+    self.comments_before(span.end)
+    self.indent_level -= 1
+    self.indent()
+  }
   self.comments_before(span.end)
   self.write(b"}")
+}
+
+///|
+/// Print raw field keys and values, inserting an explicit member terminator.
+fn Printer::class_field(
+  self : Printer,
+  id : @ast.NodeId,
+) -> Unit raise @ast.AstError {
+  self.enter()
+  if (self.tree.flags(id) & @ast.RECOVERED) != 0U {
+    raise InvalidPayload
+  }
+  guard self.tree.data(id)
+    is PropertyDefinition(key, value, computed, is_static) else {
+    raise InvalidPayload
+  }
+  if is_static {
+    self.write(b"static ")
+  }
+  if computed {
+    self.write(b"[")
+    self.expression(key, 2)
+    let offset = match value {
+      Some(value) => self.tree.span(value).start
+      None => self.tree.span(id).end
+    }
+    self.comments_before(offset)
+    self.write(b"]")
+  } else {
+    if !(self.tree.kind(key)
+      is (Identifier
+      | PrivateIdentifier
+      | StringLiteral
+      | NumericLiteral
+      | BigIntLiteral)) {
+      raise InvalidPayload
+    }
+    self.expression(key, 0)
+  }
+  if value is Some(value) {
+    self.write(if self.compact { b"=" } else { b" = " })
+    self.expression(value, 2)
+  }
+  self.comments_before(self.tree.span(id).end)
+  self.write(b";")
+  self.depth -= 1
 }

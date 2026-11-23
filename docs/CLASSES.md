@@ -8,6 +8,6 @@ ClassDeclaration67、ClassExpression68使用HotNode的三个直接ID槽：nullab
 
 Heritage只读LeftHandSideExpression，不读取ungrouped unary/update/assignment/conditional/arrow/infix。括号内恢复完整Expression/+In；calls/new/member/tag/template/optional-chain使用既有grammar，嵌套class同样有depth/work/node预算。Printer在省略parens时恢复heritage必要分组，statement起始class expression及postfix链恢复分组；nullable name/heritage、raw spelling和comments保持，unsupported/recovery树显式拒绝输出。
 
-当前ClassBody只接受空内容和可忽略semicolon。尚未接入的完整members保留diagnostic和有界source-backed ErrorNode，不能静默变成成功空body；嵌套花括号不吞掉外层class closing brace，后续statement锚点保留。恢复、class strict/name、UTF8/UTF16、three goals/two parens/table policies、NoIn/+In与外层许可、同步事务/预算/旧owning snapshots均有独立期望测试；AST corruption验证storage边界。
+P2-04.01验收范围的ClassBody为空内容和可忽略semicolon；后续接入的fields与initializer合同见 [CLASS_FIELDS](CLASS_FIELDS.md)。尚未接入的完整members保留diagnostic和有界source-backed ErrorNode，不能静默变成成功空body；嵌套花括号不吞掉外层class closing brace，后续statement锚点保留。恢复、class strict/name、UTF8/UTF16、three goals/two parens/table policies、NoIn/+In与外层许可、同步事务/预算/旧owning snapshots均有独立期望测试；AST corruption验证storage边界。
 
 本项需真实native before/after、parser/AST/printer窄回归、全量debug/release、info/fmt、旧oracle回归、成功class语料及C ABI、6,000raw samples/六memory PID/测量指纹。性能收敛、class完整交叉和跨系统继续其必需工作，不从不同语料的历史基线推导速度优势。

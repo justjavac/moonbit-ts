@@ -3,8 +3,9 @@
 ///
 /// The cover used its caller's expression frame, so Await/Yield can already be
 /// AST operators. Nested functions and arrows own their parameter/body checks
-/// and are skipped at the boundary. Class heritage remains in the caller's
-/// expression frame and must be visited. No child arrays or whole-table scans are used.
+/// and are skipped at the boundary. Class heritage and computed keys remain in
+/// the caller's frame, while field initializers own theirs. No child arrays or
+/// whole-table scans are used.
 fn Context::check_parameter_expressions(
   self : Context,
   id : @ast.NodeId,
@@ -57,10 +58,22 @@ fn Context::check_parameter_expressions(
         self.check_parameter_expressions(options)
       }
     }
-    ClassDeclaration(_, super_class, _) | ClassExpression(_, super_class, _) =>
+    ClassDeclaration(_, super_class, body)
+    | ClassExpression(_, super_class, body) => {
       if super_class is Some(super_class) {
         self.check_parameter_expressions(super_class)
       }
+      guard self.builder.data(body) is ClassBody(members) else {
+        raise @ast.AstError::InvalidPayload
+      }
+      for index in 0..<members.length() {
+        self.charge(1)
+        if self.builder.data(self.builder.list_at(members, index))
+          is PropertyDefinition(key, _, true, _) {
+          self.check_parameter_expressions(key)
+        }
+      }
+    }
     SequenceExpression(items)
     | ArrayExpression(items)
     | ObjectExpression(items)

@@ -167,6 +167,9 @@ fn Context::object_property(self : Context) -> Parsed raise {
     self.current.kind == Equals {
     shorthand = true
     initialized_cover = true
+    if self.field_initializer {
+      ignore(self.reference_facts(key_token))
+    }
     let name = self.builder.identifier(key_token.span)
     self.advance()
     let right = self.expression(2)
@@ -183,6 +186,9 @@ fn Context::object_property(self : Context) -> Parsed raise {
     self.identifier_allowed(key_token) &&
     self.current.kind is (Comma | RightBrace | Eof) {
     shorthand = true
+    if self.field_initializer {
+      ignore(self.reference_facts(key_token))
+    }
     {
       id: self.builder.identifier(key_token.span),
       start: key_token.span.start,

@@ -300,7 +300,8 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     | SpreadElement(_)
     | RestElement(_)
     | ThrowStatement(_) => 1
-    VariableDeclarator(_, value) => 1 + (if value is Some(_) { 1 } else { 0 })
+    VariableDeclarator(_, value) | PropertyDefinition(_, value, _, _) =>
+      1 + (if value is Some(_) { 1 } else { 0 })
     VariableStatement(_, range) => range.length()
     ReturnStatement(value)
     | BreakStatement(value)
@@ -404,7 +405,8 @@ pub fn Tree::child_at(
       } else {
         raise AstError::InvalidRange
       }
-    VariableDeclarator(binding, value) =>
+    VariableDeclarator(binding, value)
+    | PropertyDefinition(binding, value, _, _) =>
       if index == 0 {
         binding
       } else if index == 1 && value is Some(value) {

@@ -149,6 +149,17 @@ fn project_expression(
       NodeData::ImportExpression(NodeId(node.p0), optional_node(node.p1))
     MetaProperty => NodeData::MetaProperty(NodeId(node.p0), NodeId(node.p1))
     PrivateIdentifier => NodeData::PrivateIdentifier(text)
+    PropertyDefinition => {
+      if node.p2 > 3U {
+        raise InvalidPayload
+      }
+      NodeData::PropertyDefinition(
+        NodeId(node.p0),
+        optional_node(node.p1),
+        (node.p2 & 1U) != 0U,
+        (node.p2 & 2U) != 0U,
+      )
+    }
     _ => raise InvalidPayload
   }
 }
@@ -247,11 +258,24 @@ fn Tree::validate_payload(
     }
     ClassBody(members) =>
       for index in 0..<members.length() {
-        if self.kind(self.list_at(members, index)) != ErrorNode ||
-          (self.flags(id) & RECOVERED) == 0U {
+        let kind = self.kind(self.list_at(members, index))
+        if kind != PropertyDefinition &&
+          !(kind == ErrorNode && (self.flags(id) & RECOVERED) != 0U) {
           raise InvalidPayload
         }
       }
+    PropertyDefinition(key, _, false, _) => {
+      let kind = self.kind(key)
+      if !(kind
+        is (Identifier
+        | PrivateIdentifier
+        | StringLiteral
+        | NumericLiteral
+        | BigIntLiteral)) &&
+        !(kind == ErrorNode && (self.flags(id) & RECOVERED) != 0U) {
+        raise InvalidPayload
+      }
+    }
     RegExpLiteral(raw, _) | TemplateElement(raw, _, _) =>
       if self.source.slice(raw) is None ||
         raw.start < span.start ||

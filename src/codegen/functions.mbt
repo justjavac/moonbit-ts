@@ -108,7 +108,7 @@ fn Printer::arrow(
     if self.statement_needs_grouping(body, functions=false) {
       self.grouped(body)
     } else {
-      self.expression(body, 2)
+      self.expression(body, 2, leading=true)
     }
   } else {
     self.statement(body, function_body=true)

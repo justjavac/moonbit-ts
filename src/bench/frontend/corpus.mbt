@@ -105,6 +105,18 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
           (if delegate { 2UL } else { 0UL })
         hash = (hash ^ bits) * 0x100000001b3UL
       }
+      ClassDeclaration(name, heritage, _)
+      | ClassExpression(name, heritage, _) => {
+        let slots = (if name is Some(_) { 1UL } else { 0UL }) |
+          (if heritage is Some(_) { 2UL } else { 0UL })
+        hash = (hash ^ slots) * 0x100000001b3UL
+      }
+      PropertyDefinition(_, value, computed, is_static) => {
+        let bits = (if value is Some(_) { 1UL } else { 0UL }) |
+          (if computed { 2UL } else { 0UL }) |
+          (if is_static { 4UL } else { 0UL })
+        hash = (hash ^ bits) * 0x100000001b3UL
+      }
       ObjectProperty(_, _, form, is_method, shorthand, computed) => {
         let bits = form.id().to_uint64() |
           (if is_method { 4UL } else { 0UL }) |

@@ -69,9 +69,9 @@ fn Builder::class_record(
 ///|
 /// Append a source-ordered class member range in the shared extras table.
 ///
-/// The current grammar accepts empty bodies. Unsupported members are retained
-/// as ErrorNodes and require RECOVERED; class fields/methods/static blocks are
-/// added in later schema revisions. Range/child/flag errors mutate no buffers.
+/// Public, private and computed fields share this ordered member range.
+/// Unsupported members are ErrorNodes and require RECOVERED. Range, child and
+/// flag errors mutate no buffers; fields keep their own direct hot payload.
 pub fn Builder::class_body(
   self : Builder,
   members : IndexRange,
@@ -81,8 +81,9 @@ pub fn Builder::class_body(
   self.check_room(ClassBody, flags, span)
   self.check_list(members)
   for index in 0..<members.length() {
-    if self.kind(self.list_at(members, index)) != ErrorNode ||
-      (flags & RECOVERED) == 0U {
+    let kind = self.kind(self.list_at(members, index))
+    if kind != PropertyDefinition &&
+      !(kind == ErrorNode && (flags & RECOVERED) != 0U) {
       raise InvalidPayload
     }
   }
@@ -91,6 +92,50 @@ pub fn Builder::class_body(
     members.start().reinterpret_as_uint(),
     members.length().reinterpret_as_uint(),
     0U,
+    span,
+    flags,
+  )
+}
+
+///|
+/// Append a field with a required key and nullable AssignmentExpression value.
+///
+/// The hot record stores key/value IDs and two bits: computed and static.
+/// Noncomputed keys are IdentifierName, PrivateIdentifier or string/number/
+/// BigInt literals. Missing keys need RECOVERED. NULL_NODE represents absence,
+/// preserving initializer NodeId zero, and no per-field extras are allocated.
+/// Source-context early errors belong to the parser. Invalid inputs do not
+/// append nodes or payload words.
+pub fn Builder::property_definition(
+  self : Builder,
+  key : NodeId,
+  value : NodeId?,
+  span : @source.Span,
+  computed~ : Bool = false,
+  is_static~ : Bool = false,
+  flags~ : UInt32 = 0U,
+) -> NodeId raise AstError {
+  self.check_room(PropertyDefinition, flags, span)
+  self.check_child(key)
+  let kind = self.kind(key)
+  if !computed &&
+    !(kind
+    is (Identifier
+    | PrivateIdentifier
+    | StringLiteral
+    | NumericLiteral
+    | BigIntLiteral)) &&
+    !(kind == ErrorNode && (flags & RECOVERED) != 0U) {
+    raise InvalidPayload
+  }
+  if value is Some(value) {
+    self.check_child(value)
+  }
+  self.append(
+    PropertyDefinition,
+    key.raw(),
+    value.map(NodeId::raw).unwrap_or(NULL_NODE),
+    (if computed { 1U } else { 0U }) | (if is_static { 2U } else { 0U }),
     span,
     flags,
   )

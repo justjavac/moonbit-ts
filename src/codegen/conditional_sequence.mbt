@@ -7,12 +7,13 @@ fn Printer::conditional(
   alternate : @ast.NodeId,
   end : Int32,
   parent : Int32,
+  leading~ : Bool = false,
 ) -> Unit raise @ast.AstError {
   let parens = 3 < parent
   if parens {
     self.write(b"(")
   }
-  self.expression(condition, 4)
+  self.expression(condition, 4, leading=leading && !parens)
   self.write(if self.compact { b"?" } else { b" ? " })
   self.expression(consequent, 2)
   self.write(if self.compact { b":" } else { b" : " })
@@ -30,6 +31,7 @@ fn Printer::sequence(
   expressions : @ast.IndexRange,
   end : Int32,
   parent : Int32,
+  leading~ : Bool = false,
 ) -> Unit raise @ast.AstError {
   let parens = 1 < parent
   if parens {
@@ -39,7 +41,11 @@ fn Printer::sequence(
     if i > 0 {
       self.write(if self.compact { b"," } else { b", " })
     }
-    self.expression(self.tree.list_at(expressions, i), 2)
+    self.expression(
+      self.tree.list_at(expressions, i),
+      2,
+      leading=leading && !parens && i == 0,
+    )
   }
   if parens {
     self.comments_before(end)

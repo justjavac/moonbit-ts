@@ -32,8 +32,8 @@ test "arrow fields flags stable identity and source ordered nullable children" {
     builder.program(builder.list([arrow, expression]), span),
   )
   tree.validate()
-  assert_eq(@ast.SCHEMA_VERSION, 13U)
-  assert_eq(@ast.NODE_KIND_COUNT, 69)
+  assert_eq(@ast.SCHEMA_VERSION, 14U)
+  assert_eq(@ast.NODE_KIND_COUNT, 70)
   assert_eq(@ast.NodeKind::ArrowFunctionExpression.id(), 64U)
   assert_eq(@ast.NodeKind::from_id(64U), Some(ArrowFunctionExpression))
   assert_false(@ast.NodeKind::ArrowFunctionExpression.is_statement_list_item())

@@ -9,6 +9,7 @@ fn same_parser_state(context : Context, state : ParserState) -> Unit raise {
   assert_eq(context.await_context, state.frame.await_context)
   assert_eq(context.yield_context, state.frame.yield_context)
   assert_eq(context.in_parameters, state.frame.in_parameters)
+  assert_eq(context.field_initializer, state.frame.field_initializer)
   assert_eq(context.strict, state.frame.strict)
   assert_eq(context.loops, state.frame.loops)
   assert_eq(context.switches, state.frame.switches)
@@ -211,6 +212,9 @@ test "arrow rejection keys separate source grammar permissions and lexical goals
   context.new_target = true
   assert_false(context.arrow_rejected(context.arrow_key(true)))
   context.new_target = false
+  context.field_initializer = true
+  assert_false(context.arrow_rejected(context.arrow_key(true)))
+  context.field_initializer = false
   for lang in [Jsx, TypeScript, Tsx] {
     let changed : Context = { ..context, lang, }
     assert_false(changed.arrow_rejected(changed.arrow_key(true)))

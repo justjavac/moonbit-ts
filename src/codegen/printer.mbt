@@ -94,6 +94,7 @@ fn Printer::expression(
   self : Printer,
   id : @ast.NodeId,
   parent : Int32,
+  leading~ : Bool = false,
 ) -> Unit raise @ast.AstError {
   self.enter()
   let span = self.tree.span(id)
@@ -162,6 +163,7 @@ fn Printer::expression(
         self.expression(
           left,
           precedence + (if right_associative { 1 } else { 0 }),
+          leading=leading && !parens,
         )
       }
       let spaced = !self.compact || operator.is_word()
@@ -187,7 +189,7 @@ fn Printer::expression(
       if parens {
         self.write(b"(")
       }
-      self.logical_child(left, operator, precedence)
+      self.logical_child(left, operator, precedence, leading=leading && !parens)
       if !self.compact {
         self.write(b" ")
       }
@@ -251,7 +253,7 @@ fn Printer::expression(
       if parens {
         self.write(b"(")
       }
-      self.expression(left, precedence + 1)
+      self.expression(left, precedence + 1, leading=leading && !parens)
       if !self.compact {
         self.write(b" ")
       }
@@ -266,9 +268,16 @@ fn Printer::expression(
       }
     }
     ConditionalExpression(condition, consequent, alternate) =>
-      self.conditional(condition, consequent, alternate, span.end, parent)
+      self.conditional(
+        condition,
+        consequent,
+        alternate,
+        span.end,
+        parent,
+        leading~,
+      )
     SequenceExpression(expressions) =>
-      self.sequence(expressions, span.end, parent)
+      self.sequence(expressions, span.end, parent, leading~)
     MemberExpression(object_node, property, computed, optional) => {
       let parens = 17 < parent
       if parens {
@@ -277,7 +286,7 @@ fn Printer::expression(
       if !computed && self.tree.data(object_node) is NumericLiteral(_) {
         self.grouped(object_node)
       } else {
-        self.postfix_base(object_node)
+        self.postfix_base(object_node, leading=leading && !parens)
       }
       if optional {
         self.write(b"?.")
@@ -301,7 +310,7 @@ fn Printer::expression(
       if parens {
         self.write(b"(")
       }
-      self.postfix_base(callee)
+      self.postfix_base(callee, leading=leading && !parens)
       if optional {
         self.write(b"?.")
       }
@@ -329,7 +338,7 @@ fn Printer::expression(
         self.write(b")")
       }
     }
-    ChainExpression(inner) => self.expression(inner, parent)
+    ChainExpression(inner) => self.expression(inner, parent, leading~)
     SpreadElement(argument) => {
       self.write(b"...")
       self.expression(argument, 2)
@@ -365,7 +374,7 @@ fn Printer::expression(
       if parens {
         self.write(b"(")
       }
-      self.postfix_base(tag)
+      self.postfix_base(tag, leading=leading && !parens)
       self.template(quasi, true)
       if parens {
         self.write(b")")
@@ -396,14 +405,18 @@ fn Printer::arguments(
 
 ///|
 /// A completed chain used as a postfix base requires a grouping boundary.
+/// A leading object literal needs grouping at a statement/arrow body prefix;
+/// other expression positions keep the original MemberExpression structure.
 fn Printer::postfix_base(
   self : Printer,
   id : @ast.NodeId,
+  leading~ : Bool = false,
 ) -> Unit raise @ast.AstError {
-  if self.tree.kind(id) is (ChainExpression | ObjectExpression) {
+  if self.tree.kind(id) == ChainExpression ||
+    (leading && self.tree.kind(id) == ObjectExpression) {
     self.grouped(id)
   } else {
-    self.expression(id, 17)
+    self.expression(id, 17, leading~)
   }
 }
 
@@ -464,6 +477,7 @@ fn Printer::logical_child(
   id : @ast.NodeId,
   parent : @ast.Operator,
   precedence : Int32,
+  leading~ : Bool = false,
 ) -> Unit raise @ast.AstError {
   let mixed = match self.tree.data(id) {
     LogicalExpression(_, _, child) => (parent == Nullish) != (child == Nullish)
@@ -472,7 +486,7 @@ fn Printer::logical_child(
   if mixed {
     self.grouped(id)
   } else {
-    self.expression(id, precedence)
+    self.expression(id, precedence, leading~)
   }
 }
 
@@ -581,7 +595,7 @@ fn Printer::statement(
         ) {
         self.grouped(expression)
       } else {
-        self.expression(expression, 0)
+        self.expression(expression, 0, leading=true)
       }
       self.comments_before(span.end)
       self.write(b";")

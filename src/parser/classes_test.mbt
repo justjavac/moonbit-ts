@@ -33,7 +33,7 @@ test "class headers use strict bindings and complete LHS heritage across goals a
     (b"if(x)class C{}", UnexpectedToken),
     (b"label:class C{}", UnexpectedToken),
     (b"while(x)class C{}", UnexpectedToken),
-    (b"class C{x;}", UnsupportedSyntax),
+    (b"class C{*m(){}}", UnsupportedSyntax),
     (b"class C{m(){}}", UnsupportedSyntax),
     (b"class C{static{}}", UnsupportedSyntax),
     (b"class C extends;", ExpectedExpression),

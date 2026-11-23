@@ -2,9 +2,9 @@
 test "class recovery retains unsupported source extents and following debugger in every goal and policy" {
   let sources : Array[Bytes] = [
     b"class eval{}debugger;", b"class yield{}debugger;", b"class{}debugger;", b"class C extends ;debugger;",
-    b"class C extends B debugger;", b"class C{x;}debugger;", b"class C{m(){if(x){return y;}}}debugger;",
-    b"class C{static{foo();}}debugger;", b"class C{x=`a${{y:1}.y}b`;}debugger;",
-    b"class C{[foo({x:1})](){}}debugger;", b"class C extends (a+b){x;}debugger;",
+    b"class C extends B debugger;", b"class C{m(){}}debugger;", b"class C{m(){if(x){return y;}}}debugger;",
+    b"class C{static{foo();}}debugger;", b"class C{m(){return `a${{y:1}.y}b`;}}debugger;",
+    b"class C{[foo({x:1})](){}}debugger;", b"class C extends (a+b){*m(){}}debugger;",
     b"class C extends function(a,a){}{}debugger;", b"class C extends ('\\1'){}debugger;",
   ]
   let mut checked = 0

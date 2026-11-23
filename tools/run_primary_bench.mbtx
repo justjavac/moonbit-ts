@@ -53,6 +53,8 @@ async fn main {
       (benchmark, cli, "all-functions", "p2-03-07", "P2-03.07")
     [benchmark, cli, "class-headers"] =>
       (benchmark, cli, "class-headers", "p2-04-01", "P2-04.01")
+    [benchmark, cli, "class-fields"] =>
+      (benchmark, cli, "class-fields", "p2-04-02", "P2-04.02")
     _ =>
       abort(
         "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads]",
@@ -71,7 +73,8 @@ async fn main {
     | "suspension"
     | "methods"
     | "heads"
-    | "class-headers") {
+    | "class-headers"
+    | "class-fields") {
     [1, 16, 128]
   } else {
     [1, 64, 512]
@@ -96,6 +99,7 @@ async fn main {
     "heads" => 483
     "all-functions" => 2347
     "class-headers" => 291
+    "class-fields" => 587
     "operators" => 167
     _ => 33
   }
@@ -130,6 +134,8 @@ async fn main {
       "p2-03-07-native-combined-function-stage-parser-and-printer-not-full-js"
     "class-headers" =>
       "p2-04-01-native-class-header-parser-and-printer-not-full-js"
+    "class-fields" =>
+      "p2-04-02-native-class-field-parser-and-printer-not-full-js"
     "operators" => "p2-01-04-native-operator-parser-and-printer-not-full-js"
     _ => "p2-01-03-native-ordinary-primary-parser-and-printer-not-full-js"
   }

@@ -1,6 +1,6 @@
 # P2-04.02 字段与 initializer 设计草稿
 
-2026-11-23，在P2-04.01冻结采样期间只读核对既有实现和Yuku完整field源后整理；本文件不是grammar交付或验收。P2-04.02仍等待.01完成后按依赖实施。
+2026-11-23，在P2-04.01冻结采样期间整理的历史设计草稿；.01已完成，.02已实施并正在实际native验收。当前合同见 [CLASS_FIELDS.md](CLASS_FIELDS.md)，实际状态见 [P2-04.02证据](evidence/P2-04.02.md)，本草稿不单独算grammar验收。
 
 1. 追加PropertyDefinition70，schema14保留1～69 IDs。HotNode仍16B：p0 required key、p1 nullable initializer、p2 computed/static bits；ClassBody继续共享ordered member range。NodeData临时projection应保持48B，需以实际native C断言核对。Builder先检key/value/range/flags与postorder，拒绝未定义bit；源位置和语法限制交给parser。
 2. Key使用IdentifierName/private/String/Numeric/BigInt或bracketed AssignmentExpression；computed key继承caller Await/Yield/new.target/super/parameter上下文并恢复+In。普通name是Name角色，computed key与initializer是Reference表达式；private保留原始UTF8/canonical escape事实，完整private环境绑定与引用仍归P4。

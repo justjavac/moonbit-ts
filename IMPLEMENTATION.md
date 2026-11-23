@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
 > 更新：2026-11-23。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前24项及P2-01/P2-02/P2-03父项，下一P2-04.02。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
+> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前25项及P2-01/P2-02/P2-03父项，下一P2-04.03。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -225,7 +225,7 @@ P2 共 47 个必需子项；所有子项继承父工作包的前置依赖。表�
 | P2-08.02 | P2-08.01 | native全量、handwritten coverage、正式JS parser基准与C审计 | 95%核心手写证据、generated单验、同功能/选项、完整result/read/release、布局/预算 |
 | P2-08.03 | P2-08.02 | G2 / 公共文档 / 版本与功能矩阵 / 进度验收 | 所有必需子项及父项DONE，G2证据可追溯；未测跨系统继续登记P8 |
 
-P2-04.01的class/heritage/strict合同见docs/CLASSES.md：当前接入declaration/expression、空body/semicolon、直接ID存储与外层许可；完整fields/private/methods/static仍由.02～.04实施，全部上游完整class源与综合门禁仍由.05验收，不将空类等同于完整class实现。
+P2-04.01的class/heritage/strict合同见docs/CLASSES.md；P2-04.02的public/private/computed/static fields、独立initializer/key上下文、直接ID存储、恢复与native验收见docs/CLASS_FIELDS.md和实际证据。Methods/constructors/static blocks与完整private规则仍由.03/.04实施，全部上游完整class源与综合门禁仍由.05验收，不将字段子集等同于完整class实现。
 
 单个执行者先按 P2-01.01～P2-01.10 推进，再进入 statements/function/class/module；regexp 工作包与表达式框架共享先行合同后可独立执行。父项 DONE 需要全部必需子项验收，设计/生成表任务不算 grammar 已实现。
 
@@ -376,7 +376,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前24项及P2-01/P2-02/P2-03父项DONE，下一P2-04.02的public/private/computed fields、initializers与键上下文。Class headers见docs/CLASSES.md与P2-04.01真实证据；普通函数与复杂参数见docs/FUNCTIONS.md，箭头/cover/同步事务见docs/ARROWS.md，async/generator/await/yield见docs/ASYNC_GENERATORS.md，完整heads/for-await/using见docs/HEADS_AND_RESOURCES.md。完整function固定/生成/事务/native证据见docs/FUNCTION_TESTING.md；完整class/module/full JS与实际进度按PROGRESS继续。
+P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前25项及P2-01/P2-02/P2-03父项DONE，下一P2-04.03的methods/constructors/accessors/async/generator/super。Class headers见docs/CLASSES.md与P2-04.01真实证据，fields/initializers见docs/CLASS_FIELDS.md与P2-04.02证据，method预备输入见docs/CLASS_METHODS_DESIGN.md；普通函数与复杂参数见docs/FUNCTIONS.md，箭头/cover/同步事务见docs/ARROWS.md，async/generator/await/yield见docs/ASYNC_GENERATORS.md，完整heads/for-await/using见docs/HEADS_AND_RESOURCES.md。完整function固定/生成/事务/native证据见docs/FUNCTION_TESTING.md；完整class/module/full JS与实际进度按PROGRESS继续。
 
 
 

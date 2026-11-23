@@ -1,10 +1,10 @@
 ///|
 /// Version of the compact native node/field schema.
-pub const SCHEMA_VERSION : UInt32 = 13U
+pub const SCHEMA_VERSION : UInt32 = 14U
 
 ///|
 /// Number of stable node kinds in the current native schema.
-pub const NODE_KIND_COUNT : Int32 = 69
+pub const NODE_KIND_COUNT : Int32 = 70
 
 ///|
 /// Node flags packed above the stable 16-bit kind ID.
@@ -135,6 +135,7 @@ pub(all) enum NodeKind {
   ClassDeclaration
   ClassExpression
   ClassBody
+  PropertyDefinition
 }
 
 ///|
@@ -210,6 +211,7 @@ pub fn NodeKind::id(self : NodeKind) -> UInt32 {
     ClassDeclaration => 67U
     ClassExpression => 68U
     ClassBody => 69U
+    PropertyDefinition => 70U
   }
 }
 
@@ -286,6 +288,7 @@ pub fn NodeKind::from_id(id : UInt32) -> NodeKind? {
     67U => Some(ClassDeclaration)
     68U => Some(ClassExpression)
     69U => Some(ClassBody)
+    70U => Some(PropertyDefinition)
     _ => None
   }
 }
@@ -512,6 +515,7 @@ pub(all) enum NodeData {
   ClassDeclaration(NodeId?, NodeId?, NodeId)
   ClassExpression(NodeId?, NodeId?, NodeId)
   ClassBody(IndexRange)
+  PropertyDefinition(NodeId, NodeId?, Bool, Bool)
 }
 
 ///|

@@ -1,0 +1,217 @@
+{
+  "task": "P2-04.02",
+  "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+  "license": "MIT",
+  "cases": [
+    {
+      "source": "third_party/yuku_class_fields/upstream/test/parser/misc/js/class-field-await.js",
+      "snapshot": "third_party/yuku_class_fields/upstream/test/parser/misc/js/snapshots/class-field-await.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true,
+      "resource_management": "off",
+      "expected_accepted": true,
+      "expected_diagnostics": 0,
+      "required_task": "P2-04.02"
+    },
+    {
+      "source": "third_party/yuku_class_fields/upstream/test/parser/misc/js/class-field-await-allowed-positions.module.js",
+      "snapshot": "third_party/yuku_class_fields/upstream/test/parser/misc/js/snapshots/class-field-await-allowed-positions.snapshot.json",
+      "source_type": "module",
+      "preserve_parens": true,
+      "resource_management": "off",
+      "expected_accepted": true,
+      "expected_diagnostics": 0,
+      "required_task": "P2-04.02"
+    }
+  ],
+  "deferred": [
+    {
+      "source": "third_party/yuku_class_fields/upstream/test/parser/misc/js/class-field-yield.js",
+      "snapshot": "third_party/yuku_class_fields/upstream/test/parser/misc/js/snapshots/class-field-yield.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true,
+      "resource_management": "off",
+      "expected_accepted": true,
+      "expected_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_fields/upstream/test/parser/misc/js/bigint-class-property-key.js",
+      "snapshot": "third_party/yuku_class_fields/upstream/test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json",
+      "source_type": "script",
+      "preserve_parens": true,
+      "resource_management": "off",
+      "expected_accepted": true,
+      "expected_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_fields/upstream/test/parser/misc/js/class-field-await-module.module.js",
+      "snapshot": "third_party/yuku_class_fields/upstream/test/parser/misc/js/snapshots/class-field-await-module.snapshot.json",
+      "source_type": "module",
+      "preserve_parens": true,
+      "resource_management": "off",
+      "expected_accepted": false,
+      "expected_diagnostics": 1,
+      "required_task": "P2-05.05"
+    }
+  ],
+  "files": [
+    {
+      "upstream_path": "test/parser/misc/js/class-field-await.js",
+      "path": "third_party/yuku_class_fields/upstream/test/parser/misc/js/class-field-await.js",
+      "bytes": 87,
+      "sha256": "3af07c7bf4b7352660a5fa1b6db7b983482404292ec7255a0de7f236092eec26",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-field-await.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/snapshots/class-field-await.snapshot.json",
+      "path": "third_party/yuku_class_fields/upstream/test/parser/misc/js/snapshots/class-field-await.snapshot.json",
+      "bytes": 3646,
+      "sha256": "543890cd08083d2b75bb6010c0397317f95273accb0aefaec59ac4a4ac8b680e",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-field-await.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/class-field-await-allowed-positions.module.js",
+      "path": "third_party/yuku_class_fields/upstream/test/parser/misc/js/class-field-await-allowed-positions.module.js",
+      "bytes": 60,
+      "sha256": "eb90c78c66014636c136442d6464ead0bc9048fef3d3b626bd5d9994b958a428",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-field-await-allowed-positions.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/snapshots/class-field-await-allowed-positions.snapshot.json",
+      "path": "third_party/yuku_class_fields/upstream/test/parser/misc/js/snapshots/class-field-await-allowed-positions.snapshot.json",
+      "bytes": 2605,
+      "sha256": "bb371314ac9827c4586a1178e232a781e9cf6eb98d573b502ce797081a5229f4",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-field-await-allowed-positions.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/class-field-yield.js",
+      "path": "third_party/yuku_class_fields/upstream/test/parser/misc/js/class-field-yield.js",
+      "bytes": 95,
+      "sha256": "561fb0862a671ed3aef93fabc36f4ca34ec03fe6bf7fbb3efdc66431a31ceebb",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-field-yield.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/snapshots/class-field-yield.snapshot.json",
+      "path": "third_party/yuku_class_fields/upstream/test/parser/misc/js/snapshots/class-field-yield.snapshot.json",
+      "bytes": 4316,
+      "sha256": "b9ed796c6e30eaaa1811506aa2cbd65dd6156fdc033898c6f62d958c91471dc6",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-field-yield.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/bigint-class-property-key.js",
+      "path": "third_party/yuku_class_fields/upstream/test/parser/misc/js/bigint-class-property-key.js",
+      "bytes": 76,
+      "sha256": "df6916b51d44b3ee25d5fb90db9916585d5d3a1426c0bff0881dade09d935fa9",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/bigint-class-property-key.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json",
+      "path": "third_party/yuku_class_fields/upstream/test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json",
+      "bytes": 3134,
+      "sha256": "3abfe6290337e10b2c2206a12b4a5d109b7d0294b00991cd9187069d0f64995e",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/class-field-await-module.module.js",
+      "path": "third_party/yuku_class_fields/upstream/test/parser/misc/js/class-field-await-module.module.js",
+      "bytes": 44,
+      "sha256": "ed1d7b6144c24b507ff156901f9f9ea692a3921da04b6bdbbc0b733770834e1a",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-field-await-module.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "test/parser/misc/js/snapshots/class-field-await-module.snapshot.json",
+      "path": "third_party/yuku_class_fields/upstream/test/parser/misc/js/snapshots/class-field-await-module.snapshot.json",
+      "bytes": 1998,
+      "sha256": "b45842fc8800fb1bc5ff8b9dee5f51fe19d349a492882f5bc5f8627a27cafc89",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-field-await-module.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "upstream_path": "LICENSE",
+      "path": "third_party/yuku_class_fields/upstream/LICENSE",
+      "bytes": 1061,
+      "sha256": "8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:LICENSE"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "coordinate_boundary": "Complete binary Git blobs and original snapshots; UTF16 reference offsets are checked against UTF8 source boundaries in the native adapter.",
+  "oracle_boundary": "Two whole field-only inputs require current acceptance and complete AST comparison. Three whole method/export-dependent inputs remain mandatory for their registered later tasks. Importing a snapshot is not implementation or acceptance evidence."
+}

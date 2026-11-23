@@ -74,7 +74,7 @@ fn Context::class_contents(self : Context, declaration~ : Bool) -> Parsed raise 
 }
 
 ///|
-/// Keep a dedicated member list; unsupported contents never become a valid empty class.
+/// Keep fields and recovered unsupported members in one source-ordered list.
 fn Context::class_body(self : Context) -> Parsed raise {
   let token = self.current
   if token.kind != LeftBrace {
@@ -99,8 +99,16 @@ fn Context::class_body(self : Context) -> Parsed raise {
       Eof | RightBrace => break
       Semicolon => self.advance()
       _ => {
-        self.scratch.push(self.unsupported_class_member())
-        flags = @ast.RECOVERED
+        let before = self.current.span.start
+        let element = self.class_field()
+        self.scratch.push(element)
+        if (self.builder.flags(element) & @ast.RECOVERED) != 0U {
+          flags = @ast.RECOVERED
+        }
+        if self.current.span.start == before && self.current.kind != Eof {
+          self.error(UnexpectedToken, self.current.span)
+          self.advance()
+        }
       }
     }
   }
@@ -123,11 +131,19 @@ fn Context::class_body(self : Context) -> Parsed raise {
 
 ///|
 /// Bound unsupported member recovery and leave the outer class brace untouched.
-fn Context::unsupported_class_member(self : Context) -> @ast.NodeId raise {
-  let token = self.current
+fn Context::unsupported_class_member(
+  self : Context,
+  token : @lexer.Token,
+  initial_end~ : Int32? = None,
+) -> @ast.NodeId raise {
   self.error(UnsupportedSyntax, token.span)
   let mut braces = 0
-  let mut end = token.span.start
+  let mut parens = 0
+  let mut brackets = 0
+  let control_parens : Array[Bool] = []
+  let mut previous = token.kind
+  let mut regexp_allowed = true
+  let mut end = initial_end.unwrap_or(token.span.start)
   for ;; {
     let current = self.current
     if current.kind == Eof || (current.kind == RightBrace && braces == 0) {
@@ -135,19 +151,78 @@ fn Context::unsupported_class_member(self : Context) -> @ast.NodeId raise {
     }
     if current.kind is (TemplateHead | NoSubstitutionTemplate) {
       end = self.template_literal(false).end
+      previous = NoSubstitutionTemplate
+      regexp_allowed = false
       continue
     }
+    if regexp_allowed && current.kind is (Slash | SlashEquals) {
+      let literal = self.primary_token()
+      if literal.kind == RegExpLiteral {
+        end = literal.span.end
+        self.advance()
+        previous = RegExpLiteral
+        regexp_allowed = false
+        continue
+      }
+    }
     if current.kind == LeftBrace {
-      if braces >= self.max_depth - self.depth {
+      if braces + parens + brackets >= self.max_depth - self.depth {
         raise ParseStop::WorkLimit
       }
       braces += 1
     } else if current.kind == RightBrace {
       braces -= 1
+    } else if current.kind is (LeftParen | LeftBracket) {
+      if braces + parens + brackets >= self.max_depth - self.depth {
+        raise ParseStop::WorkLimit
+      }
+      if current.kind == LeftParen {
+        control_parens.push(
+          previous is (KwIf | KwWhile | KwFor | KwWith | KwSwitch | KwCatch),
+        )
+        parens += 1
+      } else {
+        brackets += 1
+      }
+    } else if current.kind == RightParen && parens > 0 {
+      parens -= 1
+    } else if current.kind == RightBracket && brackets > 0 {
+      brackets -= 1
+    }
+    regexp_allowed = if current.kind == RightParen {
+      control_parens.pop().unwrap_or(false)
+    } else {
+      !((
+        current.kind.is_identifier_name() &&
+        (
+          (current.kind.properties() & @lexer.CATEGORY_RESERVED) == 0U ||
+          previous is (Dot | QuestionDot)
+        ) &&
+        !(current.kind is (KwAwait | KwYield))
+      ) ||
+      current.kind
+      is (PrivateIdentifier
+      | NumericLiteral
+      | BigIntLiteral
+      | StringLiteral
+      | RegExpLiteral
+      | KwTrue
+      | KwFalse
+      | KwNull
+      | KwThis
+      | KwSuper
+      | RightBracket
+      | RightBrace
+      | PlusPlus
+      | MinusMinus))
     }
     end = current.span.end
+    previous = current.kind
     self.advance()
-    if braces == 0 && current.kind is (Semicolon | RightBrace) {
+    if braces == 0 &&
+      parens == 0 &&
+      brackets == 0 &&
+      current.kind is (Semicolon | RightBrace) {
       break
     }
   }

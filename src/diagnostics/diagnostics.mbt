@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 20U
+pub const SCHEMA_VERSION : UInt32 = 21U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -59,6 +59,8 @@ pub(all) enum Code {
   InvalidSuperCall
   DuplicateBinding
   InvalidResourceScope
+  InvalidClassField
+  InvalidFieldArguments
 }
 
 ///|
@@ -118,6 +120,8 @@ pub fn Code::id(self : Code) -> UInt32 {
     InvalidSuperCall => 1048U
     DuplicateBinding => 1049U
     InvalidResourceScope => 1050U
+    InvalidClassField => 1051U
+    InvalidFieldArguments => 1052U
   }
 }
 
@@ -255,6 +259,9 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
       "A lexical declaration or catch binding cannot contain duplicate names."
     InvalidResourceScope =>
       "Resource declarations require an explicit scope in a Script."
+    InvalidClassField => "Invalid class field name or syntax."
+    InvalidFieldArguments =>
+      "Arguments references are forbidden in class field initializers."
   }
 }
 

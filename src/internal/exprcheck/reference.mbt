@@ -196,6 +196,11 @@ fn verify_node(
         None => assert_true(strings["cooked"] is Null)
       }
     }
+    ClassDeclaration(_, _, _)
+    | ClassExpression(_, _, _)
+    | ClassBody(_)
+    | PropertyDefinition(_, _, _, _) =>
+      verify_class_field_node(result, id, expected)
     _ => verify_statement_node(result, id, expected)
   }
 }

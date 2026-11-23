@@ -7,17 +7,19 @@ fn Context::reference_facts(
   let mut facts = FACT_ASSIGNABLE | FACT_IDENTIFIER
   if self.strict {
     let raw = self.scanner.source().slice(token.span).unwrap()
-    let restricted = if raw == b"eval" || raw == b"arguments" {
-      true
+    let name = if raw == b"eval" || raw == b"arguments" {
+      raw
     } else if (token.flags & @lexer.HAS_ESCAPE) != 0U {
       self.charge(raw.length())
-      let name = token.identifier_text(self.scanner.source())
-      name == b"eval" || name == b"arguments"
+      token.identifier_text(self.scanner.source())
     } else {
-      false
+      raw
     }
-    if restricted {
+    if name == b"eval" || name == b"arguments" {
       facts = facts | FACT_RESTRICTED_TARGET
+    }
+    if self.field_initializer && name == b"arguments" {
+      self.error(InvalidFieldArguments, token.span)
     }
   }
   facts

@@ -34,6 +34,7 @@ fn expression_prefix(
     await_context: false,
     yield_context: false,
     in_parameters: false,
+    field_initializer: false,
     checkpoint_nonce: 0UL,
     active_checkpoints: None,
     rejected_arrows: None,

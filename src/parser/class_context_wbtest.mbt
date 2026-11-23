@@ -8,6 +8,7 @@ fn same_class_frame(context : Context, frame : GrammarFrame) -> Unit raise {
   assert_eq(actual.await_context, frame.await_context)
   assert_eq(actual.yield_context, frame.yield_context)
   assert_eq(actual.in_parameters, frame.in_parameters)
+  assert_eq(actual.field_initializer, frame.field_initializer)
   assert_eq(actual.strict, frame.strict)
   assert_eq(actual.loops, frame.loops)
   assert_eq(actual.switches, frame.switches)
