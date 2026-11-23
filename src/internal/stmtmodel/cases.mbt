@@ -6,6 +6,7 @@ pub struct Case {
   expected : Json
   source_type : @parser.SourceType
   preserve_parens : Bool
+  resource_management : @parser.ResourceManagement
 }
 
 ///|
@@ -38,6 +39,7 @@ fn finish_case(
   goal : @parser.SourceType,
   preserve : Bool,
   gap : String,
+  resource_management~ : @parser.ResourceManagement = Disabled,
 ) -> Case {
   let text = StringBuilder()
   let body : Array[Json] = []
@@ -62,7 +64,14 @@ fn finish_case(
     "comments": comment_expectations(source),
     "diagnostics": [],
   }
-  { name, source, expected, source_type: goal, preserve_parens: preserve, }
+  {
+    name,
+    source,
+    expected,
+    source_type: goal,
+    preserve_parens: preserve,
+    resource_management,
+  }
 }
 
 ///|

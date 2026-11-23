@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
 > 更新：2026-11-23。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前22项及P2-01/P2-02父项，下一P2-03.07。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
+> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前23项及P2-01/P2-02/P2-03父项，下一P2-04.01。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -204,7 +204,7 @@ P2 共 47 个必需子项；所有子项继承父工作包的前置依赖。表�
 | P2-04.02 | P2-04.01 | public/private/computed fields、initializers与键上下文 | field ASI/static/name歧义、key vs initializer的await/yield/new.target/strict |
 | P2-04.03 | P2-04.02 | constructors/methods/accessors、async/generator、super | derived/base、super property/call、getter/setter/constructor规则与嵌套arrow |
 | P2-04.04 | P2-04.03 | static blocks、局部 private/name/member 规则 | isolated statement context、duplicate/private constructor/local early errors；跨作用域引用归P4 |
-| P2-04.05 | P2-04.04 | class 固定/生成 oracle、recovery与 native 验证 | 全基线 class/member shape、context/spans/性能；decorator/accessor提案单独登记 |
+| P2-04.05 | P2-04.04 | class 固定/生成 oracle、recovery与 native 验证 | 全基线 class/member shape、context/spans/性能；包含third_party/yuku_functions/manifest.json的三个完整deferred class源；decorator/accessor提案单独登记 |
 | P2-05.01 | — | Script/Module/CommonJs 根目标、模块AST和顶层许可 | extensions/explicit memory目标、strict/return/new.target、Lang与ParseResult一致 |
 | P2-05.02 | P2-05.01 | static import、named/default/namespace、attributes | raw/cooked specifier、bindings/alias/duplicate attributes、非法 nested/source goals |
 | P2-05.03 | P2-05.02 | export default/named/star/reexport、attributes与声明组合 | AST/spans/namespace forms、escaped keyword roles；导出引用作用域检查归P4 |
@@ -374,7 +374,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前22项及P2-01/P2-02父项DONE，下一P2-03.07的function/arrow/pattern固定和生成oracle、事务fuzz与native验收。普通函数与复杂参数见docs/FUNCTIONS.md，箭头/cover/同步事务见docs/ARROWS.md，async/generator/await/yield及参数义务见docs/ASYNC_GENERATORS.md，完整heads/for-await/using见docs/HEADS_AND_RESOURCES.md与P2-03.06真实证据。Statement固定/生成/recovery/native证据见docs/STATEMENT_TESTING.md；class/module/full JS与实际进度按PROGRESS继续。
+P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前23项及P2-01/P2-02/P2-03父项DONE，下一P2-04.01的class declaration/expression、heritage与strict框架。普通函数与复杂参数见docs/FUNCTIONS.md，箭头/cover/同步事务见docs/ARROWS.md，async/generator/await/yield及参数义务见docs/ASYNC_GENERATORS.md，完整heads/for-await/using见docs/HEADS_AND_RESOURCES.md。完整function固定/生成/事务/native证据见docs/FUNCTION_TESTING.md与P2-03.07真实证据；class/module/full JS与实际进度按PROGRESS继续。
 
 
 

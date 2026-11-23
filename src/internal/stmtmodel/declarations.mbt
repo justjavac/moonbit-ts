@@ -20,7 +20,10 @@ fn declaration(
     ("id", binding.node),
     ("init", init),
   ])
-  let prefix = kind + gap
+  // Resource declaration keywords and the binding share a no-LineTerminator
+  // boundary; initializer/list trivia still uses the selected source variant.
+  let prefix = kind +
+    (if kind is ("using" | "await using") { " " } else { gap })
   fragment(
     "VariableDeclaration",
     prefix + declarator_text + (if semicolon { ";" } else { "" }),

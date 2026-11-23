@@ -1,0 +1,2 @@
+const testVariable = async
+param => {}

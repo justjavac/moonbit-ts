@@ -102,8 +102,12 @@ fn for_in_of(
   body : Fragment,
   of~ : Bool,
   gap : String,
+  await_iteration~ : Bool = false,
 ) -> Fragment {
-  let left_prefix = "for" + gap + "("
+  let left_prefix = "for" +
+    (if await_iteration { " await" } else { "" }) +
+    gap +
+    "("
   let right_prefix = left_prefix +
     left.text +
     gap +
@@ -116,7 +120,7 @@ fn for_in_of(
     ("body", relocate(body.node, byte_length(body_prefix))),
   ]
   if of {
-    values.push(("await", Json::boolean(false)))
+    values.push(("await", Json::boolean(await_iteration)))
   }
   fragment(
     if of {

@@ -41,6 +41,7 @@ async fn main {
       "tools/probe_async_generators.mbtx", "tools/export_frontend_fixtures.mbtx",
       "tools/freeze_frontend_inputs.mbtx", "tools/verify_async_generators.mbtx",
       "tools/probe_object_methods.mbtx", "tools/verify_object_methods.mbtx", "tools/probe_heads_resources.mbtx",
+      "tools/verify_heads_resources.mbtx", "tools/lock_function_fixtures.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
@@ -69,6 +70,10 @@ async fn main {
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
       "check",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/lock_function_fixtures.mbtx",
+      "--check",
     ],
   ]
   let results : Array[CheckResult] = []

@@ -49,6 +49,8 @@ async fn main {
       (benchmark, cli, "methods", "p2-03-05", "P2-03.05")
     [benchmark, cli, "heads"] =>
       (benchmark, cli, "heads", "p2-03-06", "P2-03.06")
+    [benchmark, cli, "all-functions"] =>
+      (benchmark, cli, "all-functions", "p2-03-07", "P2-03.07")
     _ =>
       abort(
         "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads]",
@@ -56,6 +58,8 @@ async fn main {
   }
   let sizes = if mode == "primary" {
     [1, 128, 2048]
+  } else if mode == "all-functions" {
+    [1, 4, 32]
   } else if mode
     is ("assignments"
     | "expressions"
@@ -87,6 +91,7 @@ async fn main {
     "suspension" => 483
     "methods" => 574
     "heads" => 483
+    "all-functions" => 2347
     "operators" => 167
     _ => 33
   }
@@ -117,6 +122,8 @@ async fn main {
       "p2-03-04-native-async-generator-parser-and-printer-not-full-js"
     "methods" => "p2-03-05-native-object-method-parser-and-printer-not-full-js"
     "heads" => "p2-03-06-native-head-resource-parser-and-printer-not-full-js"
+    "all-functions" =>
+      "p2-03-07-native-combined-function-stage-parser-and-printer-not-full-js"
     "operators" => "p2-01-04-native-operator-parser-and-printer-not-full-js"
     _ => "p2-01-03-native-ordinary-primary-parser-and-printer-not-full-js"
   }
@@ -231,7 +238,7 @@ async fn main {
   let fixture = "bench/fixtures/\{task}-1.js"
   let goal_args = if mode is ("directives" | "all-statements") {
     ["--source-type", "script"]
-  } else if mode == "heads" {
+  } else if mode is ("heads" | "all-functions") {
     ["--resource-management", "tc39-v1"]
   } else {
     []
@@ -318,7 +325,7 @@ async fn main {
       "const f=(a,a)=>a;const g=async(await)=>0;const h=(a)\n=>a;const j=(a=1)=>{'use strict';};debugger;"
     } else if mode == "suspension" {
       "async function f(a=await x){}function* g(){yield*;}async function* h(a,a){}async function i(){await x**2;}debugger;"
-    } else if mode == "heads" {
+    } else if mode is ("heads" | "all-functions") {
       "{using x=src,\\u0078=src;}for(using x in xs){}for(let [a];;);for await(x in xs){}debugger;"
     } else {
       "n\\u0075ll;/x/uv;"
@@ -352,7 +359,9 @@ async fn main {
     "fixtures": fixtures,
     "records": records,
     "cli_results": cli_results,
-    "boundary": if mode == "methods" {
+    "boundary": if mode == "all-functions" {
+      "Generated a successful Module/Tc39V1 bundle of all six complete pattern/function/arrow/suspension/method/head-resource families before timing. Seven extra isolation blocks plus the six family payloads give 2347 actual nodes per bundle. Sizes 1/4/32 represent 2348/9389/75105 actual nodes; token off/on, reversed second-round order, five separate core/consume-release/print/batch boundaries, 6000 untrimmed samples and five actual CLI entries. The complete observer reads every typed payload, role, flag, span, ordered edge, nullable/list slot and optional table. New measurements are independent of old family reports; full classes/modules/regexp/JS, dynamic allocator/RC and cross-system acceptance remain later required work."
+    } else if mode == "methods" {
       "Generated successful Module object methods/accessors and lexical super before timing. Each isolated block has 574 actual nodes, 22 methods, three getters, one setter, seven async functions, six generators, 33 SuperExpression nodes, complex/default/rest parameters, genuine async-call rejection fallback, new.target, Unicode and a dense 64-parameter async generator method. Property kind/method/shorthand/computed bits and anonymous function fields are consumed by the shared observer together with every node/edge/role/flag/span/list/optional table. Two alternating token-policy rounds, 6000 untrimmed samples, sizes 1/16/128, five native CLI entries and separate core/consume-release/print/batch boundaries. Classes/modules/for-await/using/full JS and cross-system/dynamic allocation/RC acceptance remain later required work."
     } else if mode == "suspension" {
       "Generated successful Module async/generator/async-generator declarations and expressions, async arrows, top-level Await and genuine async-call fallbacks before timing. Each isolated block has 483 actual nodes, 7 async functions, 8 generators, 3 async arrows, 21 Yield (one bare and five delegates), 19 Await, complex/default/rest parameters, new.target, Unicode and a dense 64-parameter async generator. Await is unary; Yield completes AssignmentExpression with nullable/delegate fields and NoIn/newline obligations. The observer consumes the suspension fields plus every actual node/edge/role/flag/span/list/property/optional table. Two alternating token-policy rounds, 6000 untrimmed samples, sizes 1/16/128, five CLI entries and separate core/consume-release/print/batch boundaries. Full methods/class/modules/for-await/using/JS and cross-system acceptance remain later required work."

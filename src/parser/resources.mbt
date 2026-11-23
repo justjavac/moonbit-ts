@@ -14,6 +14,14 @@ fn Context::resource_second(self : Context) -> @lexer.Token raise {
 }
 
 ///|
+/// Keep reserved operators out of BindingIdentifier lookahead before local errors.
+fn resource_binding_start(kind : @lexer.TokenKind) -> Bool {
+  let properties = kind.properties()
+  (properties & @lexer.CATEGORY_IDENTIFIER_NAME) != 0U &&
+  (properties & @lexer.CATEGORY_RESERVED) == 0U
+}
+
+///|
 /// Refine resource heads without creating provisional syntax or copying tables.
 fn Context::starts_resource(self : Context, for_head~ : Bool) -> Bool raise {
   if self.resource_management != Tc39V1 ||
@@ -24,7 +32,7 @@ fn Context::starts_resource(self : Context, for_head~ : Bool) -> Bool raise {
     KwUsing => {
       self.charge(1)
       let binding = self.scanner.peek()
-      if binding.newline_before() || !binding.kind.is_identifier_name() {
+      if binding.newline_before() || !resource_binding_start(binding.kind) {
         return false
       }
       // The for-of production excludes literal `using of`. Classic for's
@@ -45,7 +53,7 @@ fn Context::starts_resource(self : Context, for_head~ : Bool) -> Bool raise {
         return false
       }
       let binding = self.resource_second()
-      !binding.newline_before() && binding.kind.is_identifier_name()
+      !binding.newline_before() && resource_binding_start(binding.kind)
     }
     _ => false
   }

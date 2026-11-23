@@ -1,0 +1,203 @@
+///|
+fn same_optional(left : @ast.NodeId?, right : @ast.NodeId?) -> Unit raise {
+  assert_eq(left is Some(_), right is Some(_))
+}
+
+///|
+fn same_semantic_node(
+  before : @parser.ParseResult,
+  left : @ast.NodeId,
+  after : @parser.ParseResult,
+  right : @ast.NodeId,
+) -> Unit raise {
+  let a = before.tree
+  let b = after.tree
+  assert_eq(a.kind(left), b.kind(right))
+  assert_eq(a.flags(left), b.flags(right))
+  match (a.data(left), b.data(right)) {
+    (Identifier(_), Identifier(_)) => {
+      assert_eq(a.identifier_role(left), b.identifier_role(right))
+      assert_eq(a.raw_text(left), b.raw_text(right))
+    }
+    (NumericLiteral(_), NumericLiteral(_))
+    | (StringLiteral(_), StringLiteral(_))
+    | (BigIntLiteral(_), BigIntLiteral(_))
+    | (PrivateIdentifier(_), PrivateIdentifier(_)) =>
+      assert_eq(a.raw_text(left), b.raw_text(right))
+    (BooleanLiteral(x), BooleanLiteral(y)) => assert_eq(x, y)
+    (RegExpLiteral(x, mask_a), RegExpLiteral(y, mask_b)) => {
+      assert_eq(mask_a, mask_b)
+      assert_eq(
+        before.source().slice(x).unwrap(),
+        after.source().slice(y).unwrap(),
+      )
+      assert_eq(a.raw_text(left), b.raw_text(right))
+    }
+    (
+      TemplateElement(x, role_a, invalid_a),
+      TemplateElement(y, role_b, invalid_b),
+    ) => {
+      assert_eq(role_a, role_b)
+      assert_eq(invalid_a, invalid_b)
+      assert_eq(
+        before.source().slice(x).unwrap(),
+        after.source().slice(y).unwrap(),
+      )
+    }
+    (BinaryExpression(_, _, x), BinaryExpression(_, _, y))
+    | (LogicalExpression(_, _, x), LogicalExpression(_, _, y))
+    | (AssignmentExpression(_, _, x), AssignmentExpression(_, _, y))
+    | (UnaryExpression(_, x), UnaryExpression(_, y)) => assert_eq(x, y)
+    (UpdateExpression(_, x, prefix_a), UpdateExpression(_, y, prefix_b)) => {
+      assert_eq(x, y)
+      assert_eq(prefix_a, prefix_b)
+    }
+    (VariableStatement(x, _), VariableStatement(y, _)) => assert_eq(x, y)
+    (
+      ObjectProperty(_, _, x, method_a, shorthand_a, computed_a),
+      ObjectProperty(_, _, y, method_b, shorthand_b, computed_b),
+    ) => {
+      assert_eq(x, y)
+      assert_eq(method_a, method_b)
+      assert_eq(shorthand_a, shorthand_b)
+      assert_eq(computed_a, computed_b)
+    }
+    (
+      PatternProperty(_, _, shorthand_a, computed_a),
+      PatternProperty(_, _, shorthand_b, computed_b),
+    ) => {
+      assert_eq(shorthand_a, shorthand_b)
+      assert_eq(computed_a, computed_b)
+    }
+    (CallExpression(_, _, x), CallExpression(_, _, y)) => assert_eq(x, y)
+    (
+      MemberExpression(_, _, computed_a, optional_a),
+      MemberExpression(_, _, computed_b, optional_b),
+    ) => {
+      assert_eq(computed_a, computed_b)
+      assert_eq(optional_a, optional_b)
+    }
+    (NewExpression(_, _, x), NewExpression(_, _, y)) => assert_eq(x, y)
+    (ForOfStatement(_, _, _, x), ForOfStatement(_, _, _, y)) => assert_eq(x, y)
+    (
+      FunctionDeclaration(name_a, types_a, params_a, return_a, _),
+      FunctionDeclaration(name_b, types_b, params_b, return_b, _),
+    )
+    | (
+      FunctionExpression(name_a, types_a, params_a, return_a, _),
+      FunctionExpression(name_b, types_b, params_b, return_b, _),
+    ) => {
+      same_optional(name_a, name_b)
+      same_optional(return_a, return_b)
+      assert_eq(types_a.length(), types_b.length())
+      assert_eq(params_a.length(), params_b.length())
+    }
+    (
+      ArrowFunctionExpression(types_a, params_a, return_a, _, expression_a),
+      ArrowFunctionExpression(types_b, params_b, return_b, _, expression_b),
+    ) => {
+      same_optional(return_a, return_b)
+      assert_eq(types_a.length(), types_b.length())
+      assert_eq(params_a.length(), params_b.length())
+      assert_eq(expression_a, expression_b)
+    }
+    (YieldExpression(x, delegate_a), YieldExpression(y, delegate_b)) => {
+      same_optional(x, y)
+      assert_eq(delegate_a, delegate_b)
+    }
+    (VariableDeclarator(_, x), VariableDeclarator(_, y))
+    | (ReturnStatement(x), ReturnStatement(y))
+    | (ImportExpression(_, x), ImportExpression(_, y))
+    | (IfStatement(_, _, x), IfStatement(_, _, y))
+    | (SwitchCase(x, _), SwitchCase(y, _))
+    | (CatchClause(x, _), CatchClause(y, _))
+    | (BreakStatement(x), BreakStatement(y))
+    | (ContinueStatement(x), ContinueStatement(y)) => same_optional(x, y)
+    (
+      ForStatement(init_a, condition_a, update_a, _),
+      ForStatement(init_b, condition_b, update_b, _),
+    ) => {
+      same_optional(init_a, init_b)
+      same_optional(condition_a, condition_b)
+      same_optional(update_a, update_b)
+    }
+    (TryStatement(_, catch_a, final_a), TryStatement(_, catch_b, final_b)) => {
+      same_optional(catch_a, catch_b)
+      same_optional(final_a, final_b)
+    }
+    (Program(_), Program(_))
+    | (ParenthesizedExpression(_), ParenthesizedExpression(_))
+    | (ExpressionStatement(_), ExpressionStatement(_))
+    | (Block(_), Block(_))
+    | (EmptyStatement, EmptyStatement)
+    | (ErrorNode, ErrorNode)
+    | (NullLiteral, NullLiteral)
+    | (ThisExpression, ThisExpression)
+    | (SuperExpression, SuperExpression)
+    | (ConditionalExpression(_, _, _), ConditionalExpression(_, _, _))
+    | (SequenceExpression(_), SequenceExpression(_))
+    | (ChainExpression(_), ChainExpression(_))
+    | (ArrayExpression(_), ArrayExpression(_))
+    | (ArrayHole, ArrayHole)
+    | (ObjectExpression(_), ObjectExpression(_))
+    | (SpreadElement(_), SpreadElement(_))
+    | (TemplateLiteral(_, _), TemplateLiteral(_, _))
+    | (TaggedTemplateExpression(_, _), TaggedTemplateExpression(_, _))
+    | (MetaProperty(_, _), MetaProperty(_, _))
+    | (WhileStatement(_, _), WhileStatement(_, _))
+    | (DoWhileStatement(_, _), DoWhileStatement(_, _))
+    | (ForInStatement(_, _, _), ForInStatement(_, _, _))
+    | (SwitchStatement(_, _), SwitchStatement(_, _))
+    | (WithStatement(_, _), WithStatement(_, _))
+    | (ThrowStatement(_), ThrowStatement(_))
+    | (LabeledStatement(_, _), LabeledStatement(_, _))
+    | (DebuggerStatement, DebuggerStatement)
+    | (ArrayPattern(_), ArrayPattern(_))
+    | (ObjectPattern(_), ObjectPattern(_))
+    | (RestElement(_), RestElement(_))
+    | (AssignmentPattern(_, _), AssignmentPattern(_, _))
+    | (AwaitExpression(_), AwaitExpression(_)) => ()
+    _ => fail("unregistered semantic round-trip payload")
+  }
+  assert_eq(a.child_count(left), b.child_count(right))
+  for index in 0..<a.child_count(left) {
+    same_semantic_node(
+      before,
+      a.child_at(left, index),
+      after,
+      b.child_at(right, index),
+    )
+  }
+}
+
+///|
+/// Compare every reachable typed field, role, raw value, flag and edge after printing.
+///
+/// Coordinates and arena IDs change with whitespace. This comparison preserves
+/// all syntax payload and list/nullable semantics; its original tree must first
+/// pass the independent exact source/AST oracle.
+pub fn verify_round_trip(
+  before : @parser.ParseResult,
+  after : @parser.ParseResult,
+) -> Unit raise {
+  assert_eq(@ast.SCHEMA_VERSION, 12U)
+  assert_eq(@ast.NODE_KIND_COUNT, 66)
+  assert_false(before.has_errors())
+  assert_false(after.has_errors())
+  before.tree.validate()
+  after.tree.validate()
+  assert_eq(before.lang, after.lang)
+  assert_eq(before.source_type, after.source_type)
+  assert_eq(before.resource_management, after.resource_management)
+  same_semantic_node(before, before.tree.root(), after, after.tree.root())
+  assert_eq(before.comments().length(), after.comments().length())
+  for index in 0..<before.comments().length() {
+    let a = before.comments()[index]
+    let b = after.comments()[index]
+    assert_eq(a.kind, b.kind)
+    assert_eq(
+      before.source().slice(a.span).unwrap(),
+      after.source().slice(b.span).unwrap(),
+    )
+  }
+}

@@ -1,0 +1,271 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn successful(path : String) -> Json {
+  let record = @json.parse(@fs.read_file(path).text())
+  guard record is { "exit_code": Number(0.0, ..), .. } else {
+    abort("unsuccessful native command: " + path)
+  }
+  record
+}
+
+///|
+async fn command_result(path : String) -> Json {
+  guard successful(path) is { "stdout": String(output), .. } else {
+    abort("native stdout missing")
+  }
+  @json.parse(output)
+}
+
+///|
+/// Accept the whole function stage only from complete native source/test/time/memory evidence.
+async fn main {
+  guard @env.args()[1:] is [path] else {
+    abort("verify_function_stage <new-acceptance.json>")
+  }
+  assert_false(@fs.exists(path))
+  for name in ["native-debug", "native-release"] {
+    guard successful("docs/evidence/p2-03-07-" + name + ".json")
+      is { "stdout": String(output), .. } else {
+      abort("missing native tests")
+    }
+    for
+      required in [
+        "Total tests: 588, passed: 588, failed: 0.", "independent-function-model seed=0 sources=4008 policies=16032",
+        "function-transaction-fuzz sources=3 bytes=217 contexts=5208 budget-stops=0",
+        "function-sibling-storage statements=64 name-capacity=128 slot-capacity=128 scratch-capacity=128 rejected-arrows=64 checkpoints=64 work=61450 nodes=7426",
+        "function-recovery-full-ast sources=1 policies=8 byte-diagnostic=39..46",
+        "function-all-corpus groups=32 parens=true tokens=true nodes=75105 bytes=253351 using=384 await-using=128",
+      ] {
+      assert_true(
+        output.contains(required),
+        msg="missing executed native check: " + required,
+      )
+    }
+  }
+  guard @json.parse(@fs.read_file("_build/native-verification.json").text())
+    is Array(commands) &&
+    commands.length() == 16 else {
+    abort("native verification sequence incomplete")
+  }
+  for command in commands {
+    guard command is { "exit_code": Number(0.0, ..), .. } else {
+      abort("native verification failed")
+    }
+  }
+  let reference = command_result("docs/evidence/p2-03-07-reference-final.json")
+  guard reference
+    is {
+      "backend": String("native"),
+      "pairs": Number(36.0, ..),
+      "deferred_class_pairs": Number(3.0, ..),
+      "acceptance_matches": Number(36.0, ..),
+      "shape_checks": Number(38.0, ..),
+      "shape_required": Number(38.0, ..),
+      "round_trips": Number(76.0, ..),
+      "original_negative_pairs": Number(17.0, ..),
+      "exact_negative_diagnostic_span_sequences": Number(6.0, ..),
+      "exact_negative_recovery_programs": Number(4.0, ..),
+      "records": Array(reference_records),
+      ..
+    } else {
+    abort("complete positive/negative native reference evidence missing")
+  }
+  assert_eq(reference_records.length(), 36)
+  let generated = command_result(
+    "docs/evidence/p2-03-07-generated-initial.json",
+  )
+  guard generated
+    is {
+      "backend": String("native"),
+      "sources": Number(12024.0, ..),
+      "checked": Number(48096.0, ..),
+      "round_trips": Number(24048.0, ..),
+      "actual_nodes": Number(1086768.0, ..),
+      "records": Array(model_records),
+      ..
+    } else {
+    abort("independent generated field/role/round-trip evidence missing")
+  }
+  assert_eq(model_records.length(), 36)
+  let c = @json.parse(
+    @fs.read_file("docs/evidence/p2-03-07-c-audit.json").text(),
+  )
+  guard c
+    is {
+      "records": Array(probes),
+      "sizeof": {
+        "HotNode": Number(16.0, ..),
+        "Span": Number(8.0, ..),
+        "NodeData": Number(48.0, ..),
+        "Parsed": Number(16.0, ..),
+        ..
+      },
+      "arrow_layout": {
+        "GrammarFrame": Number(44.0, ..),
+        "ParserState": Number(116.0, ..),
+        "ParserCheckpoint": Number(288.0, ..),
+        "ArrowKey": Number(8.0, ..),
+        ..
+      },
+      ..
+    } else {
+    abort("compiled native representation missing")
+  }
+  assert_eq(probes.length(), 2)
+  let mut definitions = 0
+  let mut binding_start = false
+  for probe in probes {
+    guard probe
+      is { "exit_code": Number(0.0, ..), "excerpts": Array(excerpts), .. } else {
+      abort("C compilation failed")
+    }
+    for excerpt in excerpts {
+      if excerpt is { "has_direct_malloc": _, "text": String(text), .. } {
+        assert_true(text.has_prefix("static ") && text.has_suffix("}\n"))
+        definitions += 1
+        if text.contains("24resource__binding__start(") {
+          binding_start = true
+        }
+      }
+    }
+  }
+  assert_eq(definitions, 66)
+  assert_true(binding_start)
+  let summary = @json.parse(
+    @fs.read_file("docs/evidence/p2-03-07-summary.json").text(),
+  )
+  guard summary
+    is {
+      "task": String("P2-03.07"),
+      "backend": String("native"),
+      "raw_samples": Number(6000.0, ..),
+      "memory_processes": Number(6.0, ..),
+      "cli_entries": Number(5.0, ..),
+      "timing": Array(timing),
+      "memory": Array(memory),
+      ..
+    } else {
+    abort("complete native measurement evidence missing")
+  }
+  assert_eq(timing.length(), 30)
+  assert_eq(memory.length(), 2)
+  for row in timing {
+    guard row is { "statistics": { "count": Number(200.0, ..), .. }, .. } else {
+      abort("incomplete timing pools")
+    }
+  }
+  guard @json.parse(@fs.read_file("docs/evidence/p2-03-07-timing.json").text())
+    is { "records": Array(timings), .. } else {
+    abort("raw timing missing")
+  }
+  assert_eq(timings.length(), 12)
+  for record in timings {
+    guard record
+      is {
+        "exit_code": Number(0.0, ..),
+        "result": {
+          "resource_management": String("tc39-v1"),
+          "source_type": String("module"),
+          ..
+        },
+        ..
+      } else {
+      abort("measurement goal/extension lost")
+    }
+  }
+  guard @json.parse(@fs.read_file("docs/evidence/p2-03-07-memory.json").text())
+    is {
+      "resource_management": String("tc39-v1"),
+      "records": Array(processes),
+      ..
+    } else {
+    abort("native memory transitions missing")
+  }
+  let pids : Map[String, Unit] = Map([])
+  assert_eq(processes.length(), 6)
+  for process in processes {
+    guard process
+      is {
+        "pid": Number(pid, ..),
+        "exit_code": Number(0.0, ..),
+        "arguments": Array(arguments),
+        ..
+      } else {
+      abort("invalid memory process")
+    }
+    assert_true(arguments.contains("tc39-v1"))
+    assert_false(pids.contains(pid.to_string()))
+    pids[pid.to_string()] = ()
+  }
+  let hashes = @json.parse(
+    @fs.read_file("docs/evidence/p2-03-07-measured-inputs-check.json").text(),
+  )
+  guard hashes
+    is {
+      "manifest": String("docs/evidence/p2-03-07-measured-hashes.json"),
+      "checked": Number(checked, ..),
+      "files": Array(files),
+      ..
+    } else {
+    abort("measured fingerprints not rechecked")
+  }
+  guard @json.parse(
+      @fs.read_file("docs/evidence/p2-03-07-measured-hashes.json").text(),
+    )
+    is Array(inputs) else {
+    abort("measurement-before fingerprints missing")
+  }
+  assert_eq(checked, inputs.length().to_double())
+  assert_eq(files.length(), inputs.length())
+  assert_true(files.length() > 202)
+  for index, file in files {
+    guard file
+      is {
+        "path": String(actual_path),
+        "bytes": Number(bytes, ..),
+        "sha256": String(digest),
+        "unchanged": True,
+        ..
+      } else {
+      abort("changed measured input")
+    }
+    guard inputs[index]
+      is {
+        "path": String(expected_path),
+        "bytes": Number(expected_bytes, ..),
+        "sha256": String(expected_digest),
+        ..
+      } else {
+      abort("invalid before fingerprint")
+    }
+    assert_eq(actual_path, expected_path)
+    assert_eq(bytes, expected_bytes)
+    assert_eq(digest.to_lower(), expected_digest.to_lower())
+  }
+  let report : Json = {
+    "task": "P2-03.07",
+    "backend": "native",
+    "host": "Windows x64",
+    "baseline_commit": "e3d2020",
+    "native_debug_release_tests": 588,
+    "verification_commands": commands,
+    "reference": reference,
+    "generated": generated,
+    "c_audit": c,
+    "complete_c_definitions": definitions,
+    "summary": summary,
+    "measured_inputs_check": hashes,
+    "negative_boundary": "All 17 original negative acceptances and diagnostic/recovery deltas are recorded. Only 6 diagnostic span sequences and 4 recovery Programs are exact upstream matches. Full local source/AST/frontier/frame/anchor/budget invariants are independently tested. Three complete class fixtures remain mandatory P2-04.05 inputs.",
+    "boundary": "Whole function/pattern/arrow/suspension/method/head/resource grammar stage with actual native source/correctness/C/time/memory evidence. Full class/module/regexp/JS/TS, dynamic allocation/RC and cross-system gates remain required later work.",
+  }
+  @fs.write_file(path, report.stringify(indent=2), create_mode=CreateNew)
+  println("Verified P2-03.07 complete native function-stage evidence")
+}

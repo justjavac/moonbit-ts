@@ -23,6 +23,7 @@
 - [对象方法与访问器](docs/OBJECT_METHODS.md) 支持普通/async/generator/async generator、get/set、computed keys、unique parameters 与 lexical super properties。普通嵌套函数清除 super，箭头继承；对象方法拒绝 super call。`get()`/`set()`/`async()` 为普通方法名，setter 支持单个 default/destructuring 参数；最新验收状态见 PROGRESS。
 - Script/CommonJs 的 raw `use strict`、prologue membership、前置 legacy strings 与简单函数头的 retroactive strict 检查已实现；escaped/grouped/非 prologue 文字不激活 strict。Sloppy if/label 的普通 Annex B function 位置接受，strict 拒绝；printer 在省略 paren nodes 时恢复避免误激活 directive 的分组。
 - [Statement oracle](docs/STATEMENT_TESTING.md) 已通过 12 个固定 Yuku pairs、19,008 个独立生成 AST/span/role 检查和 9,504 次打印往返；恢复/预算/字节变异另验证 768/3,174/6,048 次有界组合。
+- [Function oracle](docs/FUNCTION_TESTING.md) 已核对36个完整正负源的接受结果、38次成功reference AST、48,096次独立生成检查和24,048次逐字段打印往返；5,208次事务变异与参数存储复用通过。588双模式测试、6,000raw samples/六memory PID/双C ABI/235指纹复验通过，P2-03父项完成；负例恢复差异和综合语料的非线性性能增长继续按PROGRESS跟踪。
 - [资源管理扩展](docs/RESOURCE_MANAGEMENT.md) 固定 TC39 draft 字节/SHA256，默认关闭；显式 `resource_management=Tc39V1` / `--resource-management tc39-v1` 支持 using/await-using、完整 heads/for-await 和共享 AST/printer。Script 顶层、单条语句位置、名称/initializer/Await/lookahead 按固定规则检查；释放转换与类型协议继续由后续阶段实现。示例：[heads_resources.js](examples/heads_resources.js)。
 - 原生 CLI 支持 parse / print、--help / --version；成功 0、语法错误 1、参数或 I/O 错误 2。
 - native 文件 / 计时 / 子进程探针已验证；基准驱动保存原始样本，支持构建、完整释放、批量和新进程调用。

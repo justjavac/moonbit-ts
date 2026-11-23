@@ -1,0 +1,259 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+}
+----
+
+///|
+let commit = "f215d1f25322751162ec46219dfde5c7314396c4"
+
+///|
+let base = "third_party/yuku_functions"
+
+///|
+fn selections() -> Array[(String, String, String)] {
+  let js = "test/parser/misc/js/"
+  let result : Array[(String, String, String)] = []
+  for
+    name in [
+      "async-function", "async-function-call", "async-function-call-with-arguments",
+      "async-function-call-with-spread-arguments", "async-function-escaped-keyword",
+      "async-function-line-terminator-1", "async-function-line-terminator-2", "async-function-reserved-binding",
+      "async-arrow-function-line-terminator-1", "async-arrow-function-line-terminator-2",
+      "async-call-await-identifier", "await-expression-in-non-async-arrow-function",
+      "await-id-in-non-async-arrow-function", "yield-expression-in-arrow-function",
+      "yield-id-in-arrow-function", "new-async-function", "new-async-function-line-terminator",
+      "new-async-arrow-function-1", "new-async-arrow-function-2", "operator-after-arrow-function",
+      "regex-after-arrow-function", "arrow-parameter-parenthesized-with-computed-key",
+      "shorthand-default-outside-pattern", "rest-trailing-comma-nested", "for-head-in-operator",
+      "for-in-initializer", "for-of-let-lhs-invalid", "for-using-with-line-terminator",
+      "using-identifier-contexts", "using-var", "await-using-contexts",
+    ] {
+    result.push((js, name, "script"))
+  }
+  for
+    name in [
+      "await-exponentiation-left", "for-await-errors", "module-for-in-initializer",
+      "await-using-lexical-error",
+    ] {
+    result.push((js, name, "module"))
+  }
+  for name in ["using-declaration", "await-as-identifier"] {
+    result.push((js + "commonjs/", name, "commonjs"))
+  }
+  for name in ["array-destructure-mid", "object-destructure-mid"] {
+    result.push(("test/parser/misc/comments/", name, "script"))
+  }
+  result
+}
+
+///|
+async fn digest(path : String) -> String {
+  let windows = @env.get_env_var("OS") == Some("Windows_NT")
+  let output = if windows {
+    @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+  } else {
+    @shell.Cmd("shasum", ["-a", "256", path]).output()
+  }
+  output.check()
+  for line in output.stdout().split("\n") {
+    let value = line.trim().to_owned()
+    let value = if !windows && value.length() >= 64 {
+      value[:64].to_owned()
+    } else {
+      value
+    }
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      return value.to_lower()
+    }
+  }
+  abort("missing original fixture SHA256")
+}
+
+///|
+async fn blob(repository : String, path : String) -> Bytes {
+  let output = @shell.Cmd("git", ["-C", repository, "show", commit + ":" + path]).output()
+  output.check()
+  output.stdout_bytes()
+}
+
+///|
+fn contains_class(value : Json) -> Bool {
+  match value {
+    Object(fields) => {
+      if fields.get("type") is Some(String(kind)) && kind.has_prefix("Class") {
+        return true
+      }
+      for _, child in fields {
+        if contains_class(child) {
+          return true
+        }
+      }
+      false
+    }
+    Array(values) => values.iter().any(contains_class)
+    _ => false
+  }
+}
+
+///|
+async fn save_blob(repository : String, path : String, bytes : Bytes) -> Json {
+  let target = base + "/upstream/" + path
+  let parts = target.split("/").to_array()
+  let directory = parts[:parts.length() - 1]
+    .map(part => part.to_owned())
+    .join("/")
+  @fs.mkdir(directory, recursive=true, allow_exist=true)
+  if @fs.exists(target) {
+    assert_eq(@fs.read_file(target).binary(), bytes)
+  } else {
+    @fs.write_file(target, bytes, create_mode=CreateNew)
+  }
+  {
+    "upstream_path": path,
+    "path": target,
+    "bytes": bytes.length(),
+    "sha256": digest(target),
+    "export_command": ["git", "-C", repository, "show", commit + ":" + path],
+    "exit_code": 0,
+  }
+}
+
+///|
+/// Pin complete positive and negative function-stage blobs without text conversion.
+async fn main {
+  let manifest = base + "/manifest.json"
+  match @env.args()[1:] {
+    [mode, repository] if mode is ("--inspect" | "--import") => {
+      if mode == "--import" {
+        assert_false(@fs.exists(manifest))
+      }
+      let cases : Array[Json] = []
+      let deferred : Array[Json] = []
+      let files : Array[Json] = []
+      let mut accepted = 0
+      for (prefix, name, goal) in selections() {
+        let source = prefix +
+          name +
+          (if goal == "module" { ".module.js" } else { ".js" })
+        let snapshot = prefix + "snapshots/" + name + ".snapshot.json"
+        let source_bytes = blob(repository, source)
+        let snapshot_bytes = blob(repository, snapshot)
+        guard @json.parse(@utf8.decode(snapshot_bytes))
+          is { "program": program, "diagnostics": Array(diagnostics), .. } else {
+          abort("missing complete original snapshot")
+        }
+        let success = diagnostics.length() == 0
+        let class_scope = contains_class(program)
+        if success && !class_scope {
+          accepted += 1
+        }
+        println(
+          "\{goal} \{name}: expected_accepted=\{success} diagnostics=\{diagnostics.length()} bytes=\{source_bytes.length()}",
+        )
+        if mode == "--inspect" {
+          println(@utf8.decode(source_bytes))
+          println(program.stringify())
+        } else {
+          files.push(save_blob(repository, source, source_bytes))
+          files.push(save_blob(repository, snapshot, snapshot_bytes))
+        }
+        let entry : Json = {
+          "source": base + "/upstream/" + source,
+          "snapshot": base + "/upstream/" + snapshot,
+          "source_type": goal,
+          "preserve_parens": true,
+          "resource_management": "tc39-v1",
+          "expected_accepted": success,
+          "expected_diagnostics": diagnostics.length(),
+          "native_expected_accepted": success && name != "using-var",
+          "shape_source_type": if name == "using-var" {
+            "commonjs"
+          } else {
+            goal
+          },
+          "compatibility": if name == "using-var" {
+            "Pinned Tc39V1 forbids UsingDeclaration at Script root; Yuku's original source accepts it. Native Script must reject InvalidResourceScope, while explicit CommonJs wrapper semantics allow full AST shape comparison. Original source/goal/snapshot are retained."
+          } else {
+            "Same registered syntax goal; negative diagnostics/recovery are checked separately from successful AST snapshots."
+          },
+        }
+        if class_scope {
+          deferred.push({
+            "entry": entry,
+            "required_task": "P2-04.05",
+            "reason": "Complete original source contains ClassDeclaration/ClassExpression; preserve all bytes and validate after class dependencies, without extracting only functions.",
+          })
+        } else {
+          cases.push(entry)
+        }
+      }
+      if mode == "--import" {
+        files.push(
+          save_blob(repository, "LICENSE", blob(repository, "LICENSE")),
+        )
+        let report : Json = {
+          "task": "P2-03.07",
+          "commit": commit,
+          "license": "MIT",
+          "cases": cases,
+          "deferred": deferred,
+          "files": files,
+          "accepted": accepted,
+          "rejected": cases.length() - accepted,
+          "coordinate_boundary": "Original binary Git blobs; no source/newline normalization. The native driver validates UTF16-to-byte coordinates and records any explicit recovery representation differences.",
+          "oracle_boundary": "All selected complete positive and negative inputs are registered before adapting the comparator. Class/export/TS fixtures belong to later required tasks. Importing snapshots is not a grammar or native acceptance result.",
+        }
+        @fs.write_file(
+          manifest,
+          report.stringify(indent=2),
+          create_mode=CreateNew,
+        )
+      }
+      println(
+        "Registered \{cases.length()} in-scope original function-stage pairs: \{accepted} accepted / \{cases.length() - accepted} rejected; \{deferred.length()} complete class sources deferred to P2-04.05",
+      )
+    }
+    ["--check"] => {
+      guard @json.parse(@fs.read_file(manifest).text())
+        is {
+          "commit": String(actual),
+          "files": Array(files),
+          "cases": Array(cases),
+          "deferred": Array(deferred),
+          ..
+        } else {
+        abort("missing function-stage manifest")
+      }
+      assert_eq(actual, commit)
+      assert_eq(cases.length() + deferred.length(), selections().length())
+      assert_eq(files.length(), selections().length() * 2 + 1)
+      for file in files {
+        guard file
+          is {
+            "path": String(path),
+            "bytes": Number(size, ..),
+            "sha256": String(hash),
+            ..
+          } else {
+          abort("invalid original fixture fingerprint")
+        }
+        assert_eq(@fs.read_file(path).binary().length().to_double(), size)
+        assert_eq(digest(path), hash)
+      }
+      println(
+        "Verified \{cases.length()} original function-stage pairs / \{files.length()} fingerprints",
+      )
+    }
+    _ =>
+      abort(
+        "lock_function_fixtures --inspect <yuku-repository> | --import <yuku-repository> | --check",
+      )
+  }
+}

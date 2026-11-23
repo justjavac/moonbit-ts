@@ -49,6 +49,7 @@ fn main raise {
     ["suspension", .. args] => ("suspension", args)
     ["methods", .. args] => ("methods", args)
     ["heads", .. args] => ("heads", args)
+    ["all-functions", .. args] => ("all-functions", args)
     _ => ("p0", args)
   }
   if args is ["fixture", count] {
@@ -73,6 +74,7 @@ fn main raise {
       "suspension" => @frontend.suspension_corpus(groups).unwrap()
       "methods" => @frontend.object_method_corpus(groups).unwrap()
       "heads" => @frontend.head_resource_corpus(groups).unwrap()
+      "all-functions" => @frontend.function_all_corpus(groups).unwrap()
       _ => @frontend.corpus(groups).unwrap()
     }
     let source = @ts.SourceText(
@@ -85,7 +87,8 @@ fn main raise {
     } else {
       Module
     }
-    let resource_management : @ts.ResourceManagement = if mode == "heads" {
+    let resource_management : @ts.ResourceManagement = if mode
+      is ("heads" | "all-functions") {
       Tc39V1
     } else {
       Disabled
@@ -147,6 +150,7 @@ fn main raise {
     "suspension" => @frontend.suspension_corpus(groups).unwrap()
     "methods" => @frontend.object_method_corpus(groups).unwrap()
     "heads" => @frontend.head_resource_corpus(groups).unwrap()
+    "all-functions" => @frontend.function_all_corpus(groups).unwrap()
     _ => @frontend.corpus(groups).unwrap()
   }
   let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
@@ -163,7 +167,11 @@ fn main raise {
       source_type~,
       comments=policy,
       tokens~,
-      resource_management=if mode == "heads" { Tc39V1 } else { Disabled },
+      resource_management=if mode is ("heads" | "all-functions") {
+        Tc39V1
+      } else {
+        Disabled
+      },
     )
   }
   let baseline = parse()
@@ -189,6 +197,7 @@ fn main raise {
     "suspension" => 483
     "methods" => 574
     "heads" => 483
+    "all-functions" => 2347
     _ => 23
   }
   assert_eq(baseline.tree.node_count(), groups * nodes_per_group + 1)
@@ -269,6 +278,8 @@ fn main raise {
       "methods" =>
         "p2-03-05-native-object-method-parser-and-printer-not-full-js"
       "heads" => "p2-03-06-native-head-resource-parser-and-printer-not-full-js"
+      "all-functions" =>
+        "p2-03-07-native-combined-function-stage-parser-and-printer-not-full-js"
       "expressions" =>
         "p2-01-10-native-ordinary-expression-parser-and-printer-not-full-js"
       _ => "actual-p0-js-parser-and-byte-printer-not-full-language"
@@ -278,7 +289,7 @@ fn main raise {
     } else {
       "module"
     },
-    resource_management: if mode == "heads" {
+    resource_management: if mode is ("heads" | "all-functions") {
       "tc39-v1"
     } else {
       "off"

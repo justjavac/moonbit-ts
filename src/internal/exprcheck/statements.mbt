@@ -48,20 +48,6 @@ fn verify_statement_node(
       same_span(expected, span, "BlockStatement")
       list_nodes(result, body, value["body"])
     }
-    FunctionDeclaration(name, types, parameters, return_type, body) => {
-      let value = fields(expected, [
-        "type", "start", "end", "id", "generator", "async", "params", "body", "expression",
-      ])
-      same_span(expected, span, "FunctionDeclaration")
-      assert_eq(types.length(), 0)
-      assert_true(return_type is None)
-      nullable_node(result, name, value["id"])
-      list_nodes(result, parameters, value["params"])
-      verify_node(result, body, value["body"])
-      bool_field(false, value["generator"])
-      bool_field(false, value["async"])
-      bool_field(false, value["expression"])
-    }
     EmptyStatement | DebuggerStatement => {
       ignore(fields(expected, ["type", "start", "end"]))
       same_span(
@@ -213,6 +199,6 @@ fn verify_statement_node(
       assert_true(reference["value"] is Null)
       assert_eq(tree.raw_text(id), @utf8.encode(text(reference["raw"]))[:])
     }
-    _ => fail("node kind is outside the locked reference adapter")
+    _ => verify_function_pattern_node(result, id, expected)
   }
 }

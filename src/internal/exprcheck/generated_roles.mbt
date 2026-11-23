@@ -2,7 +2,7 @@
 fn expected_roles(
   value : Json,
   role : @ast.IdentifierRole,
-  output : Map[String, @ast.IdentifierRole],
+  output : Map[String, Array[@ast.IdentifierRole]],
 ) -> Unit raise {
   match value {
     Object(fields) => {
@@ -16,19 +16,45 @@ fn expected_roles(
           fail("missing model identifier span")
         }
         let key = "\{start}:\{end}"
-        assert_false(
-          output.contains(key),
-          msg="model identifiers must have unique source occurrences",
-        )
-        output[key] = role
+        match output.get(key) {
+          Some(roles) => roles.push(role)
+          None => output[key] = [role]
+        }
       }
       for key, child in fields {
         let child_role : @ast.IdentifierRole = if (
             kind == "VariableDeclarator" && key == "id"
           ) ||
-          (kind == "FunctionDeclaration" && key is ("id" | "params")) ||
+          (
+            kind
+            is ("FunctionDeclaration"
+            | "FunctionExpression"
+            | "ArrowFunctionExpression") &&
+            key is ("id" | "params")
+          ) ||
           (kind == "CatchClause" && key == "param") {
           Binding
+        } else if (kind == "ArrayPattern" && key == "elements") ||
+          (kind == "ObjectPattern" && key == "properties") ||
+          (kind == "AssignmentPattern" && key == "left") ||
+          (kind == "RestElement" && key == "argument") {
+          role
+        } else if kind == "Property" && key == "value" {
+          role
+        } else if kind == "Property" && key == "key" {
+          if fields.get("computed") is Some(True) {
+            Reference
+          } else {
+            Name
+          }
+        } else if kind == "MemberExpression" && key == "property" {
+          if fields.get("computed") is Some(True) {
+            Reference
+          } else {
+            Name
+          }
+        } else if kind == "MetaProperty" && key is ("meta" | "property") {
+          Name
         } else if kind
           is ("LabeledStatement" | "BreakStatement" | "ContinueStatement") &&
           key == "label" {
@@ -57,7 +83,7 @@ pub fn verify_generated_snapshot(
   guard expected is { "program": program, .. } else {
     fail("missing model program")
   }
-  let roles : Map[String, @ast.IdentifierRole] = Map([])
+  let roles : Map[String, Array[@ast.IdentifierRole]] = Map([])
   expected_roles(program, Reference, roles)
   for index in 0..<result.tree.node_count() {
     let id = @ast.NodeId::from_index(index).unwrap()
@@ -65,8 +91,17 @@ pub fn verify_generated_snapshot(
       let span = result.tree.span(id)
       let key = "\{span.start.to_double()}:\{span.end.to_double()}"
       assert_true(roles.contains(key), msg="unexpected actual identifier")
-      assert_eq(result.tree.identifier_role(id), roles[key])
-      ignore(roles.remove(key))
+      let expected = roles[key]
+      let actual = result.tree.identifier_role(id)
+      guard expected.search(actual) is Some(index) else {
+        fail(
+          "identifier role mismatch at \{key}: \{Repr(actual)} vs \{Repr(expected)}",
+        )
+      }
+      ignore(expected.remove(index))
+      if expected.is_empty() {
+        ignore(roles.remove(key))
+      }
     }
   }
   assert_eq(roles.length(), 0, msg="model identifiers must all be present")

@@ -9,6 +9,8 @@ import {
 // Values
 pub fn generate(UInt64, source_type~ : @parser.SourceType, preserve_parens~ : Bool) -> Array[Case]
 
+pub fn generate_functions(UInt64, source_type~ : @parser.SourceType, preserve_parens~ : Bool, resource_management? : @parser.ResourceManagement) -> Array[Case]
+
 // Errors
 
 // Types and methods
@@ -18,6 +20,7 @@ pub struct Case {
   expected : @json.Json
   source_type : @parser.SourceType
   preserve_parens : Bool
+  resource_management : @parser.ResourceManagement
 }
 pub fn Case::snapshot(Self, comments? : Bool) -> @json.Json
 

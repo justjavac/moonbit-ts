@@ -73,6 +73,8 @@ async fn main {
     ["suspension"] => ("p2-03-04", "P2-03.04", "suspension", [1, 16, 128], 483)
     ["methods"] => ("p2-03-05", "P2-03.05", "methods", [1, 16, 128], 574)
     ["heads"] => ("p2-03-06", "P2-03.06", "heads", [1, 16, 128], 483)
+    ["all-functions"] =>
+      ("p2-03-07", "P2-03.07", "all-functions", [1, 4, 32], 2347)
     _ =>
       abort(
         "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",
