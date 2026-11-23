@@ -57,7 +57,12 @@ fn empty_tree(source : @source.SourceText) -> @ast.Tree {
 /// and lexical HomeObject: super properties are allowed, direct super calls are
 /// forbidden. Ordinary nested functions clear super; arrows inherit it. Computed
 /// keys use caller permissions and require grouping for comma expressions.
-/// Complete private/class/module/export contexts, regexp patterns and
+/// Class declarations/expressions accept nullable name/heritage and empty or
+/// semicolon-only bodies. Classes are strict; heritage is a caller-parameterized
+/// LeftHandSideExpression, including grouped +In and suspension/meta/super
+/// permissions. Frames and shared temporary frontiers are restored on completion
+/// or work stops. Arrow parameter covers check class heritage suspension islands.
+/// Full class members/private/static, module/export contexts, regexp patterns and
 /// JS/TS/JSX remain later work.
 /// Syntax failures are diagnostics;
 /// work-budget failures return an empty Program with a structural error.

@@ -119,6 +119,8 @@ fn Printer::expression(
     NullLiteral => self.write(b"null")
     ThisExpression => self.write(b"this")
     SuperExpression => self.write(b"super")
+    ClassExpression(name, super_class, body) =>
+      self.class_definition(name, super_class, body, require_name=false)
     ArrowFunctionExpression(types, parameters, return_type, body, expression) =>
       self.arrow(id, types, parameters, return_type, body, expression, parent)
     FunctionExpression(name, types, parameters, return_type, body) => {
@@ -614,6 +616,8 @@ fn Printer::statement(
       self.indent()
       self.write(b"}")
     }
+    ClassDeclaration(name, super_class, body) =>
+      self.class_definition(name, super_class, body, require_name=true)
     FunctionDeclaration(name, types, parameters, return_type, body) =>
       self.function(
         id,

@@ -1,7 +1,7 @@
 ///|
 /// Print the supported CLI commands.
 fn usage() -> String {
-  "moonbit-ts native prototype\nUsage: mbts --help | --version\n       mbts parse <file> [--summary] [--tokens] [--comments collect|skip]\n       mbts print <file> [--compact] [--comments collect|skip]\nOptions: --lang js|ts|jsx|tsx --source-type module|script|commonjs\n         --resource-management off|tc39-v1 (default off; tc39-v1 grammar pending)\nThe current grammar is the documented JavaScript subset.\n"
+  "moonbit-ts native prototype\nUsage: mbts --help | --version\n       mbts parse <file> [--summary] [--tokens] [--comments collect|skip]\n       mbts print <file> [--compact] [--comments collect|skip]\nOptions: --lang js|ts|jsx|tsx --source-type module|script|commonjs\n         --resource-management off|tc39-v1 (default off)\nThe current grammar is the documented JavaScript subset.\n"
 }
 
 ///|

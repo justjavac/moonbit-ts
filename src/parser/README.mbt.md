@@ -2,6 +2,25 @@
 
 parse 的输入为 owning SourceText，内存入口显式指定 Lang，默认 SourceType 为 Module。返回 ParseResult 拥有 AST、SourceText 和结构化诊断，tokens / comments 是只读视图。默认 comments = Collect、tokens = false、preserve_parens = true。
 
+Class declaration/expression、named/anonymous、LHS heritage、空body与semicolon已接入；类名/heritage/body使用strict，heritage按caller继承Await/Yield/new.target/super与参数义务，退出或work停止恢复caller frame。单条statement位置拒绝class declaration，普通declaration必须有名字；完整members/private/static仍按P2-04子项实现，未支持内容保留诊断和恢复节点。详见 [class合同](../../docs/CLASSES.md)。
+
+```mbt check
+///|
+test "native class strict frame restores its outer sloppy script" {
+  let source = @source.SourceText(
+    b"class C extends Base{};with(obj);",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript, source_type=Script)
+  assert_false(result.has_errors())
+  result.tree.validate()
+  assert_eq(
+    result.tree.kind(result.tree.child_at(result.tree.root(), 0)),
+    ClassDeclaration,
+  )
+}
+```
+
 顶层和 block 共用 source-order statement-list 入口；block 的 `}` 由所属 block 消费，EOF 缺失闭合符的恢复 block span 覆盖到 EOF，包括尾部 trivia。顶层多余 `}` 保存一个消费实际字节的 ErrorNode，并继续后续 statements。显式 semicolon 延长 statement span；EOF、closing brace 或 LineTerminator 的 ASI 不制造 EmptyStatement。表达式先消费合法 continuation，因此 `a\n(b)`、`a\n[b]` 和 `a\n/r/g` 仍分别是 call、member 和 division，`a\n++b` 则拆为两条语句。Strict directives、函数/复杂参数、普通/async arrows、async/generator/await/yield、对象 methods/accessors/HomeObject 与既有 Annex B 位置已接入；完整 class/for-head 和交叉 contexts 继续按依赖验收。
 
 Root 与 function body 的 prologue 只接受未扩展的 StringLiteral expression statements；精确无转义的 `use strict` 激活 strict。转义、分组、非 prologue 的相同文字不激活，普通 block 也不是 directive scope。所有前置 legacy strings、函数名称和参数 binding names 在 strict 激活后补查；strict 或 non-simple 参数拒绝 canonical duplicates，non-simple 参数禁止直接 use-strict directive，即使外层已经 strict。内层函数退出恢复外层 strict。Sloppy if/else 与 label 允许普通 function declarations，loop/with 基础 Statement 仍拒绝。

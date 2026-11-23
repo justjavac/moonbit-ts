@@ -199,6 +199,7 @@ fn Tree::validate_payload(
     | PrivateIdentifier
     | Program
     | Block
+    | ClassBody
     | SequenceExpression
     | ArrayExpression
     | ObjectExpression
@@ -236,6 +237,21 @@ fn Tree::validate_payload(
     _ => ()
   }
   match self.data(id) {
+    ClassDeclaration(name, _, body) | ClassExpression(name, _, body) => {
+      if name is Some(name) && !(self.kind(name) is (Identifier | ErrorNode)) {
+        raise InvalidPayload
+      }
+      if self.kind(body) != ClassBody {
+        raise InvalidPayload
+      }
+    }
+    ClassBody(members) =>
+      for index in 0..<members.length() {
+        if self.kind(self.list_at(members, index)) != ErrorNode ||
+          (self.flags(id) & RECOVERED) == 0U {
+          raise InvalidPayload
+        }
+      }
     RegExpLiteral(raw, _) | TemplateElement(raw, _, _) =>
       if self.source.slice(raw) is None ||
         raw.start < span.start ||

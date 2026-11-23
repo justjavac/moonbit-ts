@@ -1,6 +1,6 @@
 ///|
 test "resource declaration identities and iteration bits use existing direct payloads" {
-  assert_eq(@ast.SCHEMA_VERSION, 12U)
+  assert_eq(@ast.SCHEMA_VERSION, 13U)
   for
     (kind, id, spelling) in [
       (@ast.VariableKind::Var, 1U, "var"),

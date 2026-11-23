@@ -75,6 +75,8 @@ async fn main {
     ["heads"] => ("p2-03-06", "P2-03.06", "heads", [1, 16, 128], 483)
     ["all-functions"] =>
       ("p2-03-07", "P2-03.07", "all-functions", [1, 4, 32], 2347)
+    ["class-headers"] =>
+      ("p2-04-01", "P2-04.01", "class-headers", [1, 16, 128], 291)
     _ =>
       abort(
         "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",
@@ -234,9 +236,10 @@ async fn main {
       "private_after_release_delta": after,
     })
   }
-  let c = @json.parse(
-    @fs.read_file("docs/evidence/\{task}-c-audit.json").text(),
-  )
+  let c_path = "docs/evidence/\{task}-c-audit" +
+    (if task == "p2-04-01" { suffix } else { "" }) +
+    ".json"
+  let c = @json.parse(@fs.read_file(c_path).text())
   guard c
     is {
       "records": Array(probes),
@@ -267,6 +270,7 @@ async fn main {
     "raw_samples": 6000,
     "memory_processes": 6,
     "cli_entries": cli.length(),
+    "c_audit_path": c_path,
     "timing": timing_rows,
     "memory": memory_rows,
   }

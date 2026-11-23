@@ -79,17 +79,20 @@ async fn main {
   let path = "docs/evidence/\{task}-c-audit\{suffix}.json"
   assert_false(@fs.exists(path), msg="C evidence already exists")
   let compiler = "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe"
-  let grammar_frame_size = if task is ("p2-03-05" | "p2-03-06" | "p2-03-07") {
+  let grammar_frame_size = if task
+    is ("p2-03-05" | "p2-03-06" | "p2-03-07" | "p2-04-01") {
     44
   } else {
     36
   }
-  let parser_state_size = if task is ("p2-03-05" | "p2-03-06" | "p2-03-07") {
+  let parser_state_size = if task
+    is ("p2-03-05" | "p2-03-06" | "p2-03-07" | "p2-04-01") {
     116
   } else {
     108
   }
-  let parser_checkpoint_size = if task is ("p2-03-05" | "p2-03-06" | "p2-03-07") {
+  let parser_checkpoint_size = if task
+    is ("p2-03-05" | "p2-03-06" | "p2-03-07" | "p2-04-01") {
     288
   } else {
     280
@@ -177,7 +180,12 @@ async fn main {
         ""
       })
     let assertions = (if task
-        is ("p2-03-03" | "p2-03-04" | "p2-03-05" | "p2-03-06" | "p2-03-07") &&
+        is ("p2-03-03"
+        | "p2-03-04"
+        | "p2-03-05"
+        | "p2-03-06"
+        | "p2-03-07"
+        | "p2-04-01") &&
         name == "frontend" {
         (
           #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser9Arguments) == 40, "Arguments ABI");
@@ -630,7 +638,13 @@ async fn main {
         })
       }
     }
-    if task is ("p2-03-03" | "p2-03-04" | "p2-03-05" | "p2-03-06" | "p2-03-07") &&
+    if task
+      is ("p2-03-03"
+      | "p2-03-04"
+      | "p2-03-05"
+      | "p2-03-06"
+      | "p2-03-07"
+      | "p2-04-01") &&
       name == "frontend" {
       for
         marker in [
@@ -708,7 +722,7 @@ async fn main {
         })
       }
     }
-    if task is ("p2-03-04" | "p2-03-05" | "p2-03-06" | "p2-03-07") &&
+    if task is ("p2-03-04" | "p2-03-05" | "p2-03-06" | "p2-03-07" | "p2-04-01") &&
       name == "frontend" {
       let awaited = function_body(
         source, "_M0MP39justjavac2ts3ast7Builder25await__expression_2einner(",
@@ -749,7 +763,8 @@ async fn main {
         })
       }
     }
-    if task is ("p2-03-05" | "p2-03-06" | "p2-03-07") && name == "frontend" {
+    if task is ("p2-03-05" | "p2-03-06" | "p2-03-07" | "p2-04-01") &&
+      name == "frontend" {
       for
         marker in [
           "_M0MP39justjavac2ts6parser7Context14object__method(", "_M0MP39justjavac2ts6parser7Context16object__property(",
@@ -780,14 +795,14 @@ async fn main {
         }
         if marker.contains("arrow__key(") {
           assert_true(
-            if task is ("p2-03-06" | "p2-03-07") {
+            if task is ("p2-03-06" | "p2-03-07" | "p2-04-01") {
               body.contains("->$22") && body.contains("->$23")
             } else {
               body.contains("->$21") && body.contains("->$22")
             },
           )
           assert_true(body.contains("16384u") && body.contains("32768u"))
-          if task is ("p2-03-06" | "p2-03-07") {
+          if task is ("p2-03-06" | "p2-03-07" | "p2-04-01") {
             assert_true(body.contains("->$14") && body.contains("65536u"))
           }
           assert_false(body.contains("moonbit_malloc("))
@@ -803,7 +818,7 @@ async fn main {
         })
       }
     }
-    if task is ("p2-03-06" | "p2-03-07") && name == "frontend" {
+    if task is ("p2-03-06" | "p2-03-07" | "p2-04-01") && name == "frontend" {
       excerpts.push(
         excerpt(source, "struct _M0TP39justjavac2ts6parser7Context {", 52),
       )
@@ -850,7 +865,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-03-07" && name == "frontend" {
+    if task is ("p2-03-07" | "p2-04-01") && name == "frontend" {
       let marker = "_M0FP39justjavac2ts6parser24resource__binding__start("
       let body = function_body(source, marker)
       assert_false(body.contains("moonbit_malloc("))
@@ -862,6 +877,33 @@ async fn main {
         "has_direct_malloc": false,
         "text": body,
       })
+    }
+    if task == "p2-04-01" && name == "frontend" {
+      for
+        marker in [
+          "_M0MP39justjavac2ts6parser7Context17class__definition(", "_M0MP39justjavac2ts6parser7Context15class__contents(",
+          "_M0MP39justjavac2ts6parser7Context11class__body(", "_M0MP39justjavac2ts6parser7Context26unsupported__class__member(",
+          "_M0MP39justjavac2ts3ast7Builder13class__record(", "_M0MP39justjavac2ts3ast7Builder19class__body_2einner(",
+          "_M0MP39justjavac2ts3ast7Builder25class__expression_2einner(", "_M0MP39justjavac2ts3ast7Builder26class__declaration_2einner(",
+          "_M0MP39justjavac2ts7codegen7Printer17class__definition(",
+        ] {
+        let body = function_body(source, marker)
+        assert_false(
+          body.contains(
+            "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts6parser7Context)",
+          ),
+        )
+        assert_false(
+          body.contains(
+            "moonbit_malloc(sizeof(struct _M0TP39justjavac2ts3ast4Tree)",
+          ),
+        )
+        excerpts.push({
+          "marker": marker,
+          "has_direct_malloc": body.contains("moonbit_malloc("),
+          "text": body,
+        })
+      }
     }
     records.push({
       "name": name,
@@ -890,7 +932,12 @@ async fn main {
     },
     "boundary": "Compile-time ABI assertions on both real generated executables; typed projection is a 48-byte transient value, not the 16-byte stored hot record. Static absence of NodeData heap/benchmark boxing and presence of scalar-value arrays; not measured allocation/RC counts or CPU profiling.",
     "arrow_layout": if task
-      is ("p2-03-03" | "p2-03-04" | "p2-03-05" | "p2-03-06" | "p2-03-07") {
+      is ("p2-03-03"
+      | "p2-03-04"
+      | "p2-03-05"
+      | "p2-03-06"
+      | "p2-03-07"
+      | "p2-04-01") {
       {
         "GrammarFrame": grammar_frame_size,
         "ParserState": parser_state_size,
@@ -906,6 +953,11 @@ async fn main {
       }
     } else {
       { "note": "Not an arrow layout audit." }
+    },
+    "class_note": if task == "p2-04-01" {
+      "Both actual native C units compile ABI assertions for HotNode16/Span8/IndexRange8/NodeData48; frontend retains Parsed16/GrammarFrame44/ParserState116/ParserCheckpoint288/Token16/ParameterSlot16. Nine complete class parser/builder/printer definitions supplement the prior sixty-six complete function-stage definitions. Class names and heritage use scalar nullable IDs, body a required ID; no class extras record or new Context field is introduced. Class error cleanup uses the compiler's errdefer path. No saved class body allocates a per-class Context or temporary Tree; called functions, diagnostics, array growth, RC and full-call-chain allocation/CPU costs still need dynamic profiling. Full member/private/static/decorator/TS and cross-system acceptance remain later work."
+    } else {
+      Json::null()
     },
     "heads_note": if task is ("p2-03-06" | "p2-03-07") {
       "The actual native C units retain HotNode16/Span8/IndexRange8/NodeData48. Frontend retains GrammarFrame44/ParserState116/ParserCheckpoint288, Parsed16, Token16, ParameterSlot16 and ArrowKey8. ResourceManagement is one immutable scalar Context field; resource scope is supplied by the statement-list owner and the cache adds bit16. Using4/AwaitUsing5 reuse VariableStatement payloads while FOR_AWAIT remains independent. Seventeen complete head/resource/name/printer definitions supplement the forty-eight transaction/function/method definitions. starts_resource/resource_second have no direct malloc, AST builder call or buffer-copy helper; variables keeps the first original Token inline and starts shared name storage only for patterns or multiple declarators. Called functions, growth, diagnostics, canonical decoding and RC still require dynamic profiling."

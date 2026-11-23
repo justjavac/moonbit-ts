@@ -101,6 +101,11 @@ fn same_semantic_node(
       assert_eq(params_a.length(), params_b.length())
       assert_eq(expression_a, expression_b)
     }
+    (ClassDeclaration(name_a, super_a, _), ClassDeclaration(name_b, super_b, _))
+    | (ClassExpression(name_a, super_a, _), ClassExpression(name_b, super_b, _)) => {
+      same_optional(name_a, name_b)
+      same_optional(super_a, super_b)
+    }
     (YieldExpression(x, delegate_a), YieldExpression(y, delegate_b)) => {
       same_optional(x, y)
       assert_eq(delegate_a, delegate_b)
@@ -129,6 +134,7 @@ fn same_semantic_node(
     | (ParenthesizedExpression(_), ParenthesizedExpression(_))
     | (ExpressionStatement(_), ExpressionStatement(_))
     | (Block(_), Block(_))
+    | (ClassBody(_), ClassBody(_))
     | (EmptyStatement, EmptyStatement)
     | (ErrorNode, ErrorNode)
     | (NullLiteral, NullLiteral)
@@ -180,8 +186,8 @@ pub fn verify_round_trip(
   before : @parser.ParseResult,
   after : @parser.ParseResult,
 ) -> Unit raise {
-  assert_eq(@ast.SCHEMA_VERSION, 12U)
-  assert_eq(@ast.NODE_KIND_COUNT, 66)
+  assert_eq(@ast.SCHEMA_VERSION, 13U)
+  assert_eq(@ast.NODE_KIND_COUNT, 69)
   assert_false(before.has_errors())
   assert_false(after.has_errors())
   before.tree.validate()

@@ -9,6 +9,7 @@ fn Printer::statement_needs_grouping(
   for current = id {
     match self.tree.data(current) {
       FunctionExpression(_, _, _, _, _) => break functions
+      ClassExpression(_, _, _) => break functions
       ObjectExpression(_) | ObjectPattern(_) => break !in_postfix
       BinaryExpression(left, _, _)
       | LogicalExpression(left, _, _)

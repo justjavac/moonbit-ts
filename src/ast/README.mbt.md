@@ -1,6 +1,32 @@
 # Native AST
 
-本包提供 66 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v12 保留全部 node/operator IDs 与布局，在 VariableKind 追加 Using4/AwaitUsing5，Var1/Let2/Const3 不变；resource declarations 继续使用 VariableStatement/VariableDeclarator 的直接 IDs 和共享 extras，FOR_AWAIT 保存独立迭代方式。Resource builder/validator 只接受 Identifier 或恢复 ErrorNode binding，语法中的 initializer/位置/Await/重复名称限制由 parser 检查。Function/arrow 共用八 word extras，AwaitExpression65/YieldExpression66 直接使用热记录。Parser 已接入普通表达式/语句、完整 heads/patterns/functions/arrows/async/generator/methods 与显式 Tc39V1 资源声明；class/module/export 等交叉语法按后续 P2 子项接入。根包 justjavac/ts 重导出公共类型，方法仍由此包拥有。
+本包提供 69 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v13 追加 ClassDeclaration67/ClassExpression68/ClassBody69，保留原1～66 node/operator IDs、flags和布局；类使用三个直接ID槽，ClassBody使用共享member range，空列表零extras words。完整field/method/private/static语法按P2-04子项接入。Using4/AwaitUsing5、Var1/Let2/Const3与独立FOR_AWAIT保持不变，resource declarations继续使用VariableStatement/VariableDeclarator；grammar与位置许可由parser检查。Function/arrow共用八word extras，AwaitExpression65/YieldExpression66直接使用热记录。根包justjavac/ts重导出公共类型，方法仍由此包拥有。
+
+`class_declaration` / `class_expression` 接受nullable name、nullable heritage和required ClassBody。NULL_NODE与合法NodeId0不同，children按name/heritage/body读取；class本身没有extras record。Name须为Identifier或恢复ErrorNode，body须为ClassBody；ordinary declaration name、strict与继承表达式grammar由parser负责。当前ClassBody的非空range仅允许带RECOVERED的ErrorNode，表示尚未接入的members，printer会拒绝它。
+
+```mbt check
+///|
+test "native class stores name zero and its body without a class extras record" {
+  let source = @source.SourceText(
+    b"class C{}",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let builder = @ast.Builder(source)
+  let name = builder.identifier({ start: 6, end: 7, }, role=Binding)
+  let body = builder.class_body(builder.list([]), { start: 7, end: 9, })
+  let span : @source.Span = { start: 0, end: 9, }
+  let declared = builder.class_declaration(Some(name), None, body, span)
+  let tree = builder.finish(
+    builder.program(builder.statement_list([declared]), span),
+  )
+  tree.validate()
+  assert_eq(name.raw(), 0U)
+  assert_eq(tree.data(declared), ClassDeclaration(Some(name), None, body))
+  assert_eq(tree.child_at(declared, 0), name)
+  assert_eq(tree.child_at(declared, 1), body)
+  assert_eq(tree.extras_count(), 1)
+}
+```
 
 对象方法复用 ObjectProperty34 与匿名 FunctionExpression63，SuperExpression22 是无 child 的热记录。Init/method=true 表示普通方法，Get/Set/method=false 表示访问器；ASYNC/GENERATOR 在 function flags 中。Builder/validate 检查存储和引用，grammar/arity/HomeObject 由 parser 校验，printer 拒绝不一致的访问器 payload。
 

@@ -34,7 +34,7 @@ fn Context::statement(
   }
   if !declarations &&
     (
-      self.current.kind is (KwLet | KwConst) ||
+      self.current.kind is (KwLet | KwConst | KwClass) ||
       (self.current.kind == KwFunction && (!annex_function || self.strict))
     ) {
     self.error(UnexpectedToken, self.current.span)
@@ -52,6 +52,7 @@ fn Context::statement(
     KwVar | KwLet | KwConst => self.variables(for_head=false)
     LeftBrace => self.block()
     KwFunction => self.function()
+    KwClass => self.class_definition(declaration=true)
     KwReturn => self.return_statement()
     KwIf => self.if_statement()
     KwWhile => self.while_statement()

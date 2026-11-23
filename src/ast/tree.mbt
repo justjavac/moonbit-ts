@@ -162,6 +162,19 @@ fn project_data(
     }
     ExpressionStatement => NodeData::ExpressionStatement(NodeId(node.p0))
     Block => NodeData::Block(payload_range(extras, node.p0, node.p1))
+    ClassBody => NodeData::ClassBody(payload_range(extras, node.p0, node.p1))
+    ClassDeclaration =>
+      NodeData::ClassDeclaration(
+        optional_node(node.p0),
+        optional_node(node.p1),
+        NodeId(node.p2),
+      )
+    ClassExpression =>
+      NodeData::ClassExpression(
+        optional_node(node.p0),
+        optional_node(node.p1),
+        NodeId(node.p2),
+      )
     FunctionDeclaration | FunctionExpression | ArrowFunctionExpression => {
       let first = node.p0.reinterpret_as_int()
       if first < 0 || first > extras.length() || 8 > extras.length() - first {
@@ -249,7 +262,7 @@ pub fn Tree::list_at(
 /// Return the number of semantic children, including complex payload lists.
 pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
   match self.data(id) {
-    Program(range) | Block(range) => range.length()
+    Program(range) | Block(range) | ClassBody(range) => range.length()
     Identifier(_)
     | NumericLiteral(_)
     | StringLiteral(_)
@@ -326,6 +339,11 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
       parameters.length() +
       (if return_type is Some(_) { 1 } else { 0 }) +
       1
+    ClassDeclaration(name, super_class, _)
+    | ClassExpression(name, super_class, _) =>
+      (if name is Some(_) { 1 } else { 0 }) +
+      (if super_class is Some(_) { 1 } else { 0 }) +
+      1
     ArrowFunctionExpression(types, parameters, return_type, _, _) =>
       types.length() +
       parameters.length() +
@@ -347,6 +365,7 @@ pub fn Tree::child_at(
   match self.data(id) {
     Program(range)
     | Block(range)
+    | ClassBody(range)
     | VariableStatement(_, range)
     | SequenceExpression(range)
     | ArrayExpression(range)
@@ -483,6 +502,27 @@ pub fn Tree::child_at(
         body
       } else {
         raise AstError::InvalidRange
+      }
+    }
+    ClassDeclaration(name, super_class, body)
+    | ClassExpression(name, super_class, body) => {
+      let mut index = index
+      if name is Some(name) {
+        if index == 0 {
+          return name
+        }
+        index -= 1
+      }
+      if super_class is Some(super_class) {
+        if index == 0 {
+          return super_class
+        }
+        index -= 1
+      }
+      if index == 0 {
+        body
+      } else {
+        raise InvalidRange
       }
     }
     ArrowFunctionExpression(types, parameters, return_type, body, _) => {

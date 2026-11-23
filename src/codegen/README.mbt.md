@@ -1,5 +1,28 @@
 # Native printer
 
+Class header printer保存nullable name/heritage、raw名字与comments，输出专用ClassBody。省略parens时，LHS heritage中的binary/assignment/arrow/await/yield与所有update roots恢复必要分组；statement开头的class expression及其postfix链同样恢复分组。当前完整members仍未接入，带RECOVERED的body显式拒绝打印，不能将它输出成成功空类。
+
+```mbt check
+///|
+test "native class heritage keeps update grouping when paren nodes are omitted" {
+  let source = @source.SourceText(
+    b"class C extends (++value){}",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let parsed = @parser.parse(source, lang=JavaScript, preserve_parens=false)
+  assert_false(parsed.has_errors())
+  let output = @codegen.print(parsed.tree, compact=true)
+  assert_eq(output, b"class C extends (++value){}")
+  assert_false(
+    @parser.parse(
+      source.revise(output).unwrap(),
+      lang=JavaScript,
+      preserve_parens=false,
+    ).has_errors(),
+  )
+}
+```
+
 Directive flags 保存真实 prologue 语法；省略 parentheses 时，printer 为 prologue 中非 directive 的 StringLiteral 恢复分组，防止误激活 strict。普通 block 和已结束 prologue 的文字不受该规则影响。
 
 ```mbt check

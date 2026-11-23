@@ -27,7 +27,7 @@ pub const LEGACY_OCTAL_STRING_ESCAPE : UInt32 = 64
 
 pub const NEW_WITH_ARGUMENTS : UInt32 = 512
 
-pub const NODE_KIND_COUNT : Int32 = 66
+pub const NODE_KIND_COUNT : Int32 = 69
 
 pub const NULL_NODE : UInt32 = 0xffffffff
 
@@ -37,7 +37,7 @@ pub const OPTIONAL_CALL : UInt32 = 256
 
 pub const RECOVERED : UInt32 = 2
 
-pub const SCHEMA_VERSION : UInt32 = 12
+pub const SCHEMA_VERSION : UInt32 = 13
 
 pub const SYNTHETIC : UInt32 = 1
 
@@ -88,6 +88,9 @@ pub fn Builder::call(Self, NodeId, IndexRange, @source.Span, optional? : Bool, f
 pub fn Builder::catch_clause(Self, NodeId?, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::chain(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::checkpoint(Self) -> Checkpoint raise CheckpointError
+pub fn Builder::class_body(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::class_declaration(Self, NodeId?, NodeId?, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::class_expression(Self, NodeId?, NodeId?, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::commit(Self, Checkpoint) -> Unit raise CheckpointError
 pub fn Builder::conditional(Self, NodeId, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::continue_statement(Self, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
@@ -246,6 +249,9 @@ pub(all) enum NodeData {
   ArrowFunctionExpression(IndexRange, IndexRange, NodeId?, NodeId, Bool)
   AwaitExpression(NodeId)
   YieldExpression(NodeId?, Bool)
+  ClassDeclaration(NodeId?, NodeId?, NodeId)
+  ClassExpression(NodeId?, NodeId?, NodeId)
+  ClassBody(IndexRange)
 }
 
 #derive(Eq, Hash, @debug.Debug)
@@ -323,6 +329,9 @@ pub(all) enum NodeKind {
   ArrowFunctionExpression
   AwaitExpression
   YieldExpression
+  ClassDeclaration
+  ClassExpression
+  ClassBody
 }
 pub fn NodeKind::allowed_flags(Self) -> UInt32
 pub fn NodeKind::from_id(UInt32) -> Self?

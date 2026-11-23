@@ -3,7 +3,8 @@
 ///
 /// The cover used its caller's expression frame, so Await/Yield can already be
 /// AST operators. Nested functions and arrows own their parameter/body checks
-/// and are skipped at the boundary. No child arrays or whole-table scans are used.
+/// and are skipped at the boundary. Class heritage remains in the caller's
+/// expression frame and must be visited. No child arrays or whole-table scans are used.
 fn Context::check_parameter_expressions(
   self : Context,
   id : @ast.NodeId,
@@ -56,6 +57,10 @@ fn Context::check_parameter_expressions(
         self.check_parameter_expressions(options)
       }
     }
+    ClassDeclaration(_, super_class, _) | ClassExpression(_, super_class, _) =>
+      if super_class is Some(super_class) {
+        self.check_parameter_expressions(super_class)
+      }
     SequenceExpression(items)
     | ArrayExpression(items)
     | ObjectExpression(items)

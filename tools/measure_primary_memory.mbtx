@@ -82,6 +82,8 @@ async fn main {
     [executable, "heads"] => (executable, "p2-03-06", "P2-03.06", 128, 61825)
     [executable, "all-functions"] =>
       (executable, "p2-03-07", "P2-03.07", 32, 75105)
+    [executable, "class-headers"] =>
+      (executable, "p2-04-01", "P2-04.01", 128, 37249)
     _ =>
       abort(
         "measure_primary_memory <native-frontend-memory> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",

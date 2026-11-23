@@ -90,6 +90,11 @@ fn mode_signature(tree : @ast.Tree) -> Array[UInt64] raise {
         signature.push(if argument is Some(_) { 1UL } else { 0UL })
         signature.push(if delegate { 1UL } else { 0UL })
       }
+      ClassDeclaration(name, super_class, _)
+      | ClassExpression(name, super_class, _) => {
+        signature.push(if name is Some(_) { 1UL } else { 0UL })
+        signature.push(if super_class is Some(_) { 1UL } else { 0UL })
+      }
       PatternProperty(_, _, shorthand, computed) => {
         signature.push(if shorthand { 1UL } else { 0UL })
         signature.push(if computed { 1UL } else { 0UL })

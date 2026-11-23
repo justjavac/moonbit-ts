@@ -10,6 +10,7 @@ pub fn NodeKind::is_statement_list_item(self : NodeKind) -> Bool {
     | ExpressionStatement
     | Block
     | FunctionDeclaration
+    | ClassDeclaration
     | ReturnStatement
     | EmptyStatement
     | ErrorNode
