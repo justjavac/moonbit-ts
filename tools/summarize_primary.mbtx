@@ -83,6 +83,7 @@ async fn main {
       ("p2-04-03", "P2-04.03", "class-methods", [1, 16, 128], 773)
     ["class-static"] =>
       ("p2-04-04", "P2-04.04", "class-static", [1, 16, 128], 735)
+    ["all-classes"] => ("p2-04-05", "P2-04.05", "all-classes", [1, 4, 32], 2401)
     _ =>
       abort(
         "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",
@@ -243,7 +244,7 @@ async fn main {
     })
   }
   let c_path = "docs/evidence/\{task}-c-audit" +
-    (if task is ("p2-04-01" | "p2-04-02" | "p2-04-03" | "p2-04-04") {
+    (if task is ("p2-04-01" | "p2-04-02" | "p2-04-03" | "p2-04-04" | "p2-04-05") {
       suffix
     } else {
       ""

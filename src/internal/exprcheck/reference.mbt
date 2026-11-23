@@ -73,6 +73,22 @@ fn verify_node(
       let number = @string.parse_double(raw)
       assert_eq(@json.to_json(number), value["value"])
     }
+    PrivateIdentifier(_) => {
+      let value = fields(expected, ["type", "start", "end", "name"])
+      same_span(expected, span, "PrivateIdentifier")
+      let raw = tree.raw_text(id)
+      let mut flags = 0U
+      for byte in raw {
+        if byte == b'\\' {
+          flags = @lexer.HAS_ESCAPE
+        }
+      }
+      let token : @lexer.Token = { kind: PrivateIdentifier, span, flags, }
+      assert_eq(
+        token.identifier_text(result.source()),
+        @utf8.encode(text(value["name"]))[:],
+      )
+    }
     BigIntLiteral(_) => {
       let value = fields(expected, [
         "type", "start", "end", "value", "raw", "bigint",

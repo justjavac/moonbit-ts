@@ -1,0 +1,1046 @@
+{
+  "task": "P2-04.05",
+  "baseline_commit": "9630846",
+  "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+  "license": "MIT",
+  "cases": [
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-simple-arrow-function.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-simple-arrow-function.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 1,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-async-function.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-async-function.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-async-function-line-terminator-1.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-async-function-line-terminator-1.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 1,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-async-function-line-terminator-2.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-async-function-line-terminator-2.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 1,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-async-arrow-function-1.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-async-arrow-function-1.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 1,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-async-arrow-function-2.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-async-arrow-function-2.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 1,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-field-await.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-field-await.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-field-await-allowed-positions.module.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-field-await-allowed-positions.snapshot.json",
+      "source_type": "module",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-field-yield.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-field-yield.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-async-line-terminator.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-async-line-terminator.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/bigint-class-property-key.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-static-block-await-context.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-static-block-await-context.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-accessor-modifier-names.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-accessor-modifier-names.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/accessor-line-terminator.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/accessor-line-terminator.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/between-class-members.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/snapshots/between-class-members.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/class-property-leading.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/snapshots/class-property-leading.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/inside-empty-class-body.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/snapshots/inside-empty-class-body.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/async-function-escaped-keyword.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/async-function-escaped-keyword.snapshot.json",
+      "source_type": "script",
+      "resource_management": "tc39-v1",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 3,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/async-function-reserved-binding.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/async-function-reserved-binding.snapshot.json",
+      "source_type": "script",
+      "resource_management": "tc39-v1",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 3,
+      "required_task": "P2-04.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/for-head-in-operator.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/for-head-in-operator.snapshot.json",
+      "source_type": "script",
+      "resource_management": "tc39-v1",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 4,
+      "required_task": "P2-04.05"
+    }
+  ],
+  "deferred": [
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-field-await-module.module.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-field-await-module.snapshot.json",
+      "source_type": "module",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 1,
+      "required_task": "P2-05.05"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/semantic/redeclare-class-function.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/semantic/snapshots/redeclare-class-function.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 2,
+      "required_task": "P4 binding conflicts"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/semantic/super-in-class-field-key.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/semantic/snapshots/super-in-class-field-key.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 3,
+      "required_task": "P3 auto-accessor profile and P4 semantics"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/decorated-class-expression.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/decorated-class-expression.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P3 decorator profile"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/js/decorated-export-non-class.module.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/decorated-export-non-class.snapshot.json",
+      "source_type": "module",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 2,
+      "required_task": "P3 decorator profile and module dependency"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/decorator-class-between.js",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/snapshots/decorator-class-between.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "javascript",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P3 decorator profile"
+    },
+    {
+      "source": "third_party/yuku_class_stage/upstream/test/parser/misc/ts/private-method-overloads.ts",
+      "snapshot": "third_party/yuku_class_stage/upstream/test/parser/misc/ts/snapshots/private-method-overloads.snapshot.json",
+      "source_type": "script",
+      "resource_management": "off",
+      "language": "typescript",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 3,
+      "required_task": "P3 TypeScript class members"
+    }
+  ],
+  "files": [
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-simple-arrow-function.js",
+      "upstream_path": "test/parser/misc/js/class-extends-simple-arrow-function.js",
+      "bytes": 39,
+      "sha256": "a1ac6e02424627e34b38edd65bc93c97df9f79ad9eafd9a4ba11b0bb3e297fdc",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-extends-simple-arrow-function.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-simple-arrow-function.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-extends-simple-arrow-function.snapshot.json",
+      "bytes": 390,
+      "sha256": "1fa52edfd3e834b39a2f3b012c1b63bee65ea1930a83b854f72049df5b1eefa0",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-extends-simple-arrow-function.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-async-function.js",
+      "upstream_path": "test/parser/misc/js/class-extends-async-function.js",
+      "bytes": 257,
+      "sha256": "aff384e6f07954b52bc36b043fe6c8d404810e458557c9e1f34b58f252555949",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-extends-async-function.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-async-function.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-extends-async-function.snapshot.json",
+      "bytes": 5517,
+      "sha256": "414e7044e78e9dfb544dcd13c9c8154322dfeb1bf6698e06ab1cfad32f5dd3ab",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-extends-async-function.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-async-function-line-terminator-1.js",
+      "upstream_path": "test/parser/misc/js/class-extends-async-function-line-terminator-1.js",
+      "bytes": 38,
+      "sha256": "e82539745b4f15cb685673dbf6ae00be266f1c5541e5da80c19f12a8aa04a84d",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-extends-async-function-line-terminator-1.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-async-function-line-terminator-1.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-extends-async-function-line-terminator-1.snapshot.json",
+      "bytes": 396,
+      "sha256": "5d90a1e2043087ee8b929994377e62587ff315fbebde21b1960a41e9c2e83cdc",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-extends-async-function-line-terminator-1.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-async-function-line-terminator-2.js",
+      "upstream_path": "test/parser/misc/js/class-extends-async-function-line-terminator-2.js",
+      "bytes": 44,
+      "sha256": "4e1c6fa25306d3b049a5228da247be18aa3e3fb1b5f5ef6727956653ec776d46",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-extends-async-function-line-terminator-2.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-async-function-line-terminator-2.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-extends-async-function-line-terminator-2.snapshot.json",
+      "bytes": 490,
+      "sha256": "0b00bfb64e2d9c1a5d6ae01c9125453dc4ce873c083bd133d859add03920f3b6",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-extends-async-function-line-terminator-2.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-async-arrow-function-1.js",
+      "upstream_path": "test/parser/misc/js/class-extends-async-arrow-function-1.js",
+      "bytes": 34,
+      "sha256": "237ecbb8bd5ceba2c082161c57c0f48402a79b7d8deb5bd8becadefa199bd2d8",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-extends-async-arrow-function-1.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-async-arrow-function-1.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-extends-async-arrow-function-1.snapshot.json",
+      "bytes": 390,
+      "sha256": "ad6b68d57c488c8dd7da4667bd1759483804d35357dbf2a9cde00f187704a505",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-extends-async-arrow-function-1.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-extends-async-arrow-function-2.js",
+      "upstream_path": "test/parser/misc/js/class-extends-async-arrow-function-2.js",
+      "bytes": 32,
+      "sha256": "2e6891a1e9148b7b01d5a4da4774d57d3c51778004684ec78e7cfa0c3c70d528",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-extends-async-arrow-function-2.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-extends-async-arrow-function-2.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-extends-async-arrow-function-2.snapshot.json",
+      "bytes": 389,
+      "sha256": "74e0940793f02cf42b1b9d613fbba1789dcea89d882c1ca466e9d76c37da71b7",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-extends-async-arrow-function-2.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-field-await.js",
+      "upstream_path": "test/parser/misc/js/class-field-await.js",
+      "bytes": 87,
+      "sha256": "3af07c7bf4b7352660a5fa1b6db7b983482404292ec7255a0de7f236092eec26",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-field-await.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-field-await.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-field-await.snapshot.json",
+      "bytes": 3646,
+      "sha256": "543890cd08083d2b75bb6010c0397317f95273accb0aefaec59ac4a4ac8b680e",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-field-await.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-field-await-allowed-positions.module.js",
+      "upstream_path": "test/parser/misc/js/class-field-await-allowed-positions.module.js",
+      "bytes": 60,
+      "sha256": "eb90c78c66014636c136442d6464ead0bc9048fef3d3b626bd5d9994b958a428",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-field-await-allowed-positions.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-field-await-allowed-positions.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-field-await-allowed-positions.snapshot.json",
+      "bytes": 2605,
+      "sha256": "bb371314ac9827c4586a1178e232a781e9cf6eb98d573b502ce797081a5229f4",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-field-await-allowed-positions.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-field-yield.js",
+      "upstream_path": "test/parser/misc/js/class-field-yield.js",
+      "bytes": 95,
+      "sha256": "561fb0862a671ed3aef93fabc36f4ca34ec03fe6bf7fbb3efdc66431a31ceebb",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-field-yield.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-field-yield.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-field-yield.snapshot.json",
+      "bytes": 4316,
+      "sha256": "b9ed796c6e30eaaa1811506aa2cbd65dd6156fdc033898c6f62d958c91471dc6",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-field-yield.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-async-line-terminator.js",
+      "upstream_path": "test/parser/misc/js/class-async-line-terminator.js",
+      "bytes": 475,
+      "sha256": "7cd5f82681ec7168e13e0647215c7dd9cc0cfebe63cf828eb7a1e6abc012d7a4",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-async-line-terminator.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-async-line-terminator.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-async-line-terminator.snapshot.json",
+      "bytes": 12860,
+      "sha256": "583de21acd05afc3d66d59ece88432134acacfc2cc8d5123919db43e7e67eab6",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-async-line-terminator.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/bigint-class-property-key.js",
+      "upstream_path": "test/parser/misc/js/bigint-class-property-key.js",
+      "bytes": 76,
+      "sha256": "df6916b51d44b3ee25d5fb90db9916585d5d3a1426c0bff0881dade09d935fa9",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/bigint-class-property-key.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json",
+      "bytes": 3134,
+      "sha256": "3abfe6290337e10b2c2206a12b4a5d109b7d0294b00991cd9187069d0f64995e",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/bigint-class-property-key.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-static-block-await-context.js",
+      "upstream_path": "test/parser/misc/js/class-static-block-await-context.js",
+      "bytes": 44,
+      "sha256": "68c566e506f52620aada7efaf3c1cf936bde1c2ae8944dabd0253629f26c90bb",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-static-block-await-context.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-static-block-await-context.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-static-block-await-context.snapshot.json",
+      "bytes": 1520,
+      "sha256": "ad10a64c392ee67d58d8cc770449fb6841adc5ee337f9cc89f9ac70a24598cd7",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-static-block-await-context.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-accessor-modifier-names.js",
+      "upstream_path": "test/parser/misc/js/class-accessor-modifier-names.js",
+      "bytes": 281,
+      "sha256": "130a557037e9596eafc5ea7b2cdf11f00b8393c21ab8316a8a4d94ea1edc05f3",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-accessor-modifier-names.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-accessor-modifier-names.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-accessor-modifier-names.snapshot.json",
+      "bytes": 15202,
+      "sha256": "7f996497e620245c05d0af63c0d0522bf3dbb5afde47bac8ed63803172113f75",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-accessor-modifier-names.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/accessor-line-terminator.js",
+      "upstream_path": "test/parser/misc/js/accessor-line-terminator.js",
+      "bytes": 48,
+      "sha256": "a4dc399f8780e40385542b8f65e4d8ab4c8a766fa978bf2de2827ffe39dae866",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/accessor-line-terminator.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/accessor-line-terminator.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/accessor-line-terminator.snapshot.json",
+      "bytes": 2151,
+      "sha256": "c97f433c33f43b4bd0dde18bd959c11e2c7b2d441c217390863e26691a05a5ec",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/accessor-line-terminator.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/between-class-members.js",
+      "upstream_path": "test/parser/misc/comments/between-class-members.js",
+      "bytes": 53,
+      "sha256": "535e5cf7e1be05526096157cff56108ca03eb2183745df7e219999338d177386",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/between-class-members.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/snapshots/between-class-members.snapshot.json",
+      "upstream_path": "test/parser/misc/comments/snapshots/between-class-members.snapshot.json",
+      "bytes": 2602,
+      "sha256": "9e51b14d5ae8f7c5ca4a883e56b3f1f8b09c709fe46550553fbe86ca25f7f461",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/between-class-members.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/class-property-leading.js",
+      "upstream_path": "test/parser/misc/comments/class-property-leading.js",
+      "bytes": 39,
+      "sha256": "3c0c3251fae8857e15258336ff7ef63dd59174674985dd8a55608c6708cad7ca",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/class-property-leading.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/snapshots/class-property-leading.snapshot.json",
+      "upstream_path": "test/parser/misc/comments/snapshots/class-property-leading.snapshot.json",
+      "bytes": 1608,
+      "sha256": "9496d4a75f07075b692c250e757fedfa8b700cb8a371d76025351d9d87a2f468",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/class-property-leading.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/inside-empty-class-body.js",
+      "upstream_path": "test/parser/misc/comments/inside-empty-class-body.js",
+      "bytes": 30,
+      "sha256": "5b282e8158147e4be491c9c4708399297d071b4dd9834b38c666477ac28289ce",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/inside-empty-class-body.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/snapshots/inside-empty-class-body.snapshot.json",
+      "upstream_path": "test/parser/misc/comments/snapshots/inside-empty-class-body.snapshot.json",
+      "bytes": 990,
+      "sha256": "2eba9493c51394df0cd93f91a8cdae4d74572755a0a07fac0c69a31373824e79",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/inside-empty-class-body.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/async-function-escaped-keyword.js",
+      "upstream_path": "test/parser/misc/js/async-function-escaped-keyword.js",
+      "bytes": 99,
+      "sha256": "04d778063b12c72f171edd56d6444283fc6cb1e2bf92714dde9d2b5fa333d4b2",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/async-function-escaped-keyword.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/async-function-escaped-keyword.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/async-function-escaped-keyword.snapshot.json",
+      "bytes": 2923,
+      "sha256": "d8e61b2ccaad4021d63d6cc06f627f94b73672a5de647f5b780b107d16826384",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/async-function-escaped-keyword.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/async-function-reserved-binding.js",
+      "upstream_path": "test/parser/misc/js/async-function-reserved-binding.js",
+      "bytes": 104,
+      "sha256": "6af11d778407d79a99671ec60ed00a4165f6e277d78d46e4f5587e494c4886fc",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/async-function-reserved-binding.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/async-function-reserved-binding.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/async-function-reserved-binding.snapshot.json",
+      "bytes": 3470,
+      "sha256": "55d636574b22aa66d3890e78d61e9ef998a976cca91b1d44df6803b99a42f005",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/async-function-reserved-binding.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/for-head-in-operator.js",
+      "upstream_path": "test/parser/misc/js/for-head-in-operator.js",
+      "bytes": 440,
+      "sha256": "aabee9cc579261ee0d8512c7ed281c498f62d4fe6728a1474ef13c43a3c38205",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/for-head-in-operator.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/for-head-in-operator.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/for-head-in-operator.snapshot.json",
+      "bytes": 22831,
+      "sha256": "0b5dcc409a0128d8e5129212c6864cfaf0df866787197b04bf8c91a252bf8cc1",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/for-head-in-operator.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/class-field-await-module.module.js",
+      "upstream_path": "test/parser/misc/js/class-field-await-module.module.js",
+      "bytes": 44,
+      "sha256": "ed1d7b6144c24b507ff156901f9f9ea692a3921da04b6bdbbc0b733770834e1a",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-field-await-module.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/class-field-await-module.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-field-await-module.snapshot.json",
+      "bytes": 1998,
+      "sha256": "b45842fc8800fb1bc5ff8b9dee5f51fe19d349a492882f5bc5f8627a27cafc89",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-field-await-module.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/semantic/redeclare-class-function.js",
+      "upstream_path": "test/parser/misc/js/semantic/redeclare-class-function.js",
+      "bytes": 55,
+      "sha256": "9d51d78159563af6f7328e4bfb3544157ef8e101f7c46755967957a4d6d46514",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/semantic/redeclare-class-function.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/semantic/snapshots/redeclare-class-function.snapshot.json",
+      "upstream_path": "test/parser/misc/js/semantic/snapshots/redeclare-class-function.snapshot.json",
+      "bytes": 2811,
+      "sha256": "b1b55315721b7c8c91117537c12dc6bfeabb65a9b271617569c41f05ef9bcb18",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/semantic/snapshots/redeclare-class-function.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/semantic/super-in-class-field-key.js",
+      "upstream_path": "test/parser/misc/js/semantic/super-in-class-field-key.js",
+      "bytes": 272,
+      "sha256": "70414a41d735d3e65d1ab57643a21f8e12daf10fc84bb8decfae9b699b51f800",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/semantic/super-in-class-field-key.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/semantic/snapshots/super-in-class-field-key.snapshot.json",
+      "upstream_path": "test/parser/misc/js/semantic/snapshots/super-in-class-field-key.snapshot.json",
+      "bytes": 12190,
+      "sha256": "d4b29410fd98870474398983be85d4137e6512b64f7df948ffd80050f1b2d77d",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/semantic/snapshots/super-in-class-field-key.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/decorated-class-expression.js",
+      "upstream_path": "test/parser/misc/js/decorated-class-expression.js",
+      "bytes": 163,
+      "sha256": "08370ac7518dc319931b0dc6d8d9fda5f41e8a2dde633d739509ba5fba6426b3",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/decorated-class-expression.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/decorated-class-expression.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/decorated-class-expression.snapshot.json",
+      "bytes": 4093,
+      "sha256": "130aa732c7b5acc3d1dee1f953fd93e90f10aa9c94d28944cba930f66b16e775",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/decorated-class-expression.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/decorated-export-non-class.module.js",
+      "upstream_path": "test/parser/misc/js/decorated-export-non-class.module.js",
+      "bytes": 64,
+      "sha256": "6ef69bcfd55b79a9fac1e97fb69e302c794b811e3629ccf154d3ad7a921d020e",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/decorated-export-non-class.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/js/snapshots/decorated-export-non-class.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/decorated-export-non-class.snapshot.json",
+      "bytes": 1056,
+      "sha256": "c186ba2692f2b188ee55a38018543d4d48ada62e90a278eb9b042233d9dfa43d",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/decorated-export-non-class.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/decorator-class-between.js",
+      "upstream_path": "test/parser/misc/comments/decorator-class-between.js",
+      "bytes": 27,
+      "sha256": "923800be0332cf60ee78de970cf0579a408de797d93f1b8ee93f1e9d2bc08d69",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/decorator-class-between.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/comments/snapshots/decorator-class-between.snapshot.json",
+      "upstream_path": "test/parser/misc/comments/snapshots/decorator-class-between.snapshot.json",
+      "bytes": 1247,
+      "sha256": "35955360f966b9cc4803a6dd3fabb598a465d62ff9f7c956267e5c5896acdb6c",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/decorator-class-between.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/ts/private-method-overloads.ts",
+      "upstream_path": "test/parser/misc/ts/private-method-overloads.ts",
+      "bytes": 328,
+      "sha256": "70065cd226c1572c251142247b8c60bc9b5fa2d50aaa812290d053c151caf301",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/ts/private-method-overloads.ts"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/upstream/test/parser/misc/ts/snapshots/private-method-overloads.snapshot.json",
+      "upstream_path": "test/parser/misc/ts/snapshots/private-method-overloads.snapshot.json",
+      "bytes": 24851,
+      "sha256": "2abd43faa898fe3738692edb2b258be9e6d7ee16d655d82f48d5dc93e67eae19",
+      "export_command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/ts/snapshots/private-method-overloads.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_class_stage/LICENSE",
+      "upstream_path": "LICENSE",
+      "bytes": 1061,
+      "sha256": "8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f",
+      "exit_code": 0
+    }
+  ],
+  "boundary": "Whole original Git blobs and snapshots, including all three original deferred function/class inputs; no source slicing. Current standard class cases and explicit module/TypeScript/proposal/binding dependencies are retained separately. A registration is not acceptance evidence; target rules and any reference differences require real native and independent validation."
+}

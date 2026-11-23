@@ -1,0 +1,15 @@
+import {
+  "justjavac/ts",
+  "justjavac/ts/source",
+  "justjavac/ts/ast",
+  "justjavac/ts/diagnostics",
+  "justjavac/ts/internal/exprcheck",
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"

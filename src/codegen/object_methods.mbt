@@ -25,6 +25,10 @@ fn Printer::object_method(
     ) {
     raise InvalidPayload
   }
+  // Preserve comment order without moving a prefix newline between async and
+  // its method key, where the grammar forbids a line terminator.
+  self.comments_before(self.tree.span(key).start)
+  self.indent()
   match kind {
     Get => self.write(b"get ")
     Set => self.write(b"set ")

@@ -90,6 +90,8 @@ async fn main {
       (executable, "p2-04-03", "P2-04.03", 128, 98945)
     [executable, "class-static"] =>
       (executable, "p2-04-04", "P2-04.04", 128, 94081)
+    [executable, "all-classes"] =>
+      (executable, "p2-04-05", "P2-04.05", 32, 76833)
     _ =>
       abort(
         "measure_primary_memory <native-frontend-memory> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",

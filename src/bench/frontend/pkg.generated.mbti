@@ -16,6 +16,8 @@ pub fn bytes_checksum(BytesView) -> UInt64
 
 pub fn checksum(@parser.ParseResult) -> UInt64
 
+pub fn class_corpus(Int32) -> Bytes?
+
 pub fn class_field_corpus(Int32) -> Bytes?
 
 pub fn class_header_corpus(Int32) -> Bytes?

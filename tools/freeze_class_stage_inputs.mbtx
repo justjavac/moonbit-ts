@@ -1,0 +1,43 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/shell",
+}
+----
+
+///|
+/// Freeze current class-stage inputs after correctness/C/readiness and before sampling.
+async fn main {
+  let paths : Array[String] = [
+    "tools/freeze_class_stage_inputs.mbtx", "tools/lock_class_stage_fixtures.mbtx",
+    "tools/probe_class_stage.mbtx", "tools/verify_class_stage.mbtx", "docs/CLASS_TESTING.md",
+    "docs/SOURCE_GOALS.md", "docs/evidence/P2-04.05.md", "examples/class-stage.js",
+    "bench/fixtures/p2-04-05-1.js", "bench/fixtures/p2-04-05-4.js", "bench/fixtures/p2-04-05-32.js",
+    "tools/_build/verify_class_stage.mbtx/native/release/build/single/single.exe",
+  ]
+  for
+    arguments in [
+      ["diff", "--name-only", "--", "src", "tools"],
+      [
+        "ls-files", "--others", "--exclude-standard", "--", "src", "tools", "third_party/yuku_class_stage",
+      ],
+    ] {
+    let output = @shell.Cmd("git", arguments).output()
+    output.check()
+    for line in output.stdout().split("\n") {
+      let path = line.trim().to_owned()
+      if path != "" {
+        paths.push(path)
+      }
+    }
+  }
+  let output = @shell.Cmd(
+    "moon",
+    [
+      "run", "--target", "native", "--release", "tools/freeze_frontend_inputs.mbtx",
+      "p2-04-05-measured", "docs/evidence/p2-04-04-measured-hashes.json", ..paths,
+    ],
+  ).output()
+  output.check()
+  println(output.stdout())
+}

@@ -32,7 +32,8 @@ fn expected_roles(
             | "ArrowFunctionExpression") &&
             key is ("id" | "params")
           ) ||
-          (kind == "CatchClause" && key == "param") {
+          (kind == "CatchClause" && key == "param") ||
+          (kind is ("ClassDeclaration" | "ClassExpression") && key == "id") {
           Binding
         } else if (kind == "ArrayPattern" && key == "elements") ||
           (kind == "ObjectPattern" && key == "properties") ||
@@ -41,7 +42,9 @@ fn expected_roles(
           role
         } else if kind == "Property" && key == "value" {
           role
-        } else if kind == "Property" && key == "key" {
+        } else if kind
+          is ("Property" | "MethodDefinition" | "PropertyDefinition") &&
+          key == "key" {
           if fields.get("computed") is Some(True) {
             Reference
           } else {

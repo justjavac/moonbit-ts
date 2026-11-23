@@ -1,25 +1,25 @@
 # moonbit-ts 进度与验收记录
 
 > 更新：2026-11-23。范围与任务定义：[IMPLEMENTATION.md](IMPLEMENTATION.md)；架构与性能依据：[PLAN.md](PLAN.md)。
-> 本文件记录实际工作。实施 goal active，P0/P1与Windows G0/G1已验收；P2前27/47子项及P2-01/P2-02/P2-03父项DONE，下一P2-04.05。
+> 本文件记录实际工作。实施 goal active，P0/P1与Windows G0/G1已验收；P2前28/47子项及P2-01/P2-02/P2-03/P2-04父项DONE，下一P2-05.01。
 
 ## 1. 当前快照
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 当前阶段 | P0 / P1 已通过，P2-01/P2-02/P2-03 父项 DONE，实施 P2-04 |
-| 下一项 | P2-04.05 综合class oracle/native验收 |
-| 进行中的代码任务 | 0；P2-04.04实际验收完成，下一.05 READY；完整goal active |
+| 当前阶段 | P0 / P1 已通过，P2-01/P2-02/P2-03/P2-04 父项 DONE，准备 P2-05 |
+| 下一项 | P2-05.01 root source-goals/module AST；输入见 docs/SOURCE_GOALS.md |
+| 进行中的代码任务 | 0；P2-04.05 完整验收已完成，P2-05.01 READY；完整goal active |
 | 近期任务完成 | 24 / 24（P0 / P1） |
-| 后续工作包验收 | 3 / 48（P2～P8，进入阶段前拆子任务） |
-| P2 必需子项 | 27 / 47 DONE；ordinary expressions/statements/patterns/functions/arrows/suspension/object methods/heads/resources、class headers/fields/methods/constructors/super、static blocks/private局部声明与native基线已验收；综合class/module/regexp等待其余子项 |
-| 核心父项登记 | 72，27 个 DONE 项；不是工程工时百分比 |
+| 后续工作包验收 | 4 / 48（P2～P8，进入阶段前拆子任务） |
+| P2 必需子项 | 28 / 47 DONE；ordinary expressions/statements/patterns/functions/arrows/suspension/object methods/heads/resources、完整class固定/独立生成/恢复/native已验收；module/regexp与完整JS等待其余子项 |
+| 核心父项登记 | 72，28 个 DONE 项；不是工程工时百分比 |
 | 阶段门禁通过 | 2 / 9；G0 / G1 为 Windows x64 原型与 lexer 验收 |
-| 源码基线 | ordinary expressions/50operators、statements/patterns/heads/functions/arrows/suspension/object methods/resources；class headers/fields/methods/constructors/accessors/async/generator/super/static blocks及canonical private局部声明已验收；AST v16/72kinds、diagnostics v23；ResourceManagement默认Disabled、显式Tc39V1，lexer v3；综合class/module/regexp/full JS/TS/P4引用绑定待后续 |
+| 源码基线 | ordinary expressions/50operators、statements/patterns/heads/functions/arrows/suspension/object methods/resources；class headers/fields/methods/constructors/accessors/async/generator/super/static blocks及canonical private局部声明、完整固定/独立模型/native已验收，修复async方法prefix换行注释打印；AST v16/72kinds、diagnostics v23；ResourceManagement默认Disabled、显式Tc39V1，lexer v3；module/regexp/full JS/TS/P4引用绑定待后续 |
 | 模块配置 | justjavac/ts；MIT、默认 native、source = src |
 | 本次核对的工具链 | moon 0.1.20261118；moonc v0.10.21+dee3bb8d7-nightly |
-| 功能验证 | P2-04.04最终acceptance与实际命令退出0；671native debug/release、16commands、100完整C定义/实际ABI、CLI valid0/20→20/20与invalid7/16→16/16、636static/4608private policies、288semantic round trips、384frames/checkpoints、384recovery policies/576anchors/16budgets/5784事务变异且0stops；68Node源goal检查/4全源Yuku AST显式await差异、五旧oracles/两完整method源回归通过；所有历史失败记录保留 |
-| 性能验证 | P2-04.04成功Module/off语料94081nodes/312375bytes，6000raw samples/六PID/100完整C定义/388测量期unchanged inputs；core median off/on75.9737/73.17805ms、p9994.9514/97.9545ms；complete146.05005/133.10125ms、batch10 1346.06925/1234.32395ms；Private retainedΔ3.78125/5.875MiB、releasedΔ0.26171875/0.90234375MiB。16→128增长、轮次/场景/tails与释放残留继续P8-01，不据不同历史语料推导速度比或成因 |
+| 功能验证 | P2-04.05 acceptance与实际命令退出0；677native debug/release、16commands、101完整C定义/实际ABI；20完整源接受/拒绝、20成功AST/roles/40往返、80精确negative policies/24完整本地recovery AST、34020独立生成源/136080checks/68040semantic round trips、1152recovery policies/4608anchors/36budgets/18384事务变异0stops；55原Git文件/11历史注册/7deferred完整保留，Node一处raw-prefix差异有Yuku/Bun全源依据，五旧oracles通过；真实失败记录保留 |
+| 性能验证 | P2-04.05成功Module/off语料76833nodes/269662bytes，6000raw samples/六PID/101完整C定义/467测量期unchanged inputs；core median off/on55.0741/59.53435ms、p9972.7995/66.6224ms；complete104.50035/112.7162ms、batch10 1044.33385/1097.00025ms；Private retainedΔ4.02734375/5.27734375MiB、releasedΔ1.01171875/1.03515625MiB。4→32 core非线性、场景/轮次/tails与释放残留继续P8-01，不据不同历史语料推导速度比或成因 |
 | 实际阻塞 | 未登记；未满足前置依赖的任务保持 TODO |
 
 文档完成不计为编译器实现；当前源码和实际验证以任务表及证据为准。
@@ -91,7 +91,7 @@
 | P2-01 | JS 表达式 | DONE | Codex | docs/evidence/P2-01.10.md；10/10必需子项DONE，ordinary expression/reference/native基线；完整primary交叉项按G2联调 |
 | P2-02 | JS 语句、声明与 ASI | DONE | Codex | docs/evidence/P2-02.06.md；6/6必需子项DONE，普通statements/NoIn/strict/directive/Annex B、固定/生成/recovery/native基线；完整patterns/functions等交叉项按P2-03/G2联调 |
 | P2-03 | pattern、function 与 arrow | DONE | Codex | 7/7必需子项DONE；docs/evidence/P2-03.07.md及acceptance.json；完整patterns/functions/arrows/suspension/methods/heads/resources、固定/生成oracle与事务/native基线已验收；全JS交叉项按G2联调 |
-| P2-04 | class、private 与 super | IN_PROGRESS | Codex，2026-11-23 | docs/evidence/P2-04.04.md；4/5子项DONE，class/heritage/strict、fields/methods/constructors/accessors/super/static blocks/private局部声明与native基线通过；下一.05综合class oracle/native验收 |
+| P2-04 | class、private 与 super | DONE | Codex，2026-11-23 | docs/evidence/P2-04.05.md；5/5子项DONE，完整固定/独立生成AST/roles/恢复/事务与native/C/时间/内存/467测量期指纹及最终审核通过；P4引用绑定、module/regexp/full JS按后续依赖继续 |
 | P2-05 | 模块目标与 import / export | TODO | — | — |
 | P2-06 | regexp pattern 语法 | TODO | — | — |
 | P2-07 | JS 错误、恢复与预算 | TODO | — | — |
@@ -170,8 +170,8 @@
 | P2-04.02 | fields/private/computed/initializers | DONE | Codex，2026-11-23 | docs/evidence/P2-04.02.md；acceptance.json退出0、CLI0/18→18/18、schema14/kinds70、628debug/release/16commands、1776policies/264semantic round trips/384recovery policies/192anchors/16budgets/256frames/5880事务变异；两wholefield references、85完整C定义、五旧oracles、完整consumer、6000timing/六PID/308unchanged fingerprints全部通过；波动/增长/tails/残留继续P8-01 |
 | P2-04.03 | methods/constructors/accessors/super | DONE | Codex，2026-11-23 | docs/evidence/P2-04.03.md；acceptance退出0，schema15/kinds71、CLI0/24→24/24、651debug/release/16commands、2208policies/108key forms/384round trips/384recovery policies/576anchors/16budgets/256frames/5928事务变异、两完整method reference/五旧oracles、90完整C定义、6000timing/六PID/350测量期unchanged inputs全部通过；postprocess原源码SHA匹配且仅suffix路径修复；tails/残留继续P8 |
 | P2-04.04 | static blocks/local member errors | DONE | Codex，2026-11-23 | docs/evidence/P2-04.04.md；acceptance/实际命令退出0；schema16/72kinds、671双模式/16commands、CLI valid0/20→20/20与invalid7/16→16/16、636static/4608private policies、288round trips/384frames/384recovery policies/576anchors/16budgets/5784事务变异0stops、68Node检查/4全源AST显式await差异、100完整C定义/实际ABI与旧oracle通过，6000raw samples/六PID/388测量期unchanged指纹全部通过；增长/轮次/tails/残留继续P8 |
-| P2-04.05 | class oracle/native验收 | READY | — | docs/CLASS_TESTING.md；依赖.04完整验收已完成，完整固定/生成class源与deferred registrations待实施 |
-| P2-05.01 | root source-goals/module AST | TODO | — | — |
+| P2-04.05 | class oracle/native验收 | DONE | Codex，2026-11-23 | docs/evidence/P2-04.05.md；acceptance/实际命令退出0，677双模式/16commands/101C定义，20完整源接受与AST/40RT/80negative policies/24本地完整恢复树，136080生成checks/68040RT、1152recovery/4608anchors/36budgets/18384事务变异0stops；11历史注册/7deferred、五旧oracles、6000raw samples/六PID/467测量期unchanged指纹全部通过；prefix打印修复和真实失败保留，增长/tails/残留继续P8 |
+| P2-05.01 | root source-goals/module AST | READY | — | docs/SOURCE_GOALS.md；依赖P2-04父项已通过，准备统一公共goal/Program元数据与CLI/内存root合同 |
 | P2-05.02 | static imports/attributes | TODO | — | — |
 | P2-05.03 | exports/reexports/attributes | TODO | — | — |
 | P2-05.04 | dynamic import/meta/扩展合同 | TODO | — | — |
@@ -197,7 +197,7 @@
 | --- | --- | --- | --- |
 | G0 | 原型、布局、接口和 native 基线 | PASSED | docs/evidence/G0.md；P0-01～P0-10 DONE，Windows x64 原型与进度 / 证据核对通过 |
 | G1 | 完整 lexer 与原生差分 / 基准 | PASSED | docs/evidence/G1.md；P1 全部 DONE，能力矩阵、native coverage、35 源码 / 7 measured source 一致性通过 |
-| G2 | 完整 JS parser | IN_PROGRESS | P2前27/47子项DONE，P2-01/P2-02/P2-03父项DONE；function、class headers/fields/methods/constructors/super/static/private局部声明及native验收通过；综合class/module/regexp与全grammar继续联调 |
+| G2 | 完整 JS parser | IN_PROGRESS | P2前28/47子项DONE，P2-01/P2-02/P2-03/P2-04父项DONE；function与完整class固定/独立生成/恢复/native验收通过；module/regexp与全grammar继续联调 |
 | G3 | TS / d.ts / JSX / TSX parser | NOT_STARTED | — |
 | G4 | 完整前端、基础 Program、printer / maps | NOT_STARTED | — |
 | G5 | 非类型依赖转译首版 | NOT_STARTED | — |
@@ -207,7 +207,7 @@
 
 | 系统 | 环境核对 | 编译器功能测试 | 性能基线 |
 | --- | --- | --- | --- |
-| Windows | P0-01 已固定 x64 / 编译器 / CPU | G0/G1 PASSED；671native debug/release、class headers/fields/methods/constructors/super/static/private局部声明与完整function/旧oracles；24进度/10合同自测；G1历史coverage保留 | P2-04.04六千Module/off样本/六PID/双C ABI/100完整C定义/388测量期指纹；增长/tails/Private残留待P8，完整JS/生命周期继续 |
+| Windows | P0-01 已固定 x64 / 编译器 / CPU | G0/G1 PASSED；677native debug/release、完整class固定/独立生成/恢复/事务与function/旧oracles；24进度/10合同自测；G1历史coverage保留 | P2-04.05六千Module/off样本/六PID/双C ABI/101完整C定义/467测量期unchanged指纹；增长/tails/Private残留待P8，完整JS/生命周期继续 |
 | Linux | 待登记 | 未开始 | 未建立 |
 | macOS | 待登记 | 未开始 | 未建立 |
 
@@ -261,6 +261,7 @@ P2～P8 在进入阶段前拆子任务，使用 P2-01.01 这样的稳定 ID，�
 | --- | --- | --- |
 | P2-04.03方法语料core/complete/print/batch tails与released PrivateΔoff/on1.75/0.39453125MiB | P8-01 | TODO；6000raw samples/六PID/350测量期unchanged inputs保存；16→128中位数接近节点增长，仍需同版本动态CPU/RC/allocator与重复session证据，不推导跨编译器/系统比值 |
 | P2-04.04 static/private语料16→128 core3.8224/3.58535→75.9737/73.17805ms；16group batch单次17.06711/16.912055ms高于complete7.2969/8.06145ms，released PrivateΔ0.26171875/0.90234375MiB | P8-01 | TODO；6000raw samples/六distinct PID/388测量期unchanged inputs与全部轮次保存；增长/场景/tails、只读状态查询环境影响及CPU/RC/allocator成因需同版本隔离与重复session定位，不据不同历史语料归因或推导速度比 |
+| P2-04.05综合class语料4→32 core4.4123/4.525→55.0741/59.53435ms；4group batch平均单次12.85565/13.326905ms高于complete8.78925/8.7471ms；released PrivateΔ1.01171875/1.03515625MiB | P8-01 | TODO；6000raw samples/六distinct PID/467测量期unchanged inputs与全部轮次保存；增长/场景/tails及CPU/RC/allocator、实际对象存活和重复session原因需同版本隔离定位，不从不同历史语料推导速度比，不用OS counters确认无泄漏 |
 | 程序级 const enum 与依赖类型信息的转换 | P7-02 | TODO |
 | emitDecoratorMetadata 的完整语义 | P7-02 | TODO |
 | 完整 resolver / 配置与类型检查组合 | P7-01, P7-02, P7-08 | TODO |
@@ -332,8 +333,9 @@ P5 的局部转译门禁通过不能关闭这些事项；G7 / G8 需要全部有
 | 2026-11-23 | 完成对象methods/get/set/async/generator/HomeObject、独立super flags/lexical arrows、unique/arity与computed key边界；保留旧v1语料限制、脚本/C/metadata失败和全部正式采样 | P2-03.05 DONE，21/47子项；550native/debug/release、十六样本0/16→16/16、3808policies/456round trips/144anchors/38592mutation checks、双C ABI/48definitions、6000samples/六PID/167unchanged fingerprints/24per-round stats；tails/batch/Private变化继续P8-01；.06 READY |
 | 2026-11-23 | 完成共享declaration/catch/for patterns、for-await/Await隔离、Annex B交叉与固定Tc39V1 using/await-using；共用资源scope/readonly option/内联Token与延迟names buffer，保留真实失败和全部原生测量 | P2-03.06 DONE，22/47子项；575native/debug/release、20CLI样本2/20→20/20、576head/336Annex policies/256round trips/156anchors/86016mutation checks、双C ABI/65definitions、6000samples/六PID/202unchanged fingerprints；tails/batch/Private继续P8-01；.07 READY |
 | 2026-11-23 | 完成static blocks/独立strict-Await-return-arguments-control frame、canonical private局部声明与共享值表，保留真实失败和原Yuku await差异 | P2-04.04 DONE，27/47子项；671debug/release/16commands、100完整C定义、6000timing/六PID/388测量期unchanged指纹与最终机器审核通过；增长/轮次/tails/残留继续P8；.05 READY |
+| 2026-11-23 | 完成整个class固定/独立生成AST/roles、NoIn/frame恢复、完整本地负例树和事务/native验收；修复async方法prefix换行注释的语义打印回归，保留20完整源/11旧注册/7deferred与真实失败 | P2-04.05与P2-04父项DONE，28/47子项；677debug/release/16commands、136080exact checks/68040RT、1152recovery/4608anchors/36budgets/18384事务变异0stops、101C定义、6000timing/六PID/467测量期unchanged指纹与最终审核通过；增长/tails/残留继续P8；P2-05.01 READY |
 
-下一检查点：P2-04.04已完成671debug/release/16commands、100完整C定义、6000timing/六PID/388测量期指纹与最终机器审核；下一P2-04.05实施完整class固定/独立生成oracle、recovery/native综合验收，预备输入见docs/CLASS_TESTING.md。原function/class manifests的完整deferred源与accepted-yield/strict差异仍必需在.05/模块依赖中收口；当前成员子项不替代综合class门禁。完整class/module/regexp/JS/TS/项目编译、跨系统/P2～P8门禁未完成；goal active。
+下一检查点：P2-04.05与P2-04父项已完成677debug/release/16commands、101完整C定义、6000timing/六PID/467测量期指纹与最终机器审核，完整class验收见docs/CLASS_TESTING.md；下一P2-05.01实施统一root source-goals/Program元数据与CLI/内存目标合同，输入见docs/SOURCE_GOALS.md。原function的三个完整deferred源与yield/await/raw-prefix差异已在.05保留并核对；7个module/TS/proposal/binding源继续各自依赖。Module/regexp/full JS/TS/项目编译、跨系统/P2～P8门禁未完成；goal active。
 
 tools/progress.mbtx当前实际核对72父项/47子项/9门禁、依赖/父子项/证据与可执行下一leaf，累计24native自测；历史P0-10的20项报告保持原始版本，新层级证据随P2-01.01快照保存。
 

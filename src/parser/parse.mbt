@@ -62,8 +62,17 @@ fn empty_tree(source : @source.SourceText) -> @ast.Tree {
 /// LeftHandSideExpression, including grouped +In and suspension/meta/super
 /// permissions. Frames and shared temporary frontiers are restored on completion
 /// or work stops. Arrow parameter covers check class heritage suspension islands.
-/// Full class members/private/static, module/export contexts, regexp patterns and
-/// JS/TS/JSX remain later work.
+/// Public/private/computed/static class fields retain nullable initializers and
+/// ASI; initializer frames isolate arguments, suspension, targets and control.
+/// Methods/constructors/getters/setters share function parameters and preserve
+/// async/generator flags. Derived constructors permit super calls, arrows inherit
+/// lexical HomeObject/targets, and ordinary nested functions rebuild permissions.
+/// Static blocks publish direct statement lists in isolated strict control and
+/// Await/return/arguments frames. Canonical private declarations use a reusable
+/// value table; one getter/setter pair with the same staticness is allowed.
+/// Full class scope/reference resolution, module/export contexts, regexp pattern
+/// grammar and TS/JSX remain later work. Decorators/auto-accessor proposals need
+/// a separately pinned profile and are currently diagnosed.
 /// Syntax failures are diagnostics;
 /// work-budget failures return an empty Program with a structural error.
 pub fn parse(

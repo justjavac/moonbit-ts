@@ -33,6 +33,10 @@ fn Printer::class_method(
     ) {
     raise InvalidPayload
   }
+  // A prefix comment may contain a line terminator before `async`. Drain it
+  // before emitting the contiguous async/key pair, including computed keys.
+  self.comments_before(self.tree.span(key).start)
+  self.indent()
   if is_static {
     self.write(b"static ")
   }

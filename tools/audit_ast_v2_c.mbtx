@@ -78,7 +78,7 @@ async fn main {
   let suffix = if revision == "" { "" } else { "-" + revision }
   let path = "docs/evidence/\{task}-c-audit\{suffix}.json"
   assert_false(@fs.exists(path), msg="C evidence already exists")
-  let scope = if task == "p2-04-04" { "p2-04-03" } else { task }
+  let scope = if task is ("p2-04-04" | "p2-04-05") { "p2-04-03" } else { task }
   let compiler = "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe"
   let grammar_frame_size = if scope is ("p2-04-02" | "p2-04-03") {
     48
@@ -202,7 +202,7 @@ async fn main {
         ""
       })
     let additional = additional +
-      (if task == "p2-04-04" && name == "frontend" {
+      (if task is ("p2-04-04" | "p2-04-05") && name == "frontend" {
         "\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser16ClassPrivateSlot) == 16, \"ClassPrivateSlot ABI\");\n_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser7Context) == 232, \"Context ABI\");\n"
       } else {
         ""
@@ -852,7 +852,7 @@ async fn main {
         }
         if marker.contains("arrow__key(") {
           assert_true(
-            if task == "p2-04-04" {
+            if task is ("p2-04-04" | "p2-04-05") {
               body.contains("->$23") && body.contains("->$24")
             } else if scope
               is ("p2-03-06"
@@ -869,10 +869,16 @@ async fn main {
           if scope
             is ("p2-03-06" | "p2-03-07" | "p2-04-01" | "p2-04-02" | "p2-04-03") {
             assert_true(
-              body.contains(if task == "p2-04-04" { "->$15" } else { "->$14" }) &&
+              body.contains(
+                if task is ("p2-04-04" | "p2-04-05") {
+                  "->$15"
+                } else {
+                  "->$14"
+                },
+              ) &&
               body.contains("65536u"),
             )
-            if task == "p2-04-04" {
+            if task is ("p2-04-04" | "p2-04-05") {
               assert_true(
                 body.contains("class__initializer") && body.contains("<< 17"),
               )
@@ -1050,7 +1056,7 @@ async fn main {
         })
       }
     }
-    if task == "p2-04-04" && name == "frontend" {
+    if task is ("p2-04-04" | "p2-04-05") && name == "frontend" {
       excerpts.push(
         excerpt(
           source, "struct _M0TP39justjavac2ts6parser16ClassPrivateSlot {", 8,
@@ -1088,6 +1094,29 @@ async fn main {
           "has_direct_malloc": body.contains("moonbit_malloc("),
           "text": body,
         })
+      }
+    }
+    if task == "p2-04-05" && name == "frontend" {
+      let marker = "_M0MP39justjavac2ts7codegen7Printer16comments__before("
+      let body = function_body(source, marker)
+      excerpts.push({
+        "marker": marker,
+        "has_direct_malloc": body.contains("moonbit_malloc("),
+        "text": body,
+      })
+      for item in excerpts {
+        if item
+          is {
+            "marker": String(found),
+            "text": String(definition),
+            "has_direct_malloc": _,
+            ..
+          } &&
+          found
+          is ("_M0MP39justjavac2ts7codegen7Printer13class__method("
+          | "_M0MP39justjavac2ts7codegen7Printer14object__method(") {
+          assert_true(definition.contains("Printer16comments__before("))
+        }
       }
     }
     records.push({
@@ -1141,7 +1170,7 @@ async fn main {
     } else {
       { "note": "Not an arrow layout audit." }
     },
-    "class_private_layout": if task == "p2-04-04" {
+    "class_private_layout": if task is ("p2-04-04" | "p2-04-05") {
       {
         "ClassPrivateSlot": 16,
         "Context": 232,
@@ -1151,7 +1180,12 @@ async fn main {
     } else {
       Json::null()
     },
-    "class_note": if task == "p2-04-04" {
+    "class_stage_note": if task == "p2-04-05" {
+      "The combined class stage retains schema16/kinds72 and the measured static/private/frame layouts. The method prefix fix consumes source-ordered comments before emitting an async/key pair; the full class-method/object-method/comment-emitter definitions are saved from the actual frontend C. New generated/fixed/recovery drivers and the benchmark add no production AST/Context/checkpoint fields. These static definitions do not replace dynamic CPU/allocation/RC profiling or cross-system verification."
+    } else {
+      Json::null()
+    },
+    "class_note": if task is ("p2-04-04" | "p2-04-05") {
       "Both real native C units compile HotNode16/Span8/IndexRange8/NodeData48 assertions; frontend also compiles ClassPrivateSlot16 and Parsed16/GrammarFrame48/ParserState120/ParserCheckpoint288. StaticBlock72 stores statement range start/length/reserved zero without a Block wrapper. None/Field/Static uses scalar grammar state and two rejection-key bits; CommonJS return permission excludes the static body. One inline private-name array is reused and empty at every parser frontier, with declaration count gathered during the existing member pass. Full definitions and static malloc presence do not measure dynamic allocation/RC/CPU. P8 profiling, complete class/JS/TS and cross-system gates remain outstanding."
     } else if scope == "p2-04-03" {
       "Both actual native C units compile HotNode16/Span8/IndexRange8/NodeData48 assertions. Frontend retains Parsed16/GrammarFrame48/ParserState120/ParserCheckpoint288, with no new method Context/checkpoint field. MethodDefinition71 stores required key/function IDs and kind/computed/static bits directly; its anonymous function reuses eight-word extras. ClassBody carries the derived flag and constructor-seen scalar on the call stack. Complete shared-method/member/recovery/builder/form/printer definitions supplement prior class/field/function bodies. Method builder and form predicate have no direct malloc; none of the saved method bodies allocates a per-method Context or temporary Tree. Called helpers, canonical decoding, diagnostics, growth, RC and the full call chain still require dynamic profiling. Static blocks/private-name rules/full class/JS/TS and cross-system gates remain later work."

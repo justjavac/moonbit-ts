@@ -33,3 +33,5 @@ Printer 支持 pretty/compact，保留 raw 键、私有 spelling、computed/stat
 固定 Yuku commit `f215d1f25322751162ec46219dfde5c7314396c4` 的原始 Git blobs、snapshots 和 MIT 许可证保留在 [manifest](../third_party/yuku_class_fields/manifest.json)。两个完整 field-only 源（Script 的 await identifier 和 Module 的 allowed positions）要求本项接受并逐字段匹配原始 AST。
 
 包含 method 或 export 的另外三个完整源保留给 P2-04.05 / P2-05.05，不能截取后声称整源通过。原始 class-field-yield snapshot 的 diagnostics 为空，Yuku 参考接受它；目标的 class strict IdentifierReference 规则要求拒绝裸 yield。这个原始接受差异需要在完整 method 依赖就绪后按规范登记，保留源和原期待，不能改写成 upstream rejection。
+
+P2-04.05现已验收完整yield/bigint源并保留原期待：yield在36..41、82..87明确生成ExpectedExpression，原Identifier位置按明确规则投影为ErrorNode，并比较完整本地恢复树；bigint的两个历史注册全字节相同且完整AST/往返通过。包含export的完整源仍登记P2-05.05。真实命令与其他class差异见[P2-04.05](evidence/P2-04.05.md)。

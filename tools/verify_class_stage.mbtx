@@ -1,0 +1,478 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+async fn successful(path : String) -> Json {
+  let value = @json.parse(@fs.read_file(path).text())
+  assert_true(value is {"exit_code": Number(0.0, ..), ..}, msg=path)
+  value
+}
+
+async fn command_json(path : String) -> Json {
+  guard successful(path) is {"stdout": String(output), ..} else { abort("missing native output") }
+  @json.parse(output)
+}
+
+fn test_count(output : String) -> Int raise {
+  for line in output.split("\n") {
+    let line = line.trim().to_owned()
+    if line.has_prefix("Total tests: ") {
+      let count = @string.parse_int(line.split(",").to_array()[0][13:].to_owned())
+      assert_eq(line, "Total tests: \{count}, passed: \{count}, failed: 0.")
+      return count
+    }
+  }
+  abort("executed native test summary absent")
+}
+
+///|
+/// Accept class-stage completion only from real source/test/C/time/memory artifacts.
+async fn main {
+  let (readiness, path) = match @env.args()[1:] {
+    [path] => (false, path)
+    ["--readiness", path] => (true, path)
+    _ => abort("verify_class_stage [--readiness] <new-report.json>")
+  }
+  assert_false(@fs.exists(path))
+  let tests : Array[Json] = []
+  let mut count = 0
+  for mode in ["debug", "release"] {
+    let record = successful("docs/evidence/p2-04-05-native-\{mode}-final.json")
+    guard record
+      is { "command": Array(arguments), "stdout": String(output), .. } else {
+      abort("missing executed native tests")
+    }
+    let expected : Array[String] = [
+      "moon",
+      "test",
+      "--target",
+      "native",
+      ..if mode == "release" {
+        ["--release"]
+      } else {
+        []
+      },
+    ]
+    assert_eq(arguments, expected.map(item => @json.to_json(item)))
+    let actual = test_count(output)
+    assert_true(actual >= 677)
+    if count == 0 {
+      count = actual
+    } else {
+      assert_eq(count, actual)
+    }
+    for
+      required in [
+        "independent-class-model seed=0 sources=11340 policies=45360", "method-prefix-comment-regression sources=8 semantic-fixed-points=192",
+        "class-stage-recovery sources=24 policies=1152 anchors=4608", "class-stage-budgets owning-checks=36",
+        "class-stage-transaction-fuzz sources=3 bytes=383 contexts=18384 budget-stops=0",
+        "class-stage-corpus groups=32 goal=Module parens=true tokens=true nodes=76833 bytes=269662 bodies=2208 static-blocks=512 fields=4864 methods=3424 private-keys=2816",
+      ] {
+      assert_true(output.contains(required), msg=required)
+    }
+    tests.push(record)
+  }
+  let sequence = @json.parse(
+    @fs.read_file("docs/evidence/p2-04-05-native-verification-final.json").text(),
+  )
+  guard sequence is Array(commands) && commands.length() == 16 else {
+    abort("full native sequence missing")
+  }
+  for entry in commands {
+    assert_true(entry is { "exit_code": Number(0.0, ..), .. })
+  }
+  let before = @json.parse(
+    @fs.read_file("docs/evidence/p2-04-05-before.json").text(),
+  )
+  let after = @json.parse(
+    @fs.read_file("docs/evidence/p2-04-05-after.json").text(),
+  )
+  guard before
+    is {
+      "current_cases": Number(20.0, ..),
+      "deferred": Number(7.0, ..),
+      "accepted_current": Number(10.0, ..),
+      "node_matches_current": Number(19.0, ..),
+      "records": Array(old),
+      ..
+    } else {
+    abort("real original class baseline absent")
+  }
+  guard after
+    is {
+      "phase": String("after"),
+      "current_cases": Number(20.0, ..),
+      "deferred": Number(7.0, ..),
+      "accepted_current": Number(10.0, ..),
+      "node_matches_current": Number(19.0, ..),
+      "records": Array(current),
+      ..
+    } else {
+    abort("real class CLI/Node rerun absent")
+  }
+  assert_eq(old.length(), 27)
+  assert_eq(current.length(), 27)
+  for index, item in current {
+    guard item
+      is {
+        "source": String(source),
+        "source_bytes": bytes,
+        "current_scope": current_scope,
+        ..
+      } else {
+      abort("incomplete current class source")
+    }
+    assert_true(
+      old[index]
+      is {
+        "source": String(previous),
+        "source_bytes": previous_bytes,
+        "current_scope": previous_scope,
+        ..
+      } &&
+      source == previous &&
+      bytes == previous_bytes &&
+      current_scope == previous_scope,
+    )
+  }
+  let inherited = command_json(
+    "docs/evidence/p2-04-05-inherited-registrations-final-command.json",
+  )
+  assert_true(
+    inherited
+    is {
+      "verified_files": Number(55.0, ..),
+      "cases": Number(20.0, ..),
+      "deferred": Number(7.0, ..),
+      "inherited_registrations": Array(entries),
+      ..
+    } &&
+    entries.length() == 11,
+  )
+  let bun = successful("docs/evidence/p2-04-05-bun-prefix-reference.json")
+  assert_true(
+    bun is { "command": Array(arguments), .. } &&
+    arguments[0] == @json.to_json("bun") &&
+    arguments[1] == @json.to_json("build") &&
+    arguments.contains(@json.to_json("--no-bundle")),
+  )
+  let reproduced = @json.parse(
+    @fs.read_file("docs/evidence/p2-04-05-method-comment-reproduction.json").text(),
+  )
+  assert_true(
+    reproduced is { "exit_code": Number(2.0, ..), "stdout": String(output), .. } &&
+    output.contains("Total tests: 1, passed: 0, failed: 1."),
+  )
+  let repaired = successful(
+    "docs/evidence/p2-04-05-method-comment-after-first.json",
+  )
+  assert_true(
+    repaired is { "stdout": String(output), .. } &&
+    output.contains("sources=8 semantic-fixed-points=192") &&
+    test_count(output) == 1,
+  )
+  let fixed = @json.parse(
+    @fs.read_file("docs/evidence/p2-04-05-fixed-reference-complete.json").text(),
+  )
+  assert_true(
+    fixed
+    is {
+      "probe": False,
+      "complete_sources": Number(20.0, ..),
+      "acceptance_matches": Number(20.0, ..),
+      "shape_checks": Number(20.0, ..),
+      "shape_required": Number(20.0, ..),
+      "round_trips": Number(40.0, ..),
+      "negative_policy_checks": Number(80.0, ..),
+      "complete_local_program_checks": Number(24.0, ..),
+      "deferred_dependencies": Number(7.0, ..),
+      "records": Array(records),
+      ..
+    } &&
+    records.length() == 20,
+  )
+  let generated = command_json("docs/evidence/p2-04-05-generated-complete.json")
+  assert_true(
+    generated
+    is {
+      "sources": Number(34020.0, ..),
+      "checked": Number(136080.0, ..),
+      "round_trips": Number(68040.0, ..),
+      "actual_nodes": Number(1839456.0, ..),
+      "source_checksum": String("2777983441543203437"),
+      "records": Array(records),
+      ..
+    } &&
+    records.length() == 36,
+  )
+  let c = @json.parse(
+    @fs.read_file("docs/evidence/p2-04-05-c-audit-final.json").text(),
+  )
+  guard c
+    is {
+      "task": String("p2-04-05"),
+      "records": Array(probes),
+      "sizeof": {
+        "HotNode": Number(16.0, ..),
+        "Span": Number(8.0, ..),
+        "IndexRange": Number(8.0, ..),
+        "NodeData": Number(48.0, ..),
+        "Parsed": Number(16.0, ..),
+        ..
+      },
+      "arrow_layout": {
+        "GrammarFrame": Number(48.0, ..),
+        "ParserState": Number(120.0, ..),
+        "ParserCheckpoint": Number(288.0, ..),
+        ..
+      },
+      "class_private_layout": {
+        "ClassPrivateSlot": Number(16.0, ..),
+        "Context": Number(232.0, ..),
+        ..
+      },
+      ..
+    } else {
+    abort("real native class ABI missing")
+  }
+  assert_eq(probes.length(), 2)
+  let mut definitions = 0
+  let found : Map[String, Unit] = Map([])
+  for item in probes {
+    guard item
+      is {
+        "source": String(source),
+        "exit_code": Number(0.0, ..),
+        "excerpts": Array(excerpts),
+        ..
+      } else {
+      abort("native C compilation failed")
+    }
+    let code = @fs.read_file(source).text()
+    for item in excerpts {
+      if item
+        is {
+          "marker": String(marker),
+          "text": String(body),
+          "has_direct_malloc": _,
+          ..
+        } {
+        assert_true(body.has_prefix("static ") && body.has_suffix("}\n"))
+        assert_true(code.contains(body), msg=marker)
+        definitions += 1
+        found[marker] = ()
+      }
+    }
+  }
+  assert_true(definitions >= 101)
+  for
+    required in [
+      "_M0MP39justjavac2ts7codegen7Printer13class__method(", "_M0MP39justjavac2ts7codegen7Printer14object__method(",
+      "_M0MP39justjavac2ts7codegen7Printer16comments__before(", "_M0MP39justjavac2ts6parser7Context24validate__class__private(",
+    ] {
+    assert_true(found.contains(required), msg=required)
+  }
+  let regressions : Array[Json] = []
+  for
+    name in [
+      "expression", "statement", "statement-generated", "function", "function-generated",
+    ] {
+    let record = successful("docs/evidence/p2-04-05-\{name}-regression.json")
+    guard record is { "stdout": String(output), .. } else {
+      abort("regression output missing")
+    }
+    let value = @json.parse(output)
+    assert_true(
+      match name {
+        "expression" =>
+          value
+          is {
+            "checked": Number(13.0, ..),
+            "round_trips": Number(26.0, ..),
+            ..
+          }
+        "statement" =>
+          value
+          is {
+            "checked": Number(12.0, ..),
+            "round_trips": Number(24.0, ..),
+            ..
+          }
+        "statement-generated" =>
+          value
+          is {
+            "checked": Number(19008.0, ..),
+            "round_trips": Number(9504.0, ..),
+            ..
+          }
+        "function" =>
+          value
+          is {
+            "acceptance_matches": Number(36.0, ..),
+            "shape_checks": Number(38.0, ..),
+            "round_trips": Number(76.0, ..),
+            ..
+          }
+        "function-generated" =>
+          value
+          is {
+            "checked": Number(48096.0, ..),
+            "round_trips": Number(24048.0, ..),
+            ..
+          }
+        _ => false
+      },
+      msg=name,
+    )
+    regressions.push(record)
+  }
+  let measurements : Json = if readiness {
+    @json.null
+  } else {
+    let summary = @json.parse(
+      @fs.read_file("docs/evidence/p2-04-05-summary-final.json").text(),
+    )
+    assert_true(
+      summary
+      is {
+        "task": String("P2-04.05"),
+        "raw_samples": Number(6000.0, ..),
+        "memory_processes": Number(6.0, ..),
+        "cli_entries": Number(5.0, ..),
+        "c_audit_path": String("docs/evidence/p2-04-05-c-audit-final.json"),
+        "timing": Array(rows),
+        ..
+      } &&
+      rows.length() == 30,
+    )
+    guard @json.parse(
+        @fs.read_file("docs/evidence/p2-04-05-timing.json").text(),
+      )
+      is { "records": Array(raw), .. } else {
+      abort("untrimmed native samples missing")
+    }
+    assert_eq(raw.length(), 12)
+    for item in raw {
+      assert_true(
+        item
+        is {
+          "exit_code": Number(0.0, ..),
+          "result": {
+            "source_type": String("module"),
+            "resource_management": String("off"),
+            ..
+          },
+          ..
+        },
+      )
+    }
+    let memory = @json.parse(
+      @fs.read_file("docs/evidence/p2-04-05-memory-final.json").text(),
+    )
+    guard memory
+      is {
+        "nodes": Number(76833.0, ..),
+        "source_bytes": Number(269662.0, ..),
+        "records": Array(processes),
+        ..
+      } else {
+      abort("native memory corpus evidence missing")
+    }
+    assert_eq(processes.length(), 6)
+    let pids : Map[String, Unit] = Map([])
+    for item in processes {
+      guard item is { "pid": Number(pid, ..), "exit_code": Number(0.0, ..), .. } else {
+        abort("native memory process failed")
+      }
+      assert_false(pids.contains(pid.to_string()))
+      pids[pid.to_string()] = ()
+    }
+    guard @json.parse(
+        @fs.read_file("docs/evidence/p2-04-05-measured-hashes.json").text(),
+      )
+      is Array(inputs) else {
+      abort("measurement inputs were not frozen")
+    }
+    let hashes = @json.parse(
+      @fs.read_file("docs/evidence/p2-04-05-measured-inputs-check.json").text(),
+    )
+    guard hashes
+      is {
+        "manifest": String("docs/evidence/p2-04-05-measured-hashes.json"),
+        "checked": Number(checked, ..),
+        "files": Array(files),
+        ..
+      } else {
+      abort("measurement inputs were not rechecked")
+    }
+    assert_true(inputs.length() > 388)
+    assert_eq(inputs.length().to_double(), checked)
+    assert_eq(files.length(), inputs.length())
+    for index, item in files {
+      guard item
+        is {
+          "path": String(path),
+          "bytes": bytes,
+          "sha256": String(hash),
+          "unchanged": True,
+          ..
+        } else {
+        abort("measured input changed")
+      }
+      assert_true(
+        inputs[index]
+        is {
+          "path": String(expected),
+          "bytes": size,
+          "sha256": String(digest),
+          ..
+        } &&
+        path == expected &&
+        bytes == size &&
+        hash.to_lower() == digest.to_lower(),
+      )
+    }
+    { "summary": summary, "memory": memory, "unchanged_inputs": hashes }
+  }
+  @fs.write_file(
+    path,
+    (
+      {
+        "task": "P2-04.05",
+        "backend": "native",
+        "host": "Windows x64",
+        "baseline_commit": "9630846",
+        "readiness_only": readiness,
+        "native_debug_release_tests": count,
+        "test_records": tests,
+        "verification_commands": sequence,
+        "before": before,
+        "after": after,
+        "inherited_registrations": inherited,
+        "engine_difference_reference": bun,
+        "reproduced_prefix_bug": reproduced,
+        "repaired_prefix_bug": repaired,
+        "fixed_reference": fixed,
+        "generated": generated,
+        "c_audit": c,
+        "complete_c_definitions": definitions,
+        "regressions": regressions,
+        "measurements": measurements,
+        "boundary": "Whole current class syntax and explicit engine/recovery differences; grammar-owned exact AST/span/role/nullable/raw expectations, complete semantic fixed points, class NoIn/context islands, anchors/budgets/private-table transactions, actual C and native timing/memory/fingerprints. Module/regexp/full JS/TS/P4 references, dynamic P8 profiles and cross-system gates remain required later work.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    if readiness {
+      "Verified P2-04.05 complete class native measurement readiness"
+    } else {
+      "Verified P2-04.05 complete class native evidence"
+    },
+  )
+}
