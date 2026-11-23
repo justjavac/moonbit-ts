@@ -36,6 +36,14 @@ async fn main {
         @json.to_json("test"),
         @json.to_json("--target"),
         @json.to_json("native"),
+      ] ||
+      arguments ==
+      [
+        @json.to_json("test"),
+        @json.to_json("--jobs"),
+        @json.to_json("1"),
+        @json.to_json("--target"),
+        @json.to_json("native"),
       ] {
       assert_false(captured)
       let record : Json = {

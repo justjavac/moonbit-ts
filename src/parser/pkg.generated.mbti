@@ -10,29 +10,21 @@ import {
 }
 
 // Values
-pub fn parse(@source.SourceText, lang~ : Lang, source_type? : SourceType, resource_management? : ResourceManagement, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_work? : Int32, max_depth? : Int32) -> ParseResult
+pub fn parse(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceType, resource_management? : ResourceManagement, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_work? : Int32, max_depth? : Int32) -> ParseResult
 
 // Errors
 
 // Types and methods
-#derive(Eq, @debug.Debug)
-pub(all) enum Lang {
-  JavaScript
-  Jsx
-  TypeScript
-  Tsx
-}
-
 pub struct ParseResult {
   tree : @ast.Tree
-  lang : Lang
-  source_type : SourceType
+  lang : @ast.Lang
+  source_type : @ast.SourceType
   resource_management : ResourceManagement
   // private fields
 }
 pub fn ParseResult::comments(Self) -> ArrayView[@lexer.Comment]
 pub fn ParseResult::diagnostics(Self) -> ArrayView[@diagnostics.Diagnostic]
-pub fn ParseResult::from_tree(@ast.Tree, lang~ : Lang, source_type? : SourceType, resource_management? : ResourceManagement, diagnostics? : ArrayView[@diagnostics.Diagnostic], tokens? : ArrayView[@lexer.Token], comments? : ArrayView[@lexer.Comment]) -> Self
+pub fn ParseResult::from_tree(@ast.Tree, lang? : @ast.Lang, source_type? : @ast.SourceType, resource_management? : ResourceManagement, diagnostics? : ArrayView[@diagnostics.Diagnostic], tokens? : ArrayView[@lexer.Token], comments? : ArrayView[@lexer.Comment]) -> Self raise @ast.AstError
 pub fn ParseResult::has_errors(Self) -> Bool
 pub fn ParseResult::source(Self) -> @source.SourceText
 pub fn ParseResult::tokens(Self) -> ArrayView[@lexer.Token]
@@ -43,13 +35,9 @@ pub(all) enum ResourceManagement {
   Tc39V1
 }
 
-#derive(Eq, @debug.Debug)
-pub(all) enum SourceType {
-  Module
-  Script
-  CommonJs
-}
-
 // Type aliases
+pub using @ast {type Lang}
+
+pub using @ast {type SourceType}
 
 // Traits

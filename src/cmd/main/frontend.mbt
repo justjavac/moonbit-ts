@@ -175,8 +175,8 @@ async fn run_frontend(printing : Bool, arguments : ArrayView[String]) -> Unit {
       "backend": "native",
       "prototype": true,
       "file": options.file,
-      "lang": language_name(result.lang),
-      "source_type": source_name(result.source_type),
+      "lang": language_name(result.tree.lang()),
+      "source_type": source_name(result.tree.source_type()),
       "resource_management": if result.resource_management == Disabled {
         "off"
       } else {

@@ -1,6 +1,6 @@
 ///|
 test "classes append stable direct IDs nullable zero and source-order children without extras records" {
-  assert_eq(@ast.SCHEMA_VERSION, 16U)
+  assert_eq(@ast.SCHEMA_VERSION, 17U)
   assert_eq(@ast.NODE_KIND_COUNT, 72)
   for
     (kind, raw) in [

@@ -8,7 +8,7 @@ test "statement-list classification uses all stable kinds without changing their
     let kind = @ast.NodeKind::from_id(raw.reinterpret_as_uint()).unwrap()
     assert_eq(kind.is_statement_list_item(), ids.contains(kind.id()))
   }
-  assert_eq(@ast.SCHEMA_VERSION, 16U)
+  assert_eq(@ast.SCHEMA_VERSION, 17U)
 }
 
 ///|
@@ -40,7 +40,7 @@ test "checked statement lists retain all existing typed fields and input child o
   let body = builder.statement_list(children[:])
   let root = builder.program(body, span)
   let tree = builder.finish(root)
-  assert_eq(tree.data(root), Program(body))
+  assert_eq(tree.data(root), Program(body, JavaScript, Module))
   assert_eq(tree.data(variables), VariableStatement(Var, declarations))
   assert_eq(tree.data(declarator), VariableDeclarator(name, None))
   assert_eq(tree.data(expression), ExpressionStatement(reference))

@@ -61,6 +61,8 @@ async fn main {
       (benchmark, cli, "class-static", "p2-04-04", "P2-04.04")
     [benchmark, cli, "all-classes"] =>
       (benchmark, cli, "all-classes", "p2-04-05", "P2-04.05")
+    [benchmark, cli, "root-goals"] =>
+      (benchmark, cli, "root-goals", "p2-05-01", "P2-05.01")
     _ =>
       abort(
         "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads]",
@@ -68,7 +70,7 @@ async fn main {
   }
   let sizes = if mode == "primary" {
     [1, 128, 2048]
-  } else if mode is ("all-functions" | "all-classes") {
+  } else if mode is ("all-functions" | "all-classes" | "root-goals") {
     [1, 4, 32]
   } else if mode
     is ("assignments"
@@ -111,7 +113,7 @@ async fn main {
     "class-fields" => 587
     "class-methods" => 773
     "class-static" => 735
-    "all-classes" => 2401
+    "all-classes" | "root-goals" => 2401
     "operators" => 167
     _ => 33
   }
@@ -154,6 +156,8 @@ async fn main {
       "p2-04-04-native-class-static-private-parser-and-printer-not-full-js"
     "all-classes" =>
       "p2-04-05-native-combined-class-parser-and-printer-not-full-js"
+    "root-goals" =>
+      "p2-05-01-native-program-root-metadata-parser-and-printer-not-full-js"
     "operators" => "p2-01-04-native-operator-parser-and-printer-not-full-js"
     _ => "p2-01-03-native-ordinary-primary-parser-and-printer-not-full-js"
   }

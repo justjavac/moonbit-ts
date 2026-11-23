@@ -1,6 +1,6 @@
 ///|
 /// Version of the compact native node/field schema.
-pub const SCHEMA_VERSION : UInt32 = 16U
+pub const SCHEMA_VERSION : UInt32 = 17U
 
 ///|
 /// Number of stable node kinds in the current native schema.
@@ -452,7 +452,7 @@ pub fn VariableKind::spelling(self : VariableKind) -> String {
 #valtype
 #derive(Debug, Eq)
 pub(all) enum NodeData {
-  Program(IndexRange)
+  Program(IndexRange, Lang, SourceType)
   Identifier(@source.Span)
   NumericLiteral(@source.Span)
   StringLiteral(@source.Span)

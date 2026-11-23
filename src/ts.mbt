@@ -87,12 +87,11 @@ pub using @diagnostics {
 
 ///|
 /// Explicit language goals and owning parse result contracts.
-pub using @parser {
-  type Lang,
-  type SourceType,
-  type ResourceManagement,
-  type ParseResult,
-}
+pub using @ast {type Lang, type SourceType}
+
+///|
+/// Owning parser results and explicitly versioned grammar profiles.
+pub using @parser {type ResourceManagement, type ParseResult}
 
 ///|
 /// Native prototype parse and print entry points.

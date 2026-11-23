@@ -498,12 +498,14 @@ pub fn Builder::error_node(
 }
 
 ///|
-/// Append the Program's shared top-level statement list.
+/// Append the shared top-level statement list and explicit root language/goal.
 pub fn Builder::program(
   self : Builder,
   body : IndexRange,
   span : @source.Span,
   flags~ : UInt32 = 0U,
+  lang~ : Lang = JavaScript,
+  source_type~ : SourceType = Module,
 ) -> NodeId raise AstError {
   self.check_room(Program, flags, span)
   self.check_list(body)
@@ -511,7 +513,7 @@ pub fn Builder::program(
     Program,
     body.start().reinterpret_as_uint(),
     body.length().reinterpret_as_uint(),
-    0U,
+    program_metadata(lang, source_type),
     span,
     flags,
   )

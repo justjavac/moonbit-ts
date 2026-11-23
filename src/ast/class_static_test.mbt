@@ -1,6 +1,6 @@
 ///|
 test "static block schema appends one stable kind and keeps statement NodeId zero" {
-  assert_eq(@ast.SCHEMA_VERSION, 16U)
+  assert_eq(@ast.SCHEMA_VERSION, 17U)
   assert_eq(@ast.NODE_KIND_COUNT, 72)
   assert_eq(@ast.NodeKind::StaticBlock.id(), 72U)
   assert_eq(@ast.NodeKind::from_id(72U), Some(StaticBlock))

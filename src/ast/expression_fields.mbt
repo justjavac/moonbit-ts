@@ -216,11 +216,11 @@ fn Tree::validate_payload(
         raise InvalidPayload
       }
     Identifier => ignore(self.identifier_role(id))
+    Program => ignore(checked_program_metadata(node.p2))
     NumericLiteral
     | StringLiteral
     | BigIntLiteral
     | PrivateIdentifier
-    | Program
     | Block
     | ClassBody
     | StaticBlock

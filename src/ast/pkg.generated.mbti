@@ -37,7 +37,7 @@ pub const OPTIONAL_CALL : UInt32 = 256
 
 pub const RECOVERED : UInt32 = 2
 
-pub const SCHEMA_VERSION : UInt32 = 16
+pub const SCHEMA_VERSION : UInt32 = 17
 
 pub const SYNTHETIC : UInt32 = 1
 
@@ -128,7 +128,7 @@ pub fn Builder::parenthesized(Self, NodeId, @source.Span, flags? : UInt32) -> No
 pub fn Builder::pattern_property(Self, NodeId, NodeId, @source.Span, shorthand? : Bool, computed? : Bool, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::preflight_checkpoint(Self, Checkpoint, latest? : Bool) -> Unit raise CheckpointError
 pub fn Builder::private_identifier(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
-pub fn Builder::program(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::program(Self, IndexRange, @source.Span, flags? : UInt32, lang? : Lang, source_type? : SourceType) -> NodeId raise AstError
 pub fn Builder::property(Self, NodeId, NodeId, @source.Span, kind? : PropertyKind, is_method? : Bool, shorthand? : Bool, computed? : Bool, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::property_definition(Self, NodeId, NodeId?, @source.Span, computed? : Bool, is_static? : Bool, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::recover_node(Self, NodeId, span? : @source.Span) -> Unit raise AstError
@@ -185,6 +185,14 @@ pub fn IndexRange::length(Self) -> Int32
 pub fn IndexRange::start(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
+pub(all) enum Lang {
+  JavaScript
+  Jsx
+  TypeScript
+  Tsx
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum MethodKind {
   Method
   Get
@@ -196,7 +204,7 @@ pub fn MethodKind::id(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
 pub(all) enum NodeData {
-  Program(IndexRange)
+  Program(IndexRange, Lang, SourceType)
   Identifier(@source.Span)
   NumericLiteral(@source.Span)
   StringLiteral(@source.Span)
@@ -448,6 +456,13 @@ pub fn PropertyKind::from_id(UInt32) -> Self?
 pub fn PropertyKind::id(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
+pub(all) enum SourceType {
+  Module
+  Script
+  CommonJs
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum TemplateRole {
   NoSubstitution
   Head
@@ -467,6 +482,7 @@ pub fn Tree::extras_count(Self) -> Int32
 pub fn Tree::flags(Self, NodeId) -> UInt32 raise AstError
 pub fn Tree::identifier_role(Self, NodeId) -> IdentifierRole raise AstError
 pub fn Tree::kind(Self, NodeId) -> NodeKind raise AstError
+pub fn Tree::lang(Self) -> Lang raise AstError
 pub fn Tree::list_at(Self, IndexRange, Int32) -> NodeId raise AstError
 pub fn Tree::node_count(Self) -> Int32
 pub fn Tree::raw_text(Self, NodeId) -> BytesView raise AstError
@@ -474,6 +490,7 @@ pub fn Tree::reserved_payload_bytes(Self) -> UInt64
 pub fn Tree::resolve(Self, NodeRef) -> NodeId?
 pub fn Tree::root(Self) -> NodeId
 pub fn Tree::source(Self) -> @source.SourceText
+pub fn Tree::source_type(Self) -> SourceType raise AstError
 pub fn Tree::span(Self, NodeId) -> @source.Span raise AstError
 pub fn Tree::validate(Self) -> Unit raise AstError
 

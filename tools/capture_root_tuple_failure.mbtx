@@ -1,0 +1,56 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+}
+----
+
+///|
+/// Preserve the complete failing C decoder before rebuilding the scalar fix.
+async fn main {
+  let path = "_build/native/release/build/bench/frontend_main/frontend_main.c"
+  let source = @fs.read_file(path).text()
+  let lines = source.split("\n").map(line => line.to_owned()).to_array()
+  let marker = "ast26checked__program__metadata("
+  let mut seen = 0
+  for index, line in lines {
+    if line.has_prefix("static ") && line.contains(marker) {
+      seen += 1
+      if seen == 1 {
+        continue
+      }
+      let output = StringBuilder()
+      for pos in index..<lines.length() {
+        output.write_string(lines[pos] + "\n")
+        if lines[pos].trim_end().to_owned() == "}" {
+          break
+        }
+      }
+      let definition = output.to_string()
+      assert_true(
+        definition.contains("moonbit_malloc(sizeof(struct _M0TUiiE))"),
+      )
+      let report : Json = {
+        "task": "P2-05.01",
+        "baseline_commit": "0a41d1a",
+        "origin": path,
+        "definition_line": index + 1,
+        "marker": marker,
+        "complete_definition": definition,
+        "allocation_observed": "moonbit_malloc(sizeof(struct _M0TUiiE))",
+        "failed_command": "docs/evidence/p2-05-01-c-audit-current-command.json",
+        "fix": "Checked UInt32 metadata followed by scalar enum projections; rebuild and audit required.",
+      }
+      @fs.write_file(
+        "docs/evidence/p2-05-01-tuple-allocation-failure.json",
+        report.stringify(indent=2),
+        create_mode=CreateNew,
+      )
+      println(
+        "Saved complete failing Program metadata C decoder at line \{index + 1}",
+      )
+      return
+    }
+  }
+  abort("failing C decoder definition missing")
+}

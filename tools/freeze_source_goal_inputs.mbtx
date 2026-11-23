@@ -1,0 +1,58 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+/// Freeze current root-goal inputs after correctness/C/readiness and before samples.
+async fn main {
+  let paths : Array[String] = [
+    "tools/freeze_source_goal_inputs.mbtx", "tools/verify_source_goals.mbtx", "tools/probe_source_goals.mbtx",
+    "tools/capture_root_tuple_failure.mbtx", "tools/recover_moon_driver.mbtx", "tools/record_task_toolchain.mbtx",
+    "docs/SOURCE_GOALS.md", "docs/IMPORTS.md", "docs/adr/0005-program-source-goals.md",
+    "docs/evidence/P2-05.01.md", "docs/evidence/p2-05-01-toolchain.json", "docs/evidence/p2-05-01-driver-recovery.json",
+    "docs/evidence/p2-05-01-root-tests-final.json", "docs/evidence/p2-05-01-native-verification-final.json",
+    "docs/evidence/p2-05-01-native-debug-final.json", "docs/evidence/p2-05-01-native-release-final.json",
+    "docs/evidence/p2-05-01-after-memory-final.json", "docs/evidence/p2-05-01-after-cli.json",
+    "docs/evidence/p2-05-01-class-fixed-reference.json", "docs/evidence/p2-05-01-class-generated.json",
+    "docs/evidence/p2-05-01-c-audit-final.json", "docs/evidence/p2-05-01-readiness.json",
+    "bench/fixtures/p2-05-01-1.js", "bench/fixtures/p2-05-01-4.js", "bench/fixtures/p2-05-01-32.js",
+    "tools/_build/verify_source_goals.mbtx/native/release/build/single/single.exe",
+  ]
+  guard @env.get_env_var("MOON_HOME") is Some(directory) else {
+    abort("isolated task toolchain home required")
+  }
+  for
+    relative in [
+      "bin/moon.exe", "bin/moonc.exe", "bin/moonfmt.exe", "bin/moonrun.exe", "include/moonbit.h",
+      "lib/core/moon.mod", "lib/core/internal/os_string/moon.pkg", "lib/core/async/external_loop_integration/moon.pkg",
+    ] {
+    paths.push(directory + "/" + relative)
+  }
+  for
+    arguments in [
+      ["diff", "--name-only", "--", "src", "tools"],
+      ["ls-files", "--others", "--exclude-standard", "--", "src", "tools"],
+    ] {
+    let output = @shell.Cmd("git", arguments).output()
+    output.check()
+    for line in output.stdout().split("\n") {
+      let path = line.trim().to_owned()
+      if path != "" {
+        paths.push(path)
+      }
+    }
+  }
+  let output = @shell.Cmd(
+    "moon",
+    [
+      "run", "--jobs", "1", "--target", "native", "--release", "tools/freeze_frontend_inputs.mbtx",
+      "p2-05-01-measured", "docs/evidence/p2-04-05-measured-hashes.json", ..paths,
+    ],
+  ).output()
+  output.check()
+  println(output.stdout())
+}

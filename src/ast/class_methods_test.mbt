@@ -1,6 +1,6 @@
 ///|
 test "class method schema preserves IDs and key zero with direct payload and source ordered children" {
-  assert_eq(@ast.SCHEMA_VERSION, 16U)
+  assert_eq(@ast.SCHEMA_VERSION, 17U)
   assert_eq(@ast.NODE_KIND_COUNT, 72)
   assert_eq(@ast.NodeKind::MethodDefinition.id(), 71U)
   assert_eq(@ast.NodeKind::from_id(71U), Some(MethodDefinition))

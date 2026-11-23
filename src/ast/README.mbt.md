@@ -1,6 +1,8 @@
 # Native AST
 
-本包提供 72 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v16 追加 StaticBlock72，保留原1～71 node/operator IDs、flags和布局；类、PropertyDefinition70与MethodDefinition71均使用三个直接热槽，ClassBody使用共享member range。StaticBlock直接保存statement range start/length/reserved zero，没有Block wrapper或独立cold record。方法的参数/body复用匿名FunctionExpression63的八word extras，kind/computed/static在member热槽，ASYNC/GENERATOR在function flags。Using4/AwaitUsing5与独立FOR_AWAIT保持不变；grammar与位置许可由parser检查。根包justjavac/ts重导出公共类型，方法仍由此包拥有。
+本包提供 72 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v17在已有StaticBlock72上为Program保留Lang与SourceType；node/operator IDs和flags不变。Lang/SourceType由本公共包拥有，parser/root facade重导出同一类型。Program使用已有第三hot word，body仍为共享range；类、PropertyDefinition70与MethodDefinition71均使用三个直接热槽，ClassBody使用共享member range。StaticBlock直接保存statement range start/length/reserved zero，没有Block wrapper或独立cold record。方法的参数/body复用匿名FunctionExpression63的八word extras，kind/computed/static在member热槽，ASYNC/GENERATOR在function flags。Using4/AwaitUsing5与独立FOR_AWAIT保持不变；grammar与位置许可由parser检查。[P2-05.01证据](../../docs/evidence/P2-05.01.md)在三个真实C单元确认HotNode16/Span8/IndexRange8/NodeData48，保存107完整定义及原生时间/内存；静态无direct malloc的metadata投影不代表整个调用链零分配。
+
+`Builder::program(body, span, lang=JavaScript, source_type=Module)`可显式选择四种Lang与Script/Module/CommonJs。`NodeData::Program(body, lang, source_type)`和checked `Tree::lang()` / `Tree::source_type()`保留同一语言/goal；元数据保留位或未知goal值产生InvalidPayload。普通默认值保持零编码，错误/空根也可保留输入选择，附加metadata不产生AST child或独立cold record。外部ParseResult adoption和grammar上下文见parser包与[SOURCE_GOALS](../../docs/SOURCE_GOALS.md)。
 
 `class_declaration` / `class_expression` 接受nullable name、nullable heritage和required ClassBody。NULL_NODE与合法NodeId0不同，children按name/heritage/body读取；class本身没有extras record。ClassBody接受PropertyDefinition、MethodDefinition、StaticBlock与带RECOVERED的ErrorNode。`static_block`要求checked statement-list kinds，不额外保存Block节点。`property_definition`使用required key/nullable initializer；`method_definition`使用required key/anonymous function与Method/Get/Set/Constructor。Constructor不能computed/static，accessor/constructor不能有async/generator value，恢复节点可保存已诊断的函数标志；parser负责名称和arity，printer拒绝recovered与不一致的accessor参数。
 
@@ -114,7 +116,7 @@ test "build a checked native block statement list with child zero" {
 
 | ID | NodeKind | p0 / p1 / p2 |
 | ---: | --- | --- |
-| 1 | Program | body start / len / 0 |
+| 1 | Program | body start / len / goal低2bits + Lang接着2bits；其余reserved zero |
 | 2 | Identifier | raw start / end / IdentifierRole.id |
 | 3 | NumericLiteral | raw start / end / 0 |
 | 4 | StringLiteral | raw start / end / 0 |

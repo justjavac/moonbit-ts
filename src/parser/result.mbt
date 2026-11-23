@@ -1,21 +1,6 @@
 ///|
-/// Explicit memory-input language mode, extended independently of native target.
-#derive(Debug, Eq)
-pub(all) enum Lang {
-  JavaScript
-  Jsx
-  TypeScript
-  Tsx
-}
-
-///|
-/// JavaScript source goal; the prototype grammar documents its supported modes.
-#derive(Debug, Eq)
-pub(all) enum SourceType {
-  Module
-  Script
-  CommonJs
-}
+/// Root language/goal types belong to the public AST owner, without duplicates.
+pub using @ast {type Lang, type SourceType}
 
 ///|
 /// Owning parse result with read-only diagnostics, tokens and source comments.
@@ -36,20 +21,29 @@ pub struct ParseResult {
 /// Assemble an immutable parse result from an externally constructed tree.
 ///
 /// The tables are copied to detach them from mutable caller scratch. The
-/// native parser can transfer its privately owned tables directly.
+/// native parser can transfer its privately owned tables directly. Omitted
+/// language/goal adopt the checked Program values. An inconsistent explicit
+/// value is a structural InvalidPayload error; no contradictory result escapes.
 pub fn ParseResult::from_tree(
   tree : @ast.Tree,
-  lang~ : Lang,
-  source_type~ : SourceType = Module,
+  lang? : Lang,
+  source_type? : SourceType,
   resource_management~ : ResourceManagement = Disabled,
   diagnostics~ : ArrayView[@diagnostics.Diagnostic] = [],
   tokens~ : ArrayView[@lexer.Token] = [],
   comments~ : ArrayView[@lexer.Comment] = [],
-) -> ParseResult {
+) -> ParseResult raise @ast.AstError {
+  guard tree.data(tree.root()) is Program(_, root_lang, root_goal) else {
+    raise InvalidRoot
+  }
+  if (lang is Some(requested) && requested != root_lang) ||
+    (source_type is Some(requested) && requested != root_goal) {
+    raise InvalidPayload
+  }
   {
     tree,
-    lang,
-    source_type,
+    lang: root_lang,
+    source_type: root_goal,
     resource_management,
     diagnostics: diagnostics.to_owned(),
     tokens: tokens.to_owned(),

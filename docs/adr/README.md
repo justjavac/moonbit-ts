@@ -8,3 +8,4 @@ Each accepted record preserves its original decision; replacement decisions rece
 | [0002](0002-cooked-utf16.md) | Owning UTF-16 cooked values and source-local cache | Accepted | 2026-11-21 |
 | [0003](0003-native-lexer-policy.md) | Native corpus-based lexer defaults and explicit storage hints | Accepted | 2026-11-21 |
 | [0004](0004-native-parser-contract.md) | Shared operator source, compact expression facts and bounded native grammar | Accepted design contract | 2026-11-21 |
+| [0005](0005-program-source-goals.md) | One public Lang/SourceType owner and compact checked Program metadata | Accepted design decision | 2026-11-23 |

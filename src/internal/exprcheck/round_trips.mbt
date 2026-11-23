@@ -146,8 +146,11 @@ fn same_semantic_node(
       same_optional(catch_a, catch_b)
       same_optional(final_a, final_b)
     }
-    (Program(_), Program(_))
-    | (ParenthesizedExpression(_), ParenthesizedExpression(_))
+    (Program(_, lang_a, goal_a), Program(_, lang_b, goal_b)) => {
+      assert_eq(lang_a, lang_b)
+      assert_eq(goal_a, goal_b)
+    }
+    (ParenthesizedExpression(_), ParenthesizedExpression(_))
     | (ExpressionStatement(_), ExpressionStatement(_))
     | (Block(_), Block(_))
     | (ClassBody(_), ClassBody(_))
@@ -203,7 +206,7 @@ pub fn verify_round_trip(
   before : @parser.ParseResult,
   after : @parser.ParseResult,
 ) -> Unit raise {
-  assert_eq(@ast.SCHEMA_VERSION, 16U)
+  assert_eq(@ast.SCHEMA_VERSION, 17U)
   assert_eq(@ast.NODE_KIND_COUNT, 72)
   assert_false(before.has_errors())
   assert_false(after.has_errors())

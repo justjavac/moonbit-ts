@@ -24,6 +24,22 @@ pub fn Tree::root(self : Tree) -> NodeId {
 }
 
 ///|
+/// Read the checked Program language without decoding any source text.
+pub fn Tree::lang(self : Tree) -> Lang raise AstError {
+  guard self.data(self.root) is Program(_, lang, _) else { raise InvalidRoot }
+  lang
+}
+
+///|
+/// Read the checked Program goal retained by the owning AST.
+pub fn Tree::source_type(self : Tree) -> SourceType raise AstError {
+  guard self.data(self.root) is Program(_, _, source_type) else {
+    raise InvalidRoot
+  }
+  source_type
+}
+
+///|
 /// Read the number of actual nodes, excluding unused reserved capacity.
 pub fn Tree::node_count(self : Tree) -> Int32 {
   self.hot.length()
@@ -131,7 +147,14 @@ fn project_data(
     None => raise InvalidPayload
   }
   match kind {
-    Program => NodeData::Program(payload_range(extras, node.p0, node.p1))
+    Program => {
+      let word = checked_program_metadata(node.p2)
+      NodeData::Program(
+        payload_range(extras, node.p0, node.p1),
+        program_lang(word),
+        program_goal(word),
+      )
+    }
     Identifier => NodeData::Identifier(text)
     NumericLiteral => NodeData::NumericLiteral(text)
     StringLiteral => NodeData::StringLiteral(text)
@@ -264,8 +287,10 @@ pub fn Tree::list_at(
 /// Return the number of semantic children, including complex payload lists.
 pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
   match self.data(id) {
-    Program(range) | Block(range) | ClassBody(range) | StaticBlock(range) =>
-      range.length()
+    Program(range, _, _)
+    | Block(range)
+    | ClassBody(range)
+    | StaticBlock(range) => range.length()
     Identifier(_)
     | NumericLiteral(_)
     | StringLiteral(_)
@@ -368,7 +393,7 @@ pub fn Tree::child_at(
     raise AstError::InvalidRange
   }
   match self.data(id) {
-    Program(range)
+    Program(range, _, _)
     | Block(range)
     | ClassBody(range)
     | StaticBlock(range)

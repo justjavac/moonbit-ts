@@ -84,6 +84,7 @@ async fn main {
     ["class-static"] =>
       ("p2-04-04", "P2-04.04", "class-static", [1, 16, 128], 735)
     ["all-classes"] => ("p2-04-05", "P2-04.05", "all-classes", [1, 4, 32], 2401)
+    ["root-goals"] => ("p2-05-01", "P2-05.01", "root-goals", [1, 4, 32], 2401)
     _ =>
       abort(
         "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",
@@ -124,7 +125,16 @@ async fn main {
   assert_eq(cli.length(), 5)
   assert_eq(fixtures.length(), 3)
   let pools : Map[String, Array[Double]] = Map([])
+  let per_round : Array[Json] = []
   for record in records {
+    let round = if record is { "round": Number(round, ..), .. } {
+      round.to_int()
+    } else {
+      -1
+    }
+    if profile == "root-goals" {
+      assert_true(round == 0 || round == 1)
+    }
     guard record
       is {
         "exit_code": Number(0.0, ..),
@@ -159,12 +169,22 @@ async fn main {
           values
         }
       }
+      let round_samples : Array[Double] = []
       for sample in raw {
         guard sample is Number(value, ..) && value.is_finite() && value >= 0.0 else {
           abort("invalid microseconds")
         }
         values.push(value)
+        round_samples.push(value)
       }
+      per_round.push({
+        "round": round,
+        "groups": groups,
+        "tokens": policy,
+        "scenario": name,
+        "unit": "microseconds",
+        "statistics": stats(round_samples, 100),
+      })
     }
   }
   assert_eq(pools.length(), 30)
@@ -244,7 +264,13 @@ async fn main {
     })
   }
   let c_path = "docs/evidence/\{task}-c-audit" +
-    (if task is ("p2-04-01" | "p2-04-02" | "p2-04-03" | "p2-04-04" | "p2-04-05") {
+    (if task
+      is ("p2-04-01"
+      | "p2-04-02"
+      | "p2-04-03"
+      | "p2-04-04"
+      | "p2-04-05"
+      | "p2-05-01") {
       suffix
     } else {
       ""
@@ -265,7 +291,7 @@ async fn main {
     } else {
     abort("missing real C ABI")
   }
-  assert_eq(probes.length(), 2)
+  assert_eq(probes.length(), if profile == "root-goals" { 3 } else { 2 })
   for probe in probes {
     guard probe is { "exit_code": Number(0.0, ..), .. } else {
       abort("C probe failed")
@@ -274,6 +300,16 @@ async fn main {
   text.write_string(
     "\nCore 在观察/释放前停表；complete 包含语义字段消费和释放，不能混为同一吞吐。Token 表关闭/打开分别记录。实际 ABI 与静态调用/临时表示见该 task 的 C audit；未宣称无分配 parser。OS allocator 可能保留释放后的页面。完整 JS 与 regexp pattern grammar 待后续门禁，不按本语料推导跨编译器或跨系统比值。\n",
   )
+  let actual_toolchain : Json = if profile == "root-goals" {
+    @json.parse(@fs.read_file("docs/evidence/p2-05-01-toolchain.json").text())
+  } else {
+    @json.null
+  }
+  if profile == "root-goals" {
+    text.write_string(
+      "\n本次root-goals复用成功class组合，1/4/32 groups对应2402/9605/76833 nodes，最大269662 bytes，实际Module/off。6000原始samples和六PID完成后509冻结输入逐项unchanged；此后才更新本派生汇总器。原始timing的toolchain字段来自11月18日锁文件、boundary复用了generic profile说明；实际11月19日driver及逐字节相同的11月18日compiler/core证据在p2-05-01-toolchain.json，本汇总补充准确语料和工具链元数据，保留原始报告。JSON另存60个per-round统计；跨轮次显著差异须结合系统状态在P8定位，不能把后轮更低延迟当成本项优化收益或以混合中位数证明稳定速度。\n",
+    )
+  }
   let result : Json = {
     "task": task_id,
     "backend": "native",
@@ -283,7 +319,14 @@ async fn main {
     "cli_entries": cli.length(),
     "c_audit_path": c_path,
     "timing": timing_rows,
+    "per_round_timing": per_round,
     "memory": memory_rows,
+    "actual_toolchain": actual_toolchain,
+    "raw_metadata_note": if profile == "root-goals" {
+      "Raw report retains the original lock and generic boundary; this derived report records the actual root-goal corpus and isolated driver after the measurement-period input check."
+    } else {
+      ""
+    },
   }
   @fs.write_file(
     base + ".json",

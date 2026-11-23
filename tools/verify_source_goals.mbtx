@@ -1,0 +1,431 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+async fn successful(path : String) -> Json {
+  let record = @json.parse(@fs.read_file(path).text())
+  assert_true(record is { "exit_code": Number(0.0, ..), .. }, msg=path)
+  record
+}
+
+///|
+async fn executed_json(path : String) -> Json {
+  guard successful(path) is { "stdout": String(output), .. } else {
+    abort("command output missing")
+  }
+  @json.parse(output)
+}
+
+///|
+fn field(value : Json, key : String) -> Json? {
+  match value {
+    Object(fields) => fields.get(key)
+    _ => None
+  }
+}
+
+///|
+fn boolean(value : Json) -> Bool {
+  match value {
+    True => true
+    False => false
+    _ => abort("invalid JSON Boolean")
+  }
+}
+
+///|
+fn test_count(output : String) -> Int32 raise {
+  for line in output.split("\n") {
+    let line = line.trim().to_owned()
+    if line.has_prefix("Total tests: ") {
+      let count = @string.parse_int(
+        line.split(",").to_array()[0][13:].to_owned(),
+      )
+      assert_eq(line, "Total tests: \{count}, passed: \{count}, failed: 0.")
+      return count
+    }
+  }
+  abort("executed native test summary absent")
+}
+
+///|
+/// Accept root-goal completion only from executed tests, C, samples and hashes.
+async fn main {
+  let (readiness, path) = match @env.args()[1:] {
+    [path] => (false, path)
+    ["--readiness", path] => (true, path)
+    _ => abort("verify_source_goals [--readiness] <new-report.json>")
+  }
+  assert_false(@fs.exists(path))
+  let tests : Array[Json] = []
+  let mut total = 0
+  for mode in ["debug", "release"] {
+    let record = successful("docs/evidence/p2-05-01-native-\{mode}-final.json")
+    guard record is { "stdout": String(output), .. } else {
+      abort("test stdout missing")
+    }
+    let count = test_count(output)
+    assert_true(count >= 684)
+    if total == 0 {
+      total = count
+    } else {
+      assert_eq(total, count)
+    }
+    for
+      required in [
+        "program-root-metadata languages=4 source-goals=3 layouts=12", "program-root-corruption words=8 projections=24",
+        "program-full-consumer languages=4 source-goals=3 unique-payloads=12", "program-parse-metadata languages=4 source-goals=3 policies=96",
+        "program-error-metadata budget-policies=48 syntax-goal-checks=12", "program-external-adoption roots=12 explicit-checks=144 rejected=132 inferred=12",
+        "program-root-printer source-goals=3 semantic-fixed-points=6 unsupported-roots=9",
+        "class-stage-recovery sources=24 policies=1152 anchors=4608", "class-stage-budgets owning-checks=36",
+        "class-stage-transaction-fuzz sources=3 bytes=383 contexts=18384 budget-stops=0",
+      ] {
+      assert_true(output.contains(required), msg=required)
+    }
+    tests.push(record)
+  }
+  guard @json.parse(
+      @fs.read_file("docs/evidence/p2-05-01-native-verification-final.json").text(),
+    )
+    is Array(sequence) &&
+    sequence.length() == 16 else {
+    abort("full native sequence missing")
+  }
+  for entry in sequence {
+    assert_true(entry is { "exit_code": Number(0.0, ..), .. })
+  }
+  let before = executed_json("docs/evidence/p2-05-01-before-memory.json")
+  let after = executed_json("docs/evidence/p2-05-01-after-memory-final.json")
+  guard before
+    is {
+      "checks": Number(48.0, ..),
+      "acceptance_matches": Number(48.0, ..),
+      "records": Array(previous),
+      ..
+    } else {
+    abort("whole native goal baseline missing")
+  }
+  guard after
+    is {
+      "phase": String("after"),
+      "checks": Number(48.0, ..),
+      "acceptance_matches": Number(48.0, ..),
+      "records": Array(current),
+      "language_goal_checks": Array(languages),
+      "adoption_checks": Array(adoptions),
+      "inferred_adoption": True,
+      ..
+    } else {
+    abort("whole native goal result missing")
+  }
+  assert_eq(previous.length(), 48)
+  assert_eq(current.length(), 48)
+  for index in 0..<48 {
+    for
+      key in [
+        "source", "source_type", "expected_accepted", "actual_accepted", "diagnostics",
+        "nodes",
+      ] {
+      assert_eq(
+        field(previous[index], key),
+        field(current[index], key),
+        msg=key,
+      )
+    }
+    assert_eq(
+      field(previous[index], "root_metadata_available"),
+      Some(@json.to_json(false)),
+    )
+    assert_eq(
+      field(current[index], "root_metadata_available"),
+      Some(@json.to_json(true)),
+    )
+  }
+  assert_eq(languages.length(), 12)
+  for entry in languages {
+    assert_true(entry is { "root_metadata_available": True, .. })
+  }
+  assert_eq(adoptions.length(), 12)
+  let mut rejected = 0
+  for entry in adoptions {
+    guard entry
+      is {
+        "expected_structural_error": expected_json,
+        "outcome": { "structural_error": actual_json, .. },
+        ..
+      } else {
+      abort("external adoption outcome missing")
+    }
+    let expected = boolean(expected_json)
+    let actual = boolean(actual_json)
+    assert_eq(actual, expected)
+    if actual {
+      rejected += 1
+    }
+  }
+  assert_eq(rejected, 11)
+  for phase in ["before", "after"] {
+    let cli = @json.parse(
+      @fs.read_file("docs/evidence/p2-05-01-\{phase}-cli.json").text(),
+    )
+    assert_true(
+      cli is { "cases": Number(20.0, ..), "matched": Number(20.0, ..), .. },
+    )
+    if phase == "after" {
+      assert_true(
+        cli
+        is {
+          "phase": String("after"),
+          "missing_input": { "exit_code": Number(2.0, ..), .. },
+          ..
+        },
+      )
+    }
+    ignore(successful("docs/evidence/p2-05-01-\{phase}-cli-command.json"))
+  }
+  let fixed = @json.parse(
+    @fs.read_file("docs/evidence/p2-05-01-class-fixed-reference.json").text(),
+  )
+  assert_true(
+    fixed
+    is {
+      "complete_sources": Number(20.0, ..),
+      "acceptance_matches": Number(20.0, ..),
+      "shape_checks": Number(20.0, ..),
+      "round_trips": Number(40.0, ..),
+      "negative_policy_checks": Number(80.0, ..),
+      "complete_local_program_checks": Number(24.0, ..),
+      ..
+    },
+  )
+  let generated = executed_json("docs/evidence/p2-05-01-class-generated.json")
+  assert_true(
+    generated
+    is {
+      "sources": Number(34020.0, ..),
+      "checked": Number(136080.0, ..),
+      "round_trips": Number(68040.0, ..),
+      "actual_nodes": Number(1839456.0, ..),
+      "source_checksum": String("2777983441543203437"),
+      ..
+    },
+  )
+  let regressions : Array[Json] = []
+  for
+    (name, checks, trips) in [
+      ("expression", 13, 26),
+      ("statement", 12, 24),
+      ("statement-generated", 19008, 9504),
+      ("function-generated", 48096, 24048),
+    ] {
+    let report = executed_json("docs/evidence/p2-05-01-\{name}-regression.json")
+    assert_eq(field(report, "checked"), Some(@json.to_json(checks)))
+    assert_eq(field(report, "round_trips"), Some(@json.to_json(trips)))
+    regressions.push(report)
+  }
+  let function = executed_json(
+    "docs/evidence/p2-05-01-function-regression.json",
+  )
+  assert_true(
+    function
+    is {
+      "acceptance_matches": Number(36.0, ..),
+      "shape_checks": Number(38.0, ..),
+      "round_trips": Number(76.0, ..),
+      ..
+    },
+  )
+  regressions.push(function)
+  let c = @json.parse(
+    @fs.read_file("docs/evidence/p2-05-01-c-audit-final.json").text(),
+  )
+  guard c
+    is {
+      "task": String("p2-05-01"),
+      "records": Array(probes),
+      "sizeof": {
+        "HotNode": Number(16.0, ..),
+        "Span": Number(8.0, ..),
+        "IndexRange": Number(8.0, ..),
+        "NodeData": Number(48.0, ..),
+        "Parsed": Number(16.0, ..),
+        ..
+      },
+      "arrow_layout": {
+        "GrammarFrame": Number(48.0, ..),
+        "ParserState": Number(120.0, ..),
+        "ParserCheckpoint": Number(288.0, ..),
+        ..
+      },
+      "class_private_layout": {
+        "ClassPrivateSlot": Number(16.0, ..),
+        "Context": Number(232.0, ..),
+        ..
+      },
+      ..
+    } else {
+    abort("actual generated C ABI missing")
+  }
+  assert_eq(probes.length(), 3)
+  let found : Map[String, Bool] = Map([])
+  let mut definitions = 0
+  for probe in probes {
+    guard probe
+      is {
+        "source": String(source),
+        "exit_code": Number(0.0, ..),
+        "excerpts": Array(excerpts),
+        ..
+      } else {
+      abort("C compilation failed")
+    }
+    let code = @fs.read_file(source).text()
+    for excerpt in excerpts {
+      if excerpt
+        is {
+          "marker": String(marker),
+          "text": String(body),
+          "has_direct_malloc": allocation,
+          ..
+        } {
+        let allocated = boolean(allocation)
+        assert_true(body.has_prefix("static ") && body.has_suffix("}\n"))
+        assert_true(code.contains(body), msg=marker)
+        found[marker] = allocated
+        definitions += 1
+      }
+    }
+  }
+  assert_true(definitions >= 107)
+  for
+    marker in [
+      "_M0FP39justjavac2ts3ast17program__metadata(", "_M0FP39justjavac2ts3ast26checked__program__metadata(",
+      "_M0MP39justjavac2ts3ast4Tree4lang(", "_M0MP39justjavac2ts3ast4Tree12source__type(",
+    ] {
+    assert_eq(found.get(marker), Some(false), msg=marker)
+  }
+  ignore(successful("docs/evidence/p2-05-01-c-audit-final-command.json"))
+  let failure = @json.parse(
+    @fs.read_file("docs/evidence/p2-05-01-tuple-allocation-failure.json").text(),
+  )
+  assert_true(
+    failure is { "complete_definition": String(body), .. } &&
+    body.contains("moonbit_malloc(sizeof(struct _M0TUiiE))"),
+  )
+  let measurements : Json = if readiness {
+    @json.null
+  } else {
+    let summary = @json.parse(
+      @fs.read_file("docs/evidence/p2-05-01-summary-final.json").text(),
+    )
+    assert_true(
+      summary
+      is {
+        "task": String("P2-05.01"),
+        "raw_samples": Number(6000.0, ..),
+        "memory_processes": Number(6.0, ..),
+        "cli_entries": Number(5.0, ..),
+        "c_audit_path": String("docs/evidence/p2-05-01-c-audit-final.json"),
+        "timing": Array(rows),
+        ..
+      } &&
+      rows.length() == 30,
+    )
+    guard @json.parse(
+        @fs.read_file("docs/evidence/p2-05-01-timing.json").text(),
+      )
+      is { "records": Array(raw), .. } else {
+      abort("untrimmed samples missing")
+    }
+    assert_eq(raw.length(), 12)
+    for item in raw {
+      assert_true(
+        item
+        is {
+          "exit_code": Number(0.0, ..),
+          "result": {
+            "source_type": String("module"),
+            "resource_management": String("off"),
+            ..
+          },
+          ..
+        },
+      )
+    }
+    guard @json.parse(
+        @fs.read_file("docs/evidence/p2-05-01-memory-final.json").text(),
+      )
+      is {
+        "nodes": Number(76833.0, ..),
+        "source_bytes": Number(269662.0, ..),
+        "records": Array(processes),
+        ..
+      } else {
+      abort("memory evidence missing")
+    }
+    assert_eq(processes.length(), 6)
+    let pids : Map[String, Unit] = Map([])
+    for item in processes {
+      guard item is { "pid": Number(pid, ..), "exit_code": Number(0.0, ..), .. } else {
+        abort("memory process failed")
+      }
+      assert_false(pids.contains(pid.to_string()))
+      pids[pid.to_string()] = ()
+    }
+    guard @json.parse(
+        @fs.read_file("docs/evidence/p2-05-01-measured-hashes.json").text(),
+      )
+      is Array(inputs) else {
+      abort("frozen inputs missing")
+    }
+    guard @json.parse(
+        @fs.read_file("docs/evidence/p2-05-01-measured-inputs-check.json").text(),
+      )
+      is { "checked": Number(checked, ..), "files": Array(files), .. } else {
+      abort("frozen input recheck missing")
+    }
+    assert_true(inputs.length() > 467)
+    assert_eq(inputs.length().to_double(), checked)
+    assert_eq(inputs.length(), files.length())
+    for item in files {
+      assert_true(item is { "unchanged": True, .. })
+    }
+    summary
+  }
+  let report : Json = {
+    "task": "P2-05.01",
+    "baseline_commit": "0a41d1a",
+    "backend": "native",
+    "status": if readiness {
+      "READY_TO_MEASURE"
+    } else {
+      "PASS"
+    },
+    "native_tests_each_mode": total,
+    "native_commands": sequence.length(),
+    "root_grammar_checks": 48,
+    "root_language_goal_values": 12,
+    "external_adoption_rejections_from_module": rejected,
+    "exact_c_definitions": definitions,
+    "tests": tests,
+    "before": before,
+    "after": after,
+    "fixed_class": fixed,
+    "generated_class": generated,
+    "regressions": regressions,
+    "c": c,
+    "measurements": measurements,
+    "boundary": "Root metadata and existing grammar goals are accepted only with real native evidence. Static import/export, full TS/JSX, resolver, dynamic allocation profiles and Linux/macOS acceptance remain in their dependency tasks.",
+  }
+  @fs.write_file(path, report.stringify(indent=2), create_mode=CreateNew)
+  println(
+    "Verified P2-05.01 \{total} tests per mode, 48 goal checks, \{definitions} C definitions; readiness=\{readiness}",
+  )
+}

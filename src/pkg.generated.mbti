@@ -40,7 +40,7 @@ pub const VERSION : String = "0.1.0"
 
 pub fn decode_rune(BytesView, Int32) -> @source.Rune
 
-pub fn parse(@source.SourceText, lang~ : @parser.Lang, source_type? : @parser.SourceType, resource_management? : @parser.ResourceManagement, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_work? : Int32, max_depth? : Int32) -> @parser.ParseResult
+pub fn parse(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceType, resource_management? : @parser.ResourceManagement, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_work? : Int32, max_depth? : Int32) -> @parser.ParseResult
 
 pub fn print(@ast.Tree, comments? : ArrayView[@lexer.Comment], compact? : Bool, max_output? : Int32, max_depth? : Int32) -> Bytes raise @ast.AstError
 
@@ -87,7 +87,7 @@ pub using @ast {type IndexRange}
 
 pub using @source {type InvalidUtf8Policy}
 
-pub using @parser {type Lang}
+pub using @ast {type Lang}
 
 pub using @lexer {type LexicalGoal}
 
@@ -133,7 +133,7 @@ pub using @diagnostics {type Severity}
 
 pub using @source {type SourceText}
 
-pub using @parser {type SourceType}
+pub using @ast {type SourceType}
 
 pub using @source {type Span}
 

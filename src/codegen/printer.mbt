@@ -699,7 +699,12 @@ pub fn print(
     }
     previous = comment.span.end
   }
-  guard tree.data(tree.root()) is Program(body) else { raise InvalidRoot }
+  guard tree.data(tree.root()) is Program(body, lang, _) else {
+    raise InvalidRoot
+  }
+  if lang != JavaScript {
+    raise InvalidPayload
+  }
   let mut prologue = true
   for i in 0..<body.length() {
     let child = tree.list_at(body, i)

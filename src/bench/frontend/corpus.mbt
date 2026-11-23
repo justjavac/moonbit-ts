@@ -60,6 +60,26 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
         0x100000001b3UL
     }
     match (try! tree.data(id)) {
+      Program(body, lang, source_type) => {
+        if lang != result.lang || source_type != result.source_type {
+          abort("native corpus root language/goal differs from ParseResult")
+        }
+        let language = match lang {
+          JavaScript => 0UL
+          Jsx => 1UL
+          TypeScript => 2UL
+          Tsx => 3UL
+        }
+        let goal = match source_type {
+          Module => 0UL
+          Script => 1UL
+          CommonJs => 2UL
+        }
+        hash = (hash ^ body.start().to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ body.length().to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ language) * 0x100000001b3UL
+        hash = (hash ^ goal) * 0x100000001b3UL
+      }
       Identifier(_) => {
         hash = (hash ^ (try! tree.identifier_role(id)).id().to_uint64()) *
           0x100000001b3UL

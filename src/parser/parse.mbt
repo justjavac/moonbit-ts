@@ -1,6 +1,10 @@
 ///|
 /// Build a constant-size owning Program for explicit resource/language failures.
-fn empty_tree(source : @source.SourceText) -> @ast.Tree {
+fn empty_tree(
+  source : @source.SourceText,
+  lang : Lang,
+  source_type : SourceType,
+) -> @ast.Tree {
   let builder = try! @ast.Builder(
     source,
     node_capacity=1,
@@ -8,10 +12,12 @@ fn empty_tree(source : @source.SourceText) -> @ast.Tree {
     max_nodes=1,
     max_extras=0,
   )
-  let root = try! builder.program(try! builder.list([]), {
-    start: 0,
-    end: source.length(),
-  })
+  let root = try! builder.program(
+    try! builder.list([]),
+    { start: 0, end: source.length(), },
+    lang~,
+    source_type~,
+  )
   try! builder.finish(root)
 }
 
@@ -88,8 +94,8 @@ pub fn parse(
   max_depth~ : Int32 = 128,
 ) -> ParseResult {
   if lang != JavaScript {
-    return ParseResult::from_tree(
-      empty_tree(source),
+    return try! ParseResult::from_tree(
+      empty_tree(source, lang, source_type),
       lang~,
       source_type~,
       resource_management~,
@@ -99,8 +105,8 @@ pub fn parse(
     )
   }
   if max_nodes < 1 {
-    return ParseResult::from_tree(
-      empty_tree(source),
+    return try! ParseResult::from_tree(
+      empty_tree(source, lang, source_type),
       lang~,
       source_type~,
       resource_management~,
@@ -110,8 +116,8 @@ pub fn parse(
     )
   }
   if max_work <= source.length() || max_depth < 1 {
-    return ParseResult::from_tree(
-      empty_tree(source),
+    return try! ParseResult::from_tree(
+      empty_tree(source, lang, source_type),
       lang~,
       source_type~,
       resource_management~,
@@ -175,7 +181,12 @@ pub fn parse(
     }
     let items = context.statement_list(in_block=false, 0, directives=true)
     context.flush_cover_errors()
-    let root = builder.program(items.body, { start: 0, end: source.length(), })
+    let root = builder.program(
+      items.body,
+      { start: 0, end: source.length(), },
+      lang~,
+      source_type~,
+    )
     builder.finish(root)
   } catch {
     ParseStop::WorkLimit => {
@@ -185,7 +196,7 @@ pub fn parse(
           end: scanner.position(),
         }),
       )
-      empty_tree(source)
+      empty_tree(source, lang, source_type)
     }
     @ast.AstError::CapacityLimit => {
       diagnostics.push(
@@ -194,7 +205,7 @@ pub fn parse(
           end: scanner.position(),
         }),
       )
-      empty_tree(source)
+      empty_tree(source, lang, source_type)
     }
     _ => {
       diagnostics.push(
@@ -203,7 +214,7 @@ pub fn parse(
           end: scanner.position(),
         }),
       )
-      empty_tree(source)
+      empty_tree(source, lang, source_type)
     }
   }
   diagnostics.append(scanner.diagnostics())

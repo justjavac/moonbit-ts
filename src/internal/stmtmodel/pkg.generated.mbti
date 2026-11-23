@@ -2,16 +2,17 @@
 package "justjavac/ts/internal/stmtmodel"
 
 import {
+  "justjavac/ts/ast",
   "justjavac/ts/parser",
   "moonbitlang/core/json",
 }
 
 // Values
-pub fn generate(UInt64, source_type~ : @parser.SourceType, preserve_parens~ : Bool) -> Array[Case]
+pub fn generate(UInt64, source_type~ : @ast.SourceType, preserve_parens~ : Bool) -> Array[Case]
 
-pub fn generate_classes(UInt64, source_type~ : @parser.SourceType, preserve_parens~ : Bool, resource_management? : @parser.ResourceManagement) -> Array[Case]
+pub fn generate_classes(UInt64, source_type~ : @ast.SourceType, preserve_parens~ : Bool, resource_management? : @parser.ResourceManagement) -> Array[Case]
 
-pub fn generate_functions(UInt64, source_type~ : @parser.SourceType, preserve_parens~ : Bool, resource_management? : @parser.ResourceManagement) -> Array[Case]
+pub fn generate_functions(UInt64, source_type~ : @ast.SourceType, preserve_parens~ : Bool, resource_management? : @parser.ResourceManagement) -> Array[Case]
 
 // Errors
 
@@ -20,7 +21,7 @@ pub struct Case {
   name : String
   source : Bytes
   expected : @json.Json
-  source_type : @parser.SourceType
+  source_type : @ast.SourceType
   preserve_parens : Bool
   resource_management : @parser.ResourceManagement
 }

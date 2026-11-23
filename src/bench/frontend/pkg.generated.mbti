@@ -2,6 +2,7 @@
 package "justjavac/ts/bench/frontend"
 
 import {
+  "justjavac/ts/ast",
   "justjavac/ts/lexer",
   "justjavac/ts/parser",
   "justjavac/ts/source",
@@ -70,7 +71,7 @@ pub fn template_corpus(Int32) -> Bytes?
 pub struct Retained {
   // private fields
 }
-pub fn Retained::Retained(@source.SourceText, source_type? : @parser.SourceType, resource_management? : @parser.ResourceManagement, comments? : @lexer.CommentPolicy, tokens? : Bool) -> Self
+pub fn Retained::Retained(@source.SourceText, source_type? : @ast.SourceType, resource_management? : @parser.ResourceManagement, comments? : @lexer.CommentPolicy, tokens? : Bool) -> Self
 pub fn Retained::checksum(Self) -> UInt64?
 pub fn Retained::load(Self) -> Unit
 pub fn Retained::release(Self) -> Unit

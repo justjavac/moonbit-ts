@@ -27,20 +27,16 @@ fn verify_node(
   let tree = result.tree
   let span = tree.span(id)
   match tree.data(id) {
-    Program(body) => {
+    Program(body, lang, source_type) => {
+      assert_eq(lang, result.lang)
+      assert_eq(source_type, result.source_type)
       let value = fields(expected, [
         "type", "start", "end", "sourceType", "hashbang", "body",
       ])
       same_span(expected, span, "Program")
       assert_eq(
         value["sourceType"],
-        @json.to_json(
-          if result.source_type == Module {
-            "module"
-          } else {
-            "script"
-          },
-        ),
+        @json.to_json(if source_type == Module { "module" } else { "script" }),
       )
       assert_true(value["hashbang"] is Null)
       list_nodes(result, body, value["body"])

@@ -133,8 +133,23 @@ pub fn fingerprint(tree : @ast.Tree) -> UInt64 {
       | BigIntLiteral(raw)
       | PrivateIdentifier(raw) =>
         raw.start.to_uint64() + raw.end.to_uint64() * 131UL
-      Program(range)
-      | Block(range)
+      Program(range, lang, source_type) =>
+        range.start().to_uint64() +
+        range.length().to_uint64() * 131UL +
+        (match lang {
+          JavaScript => 0UL
+          Jsx => 1UL
+          TypeScript => 2UL
+          Tsx => 3UL
+        }) *
+        17161UL +
+        (match source_type {
+          Module => 0UL
+          Script => 1UL
+          CommonJs => 2UL
+        }) *
+        2248091UL
+      Block(range)
       | SequenceExpression(range)
       | ArrayExpression(range)
       | ObjectExpression(range) =>

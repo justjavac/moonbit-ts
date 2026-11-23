@@ -1,0 +1,8 @@
+import {
+  "justjavac/ts",
+  "moonbitlang/core/encoding/utf8",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"

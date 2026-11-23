@@ -15,6 +15,24 @@ struct CheckResult {
   exit_code : Int32
   stdout : String
   stderr : String
+  origin : String?
+}
+
+///|
+fn bounded(arguments : Array[String]) -> Array[String] {
+  if arguments[0] is ("build" | "check" | "run" | "test") {
+    [arguments[0], "--jobs", "1", ..arguments[1:]]
+  } else {
+    arguments
+  }
+}
+
+///|
+fn json_arguments(values : Array[Json]) -> Array[String] raise {
+  values.map(value => {
+    guard value is String(argument) else { fail("non-string command argument") }
+    argument
+  })
 }
 
 ///|
@@ -47,6 +65,9 @@ async fn main {
       "tools/verify_class_methods.mbtx", "tools/probe_class_static.mbtx", "tools/lock_class_static_fixtures.mbtx",
       "tools/verify_class_static_node_reference.mbtx", "tools/verify_class_static.mbtx",
       "tools/lock_class_stage_fixtures.mbtx", "tools/probe_class_stage.mbtx", "tools/verify_class_stage.mbtx",
+      "tools/probe_source_goals.mbtx", "tools/verify_source_goals.mbtx", "tools/capture_root_tuple_failure.mbtx",
+      "tools/recover_moon_driver.mbtx", "tools/record_task_toolchain.mbtx", "tools/verify_native.mbtx",
+      "tools/freeze_source_goal_inputs.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
@@ -83,13 +104,82 @@ async fn main {
   ]
   let results : Array[CheckResult] = []
   @fs.mkdir("_build", recursive=true, allow_exist=true)
-  for arguments in commands {
+  match @env.args()[1:] {
+    [] => ()
+    ["--resume-debug", debug_path] => {
+      let saved = @fs.read_file("_build/native-verification.json").binary()
+      guard @json.parse(@fs.read_file("_build/native-verification.json").text())
+        is Array(prefix) &&
+        prefix.length() == 2 else {
+        abort("resume requires exactly two successful fmt/check commands")
+      }
+      let snapshot = debug_path.strip_suffix(".json").unwrap().to_owned() +
+        "-prefix.json"
+      assert_false(@fs.exists(snapshot))
+      @fs.write_file(snapshot, saved, create_mode=CreateNew)
+      for index, entry in prefix {
+        guard entry
+          is {
+            "command": Array(arguments),
+            "exit_code": Number(0.0, ..),
+            "stdout": String(stdout),
+            "stderr": String(stderr),
+            ..
+          } else {
+          abort("unsuccessful native prefix")
+        }
+        let actual = json_arguments(arguments)
+        assert_eq(actual, bounded(commands[index]))
+        results.push({
+          command: actual,
+          exit_code: 0,
+          stdout,
+          stderr,
+          origin: Some(snapshot),
+        })
+      }
+      guard @json.parse(@fs.read_file(debug_path).text())
+        is {
+          "command": Array(arguments),
+          "exit_code": Number(0.0, ..),
+          "stdout": String(stdout),
+          "stderr": String(stderr),
+          ..
+        } else {
+        abort("completed native debug command missing")
+      }
+      let actual = bounded(commands[2])
+      assert_eq(json_arguments(arguments), ["moon", ..actual])
+      assert_true(
+        stdout.contains("Total tests: ") && stdout.contains(", failed: 0."),
+      )
+      results.push({
+        command: actual,
+        exit_code: 0,
+        stdout,
+        stderr,
+        origin: Some(debug_path),
+      })
+      println(
+        "Resumed two earlier checks and the completed native debug command from \{debug_path}",
+      )
+    }
+    _ => abort("verify_native [--resume-debug <executed-debug-command.json>]")
+  }
+  for index in results.length()..<commands.length() {
+    let arguments = bounded(commands[index])
     println("Running moon \{@json.to_json(arguments).stringify()}")
     let output = @shell.Cmd("moon", arguments).output()
     let code = output.exit_code()
     let stdout = output.stdout()
     let stderr = output.stderr()
-    results.push({ command: arguments, exit_code: code, stdout, stderr, })
+    results.push({
+      command: arguments,
+      exit_code: code,
+      stdout,
+      stderr,
+      origin: None,
+    })
     if stdout != "" {
       println(stdout)
     }

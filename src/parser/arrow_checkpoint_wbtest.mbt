@@ -216,11 +216,11 @@ test "arrow rejection keys separate source grammar permissions and lexical goals
   context.class_initializer = Field
   assert_false(context.arrow_rejected(context.arrow_key(true)))
   context.class_initializer = None
-  for lang in [Jsx, TypeScript, Tsx] {
+  for lang in [Lang::Jsx, TypeScript, Tsx] {
     let changed : Context = { ..context, lang, }
     assert_false(changed.arrow_rejected(changed.arrow_key(true)))
   }
-  for source_type in [Module, CommonJs] {
+  for source_type in [SourceType::Module, CommonJs] {
     let changed : Context = { ..context, source_type, }
     assert_false(changed.arrow_rejected(changed.arrow_key(true)))
   }
