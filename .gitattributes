@@ -3,3 +3,4 @@
 * -text
 # These immutable upstream specifications retain their original whitespace.
 third_party/module_proposals/** -whitespace
+third_party/regexp/** -whitespace

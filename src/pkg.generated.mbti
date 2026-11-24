@@ -45,6 +45,8 @@ pub fn parse(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceTy
 
 pub fn print(@ast.Tree, comments? : ArrayView[@lexer.Comment], compact? : Bool, max_output? : Int32, max_depth? : Int32) -> Bytes raise @ast.AstError
 
+pub fn validate_regexp(@regexp.RegExpInput, max_work~ : Int32, max_depth~ : Int32, max_captures~ : Int32) -> @regexp.RegExpValidation raise @regexp.RegExpInputError
+
 pub fn validate_utf8(BytesView) -> Unit raise @source.Utf8Error
 
 // Errors
@@ -130,6 +132,10 @@ pub using @source {type Position}
 
 pub using @ast {type PropertyKind}
 
+pub using @regexp {type RegExpCode}
+
+pub using @regexp {type RegExpDiagnostic}
+
 pub using @lexer {type RegExpError}
 
 pub using @regexp {type RegExpInput}
@@ -139,6 +145,10 @@ pub using @regexp {type RegExpInputError}
 pub using @regexp {type RegExpMode}
 
 pub using @lexer {type RegExpParts}
+
+pub using @regexp {type RegExpStatus}
+
+pub using @regexp {type RegExpValidation}
 
 pub using @parser {type ResourceManagement}
 

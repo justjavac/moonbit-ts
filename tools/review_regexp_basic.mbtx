@@ -1,0 +1,115 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+fn digest(output : String) -> String {
+  for line in output.split("\n") {
+    let value = line.trim().to_owned()
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      return value.to_lower()
+    }
+  }
+  abort("SHA256 output missing")
+}
+
+///|
+/// Verify the measured C/production inputs and full-body audit before advancing progress.
+async fn main {
+  guard @env.args()[1:] is [prefix] else {
+    abort("review_regexp_basic <existing-evidence-prefix>")
+  }
+  guard @json.parse(@fs.read_file(prefix + "-acceptance.json").text())
+    is {
+      "passed": True,
+      "native_commands": Number(21.0, ..),
+      "debug_tests": Number(794.0, ..),
+      "release_tests": Number(794.0, ..),
+      "raw_samples": Number(3600.0, ..),
+      "unchanged_inputs": Number(29.0, ..),
+      "measured_inputs": Array(inputs),
+      "rounds": Array(rounds),
+      ..
+    } else {
+    abort("complete native acceptance missing")
+  }
+  assert_eq(rounds.length(), 18)
+  for item in rounds {
+    guard item is { "report": { "measurements": Array(measurements), .. }, .. } else {
+      abort("timing round absent")
+    }
+    assert_eq(measurements.length(), 2)
+    for measurement in measurements {
+      guard measurement
+        is {
+          "raw_samples": Array(raw),
+          "statistics": { "count": Number(100.0, ..), .. },
+          ..
+        } else {
+        abort("raw timing absent")
+      }
+      assert_eq(raw.length(), 100)
+    }
+  }
+  let c_path = "_build/native/release/build/bench/regexp_basic_main/regexp_basic_main.c"
+  let c = @fs.read_file(c_path).text()
+  guard @json.parse(
+      @fs.read_file("docs/evidence/p2-06-02-c-audit-first.json").text(),
+    )
+    is {
+      "exit_code": Number(0.0, ..),
+      "complete_definitions": Number(16.0, ..),
+      "source_sha256_output": String(audited_sha),
+      "definitions": Array(definitions),
+      ..
+    } else {
+    abort("actual C audit missing")
+  }
+  for item in definitions {
+    guard item is { "text": String(body), .. } else {
+      abort("complete definition absent")
+    }
+    assert_true(c.contains(body))
+    assert_true(body.has_suffix("\n}\n"))
+  }
+  let mut c_found = false
+  for item in inputs {
+    guard item is { "path": String(path), "sha256": String(expected), .. } else {
+      abort("input fingerprint absent")
+    }
+    let output = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+    output.check()
+    assert_eq(digest(output.stdout()), expected, msg=path)
+    if path == c_path {
+      assert_eq(digest(audited_sha), expected)
+      c_found = true
+    }
+  }
+  assert_true(c_found)
+  @fs.write_file(
+    prefix + "-review.json",
+    (
+      {
+        "task": "P2-06.02",
+        "passed": true,
+        "acceptance": prefix + "-acceptance.json",
+        "current_input_sha256_matches": inputs.length(),
+        "measured_c_matches_audit": true,
+        "complete_definitions_match_current_c": definitions.length(),
+        "rounds": rounds.length(),
+        "raw_samples": 3600,
+        "boundary": "Single-executor self-review of actual native command/samples/source evidence. Ordinary grammar acceptance only; remaining named/property/v rules and parser integration continue under P2-06.03-.07.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "P2-06.02 review passed: 29 inputs/16 complete C definitions/18 timing rounds",
+  )
+}

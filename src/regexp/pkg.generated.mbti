@@ -7,6 +7,7 @@ import {
 }
 
 // Values
+pub fn validate(RegExpInput, max_work~ : Int32, max_depth~ : Int32, max_captures~ : Int32) -> RegExpValidation raise RegExpInputError
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -17,6 +18,35 @@ pub(all) suberror RegExpInputError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum RegExpCode {
+  InvalidUtf8
+  UnexpectedCharacter
+  InvalidGroup
+  UnterminatedGroup
+  UnterminatedClass
+  UnterminatedEscape
+  InvalidEscape
+  InvalidReference
+  InvalidQuantifier
+  QuantifierOutOfOrder
+  NothingToRepeat
+  InvalidRange
+  WorkLimit
+  DepthLimit
+  CaptureLimit
+  UnsupportedGroup
+  UnsupportedReference
+  UnsupportedProperty
+  UnsupportedUnicodeSet
+}
+
+#derive(Eq, @debug.Debug)
+pub struct RegExpDiagnostic {
+  code : RegExpCode
+  span : @source.Span
+}
+
 pub struct RegExpInput {
   // private fields
 }
@@ -34,6 +64,24 @@ pub(all) enum RegExpMode {
   UnicodeSets
 }
 pub fn RegExpMode::from_flags(UInt32) -> Self raise RegExpInputError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RegExpStatus {
+  Valid
+  Invalid
+  Limited
+  Unsupported
+}
+
+pub struct RegExpValidation {
+  // private fields
+}
+pub fn RegExpValidation::captures(Self) -> Int32
+pub fn RegExpValidation::diagnostics(Self) -> ArrayView[RegExpDiagnostic]
+pub fn RegExpValidation::input(Self) -> RegExpInput
+pub fn RegExpValidation::peak_depth(Self) -> Int32
+pub fn RegExpValidation::status(Self) -> RegExpStatus
+pub fn RegExpValidation::work(Self) -> Int32
 
 // Type aliases
 

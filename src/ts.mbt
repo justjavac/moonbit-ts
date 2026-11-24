@@ -80,8 +80,48 @@ pub using @lexer {
 }
 
 ///|
-/// Owning regexp input and flag mode; pattern grammar follows the P2-06 tasks.
-pub using @regexp {type RegExpInput, type RegExpMode, type RegExpInputError}
+/// Owning regexp inputs and validation decisions from the public regexp package.
+pub using @regexp {
+  type RegExpInput,
+  type RegExpMode,
+  type RegExpInputError,
+  type RegExpStatus,
+  type RegExpCode,
+  type RegExpDiagnostic,
+  type RegExpValidation,
+}
+
+///|
+/// Validate an owning native pattern span with explicit work/depth/capture limits.
+///
+/// Only a Valid status certifies the implemented grammar. Limited preserves the
+/// work already consumed, Invalid includes syntax and raw UTF-8 failures, and
+/// Unsupported identifies a rule awaiting the remaining P2-06 tasks. Negative
+/// limits raise InvalidLimits. Literal parser integration is a later milestone.
+///
+/// ```mbt check
+/// test {
+///   let source = @ts.SourceText(
+///     b"a{2,4}",
+///     file_id=@ts.FileId::from_index(0).unwrap(),
+///   )
+///   let result = @ts.validate_regexp(
+///     @ts.RegExpInput(source, { start: 0, end: source.length(), }, flags=32U),
+///     max_work=1000,
+///     max_depth=16,
+///     max_captures=16,
+///   )
+///   assert_eq(result.status(), @ts.RegExpStatus::Valid)
+/// }
+/// ```
+pub fn validate_regexp(
+  input : RegExpInput,
+  max_work~ : Int32,
+  max_depth~ : Int32,
+  max_captures~ : Int32,
+) -> RegExpValidation raise RegExpInputError {
+  @regexp.validate(input, max_work~, max_depth~, max_captures~)
+}
 
 ///|
 /// Structural diagnostics are formatted only when requested.

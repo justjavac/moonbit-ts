@@ -43,7 +43,7 @@ Span为SourceText自身视图中的半开UTF-8 byte范围，排除literal delimi
 
 WorkLimit、DepthLimit、CaptureLimit表示资源停止，InvalidCharge/InvalidLeave表示内部契约失败。配置错误在公开入口映射到RegExpInputError::InvalidLimits；语言错误由诊断结果表示。共享预算类型不由facade转出。
 
-以下为.02开始实施的入口合同，尚不是现有函数：
+以下入口已在.02实施中通过严格native检查和窄测试；完整grammar仍按.03～.07验收：
 
 ```mbt nocheck
 validate(
@@ -54,7 +54,7 @@ validate(
 ) -> RegExpValidation raise RegExpInputError
 ```
 
-三个资源限额由调用者明确提供。结果持有input、Valid/Invalid/Limited状态、结构化诊断、实际work、capture count与已达到的depth；具体公开类型/方法在实现时由native工具链检查和生成mbti。parser提供当前剩余预算，把validator实际work计入Context::charge；限额终止保持合法owning Program和后续阶段的实际状态。
+三个资源限额由调用者明确提供。公开结果持有input、Valid/Invalid/Limited/Unsupported状态、诊断、实际work、capture count与peak depth；`RegExpValidation::input/status/diagnostics/work/captures/peak_depth`由regexp包拥有，facade转出并提供`validate_regexp`。Unsupported是逐项实施时的能力状态，不能被消费者当成Valid或语法错误；命名组/引用、properties、v classes分别在.03～.05关闭，完整validator验收时移除该临时状态。parser接入.07才提供当前剩余预算并把实际work计入Context::charge。
 
 每个读取pass、UTF-16 pending unit、栈动作、reference处理、名字与属性比较都收费。前向capture预扫描和完整grammar校验分别计算成本；验证不会展开巨大quantifier、执行pattern或为每个字符分配通用AST节点。输入/栈/记录的实际C表示、容量与动态分配需由原件测量证明。
 

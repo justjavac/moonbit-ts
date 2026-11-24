@@ -1,0 +1,246 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+fn digest(output : String) -> String {
+  for line in output.split("\n") {
+    let value = line.trim().to_owned()
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      return value.to_lower()
+    }
+  }
+  abort("SHA256 output absent")
+}
+
+///|
+fn test_count(output : String) -> Int32 raise {
+  for line in output.split("\n") {
+    if line.has_prefix("Total tests: ") {
+      assert_true(line.contains(", failed: 0."))
+      let total = line.split(",").to_array()[0]
+        .strip_prefix("Total tests: ")
+        .unwrap()
+        .to_owned()
+      return @string.parse_int(total)
+    }
+  }
+  fail("successful full native test summary absent")
+}
+
+///|
+async fn record(
+  path : String,
+  program : String,
+  arguments : Array[String],
+) -> String {
+  let output = @shell.Cmd(program, arguments).output()
+  let command : Array[String] = [program, ..arguments]
+  @fs.write_file(
+    path,
+    (
+      {
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  if output.exit_code() != 0 {
+    println(output.stdout())
+    println(output.stderr())
+  }
+  output.check()
+  println("Passed " + path)
+  output.stdout()
+}
+
+///|
+/// Record actual full native regression and ordinary grammar timing without pooling modes.
+async fn main {
+  guard @env.args()[1:] is [prefix] else {
+    abort("run_regexp_basic <new-evidence-prefix>")
+  }
+  let sequence_bytes = @fs.read_file("_build/native-verification.json").binary()
+  guard @json.parse(@fs.read_file("_build/native-verification.json").text())
+    is Array(sequence) else {
+    abort("native sequence missing")
+  }
+  assert_eq(sequence.length(), 21)
+  for result in sequence {
+    guard result is { "exit_code": Number(0.0, ..), .. } else {
+      abort("native sequence failed")
+    }
+  }
+  guard sequence[2] is { "stdout": String(debug), .. } else {
+    abort("debug test summary missing")
+  }
+  let debug_count = test_count(debug)
+  @fs.write_file(
+    prefix + "-native-sequence.json",
+    sequence_bytes,
+    create_mode=CreateNew,
+  )
+  let release = record(prefix + "-release-tests-command.json", "moon", [
+    "test", "--jobs", "1", "--target", "native", "--release", "--deny-warn",
+  ])
+  let release_count = test_count(release)
+  assert_eq(release_count, debug_count)
+  guard @json.parse(
+      @fs.read_file("docs/evidence/p2-06-02-reference-first-oracle.json").text(),
+    )
+    is {
+      "cases": Number(315.0, ..),
+      "native_matches": Number(315.0, ..),
+      "reference_required": Number(263.0, ..),
+      "reference_matches": Number(263.0, ..),
+      ..
+    } else {
+    abort("independent oracle failed")
+  }
+  guard @json.parse(
+      @fs.read_file("docs/evidence/p2-06-02-c-audit-first.json").text(),
+    )
+    is {
+      "exit_code": Number(0.0, ..),
+      "complete_definitions": Number(16.0, ..),
+      ..
+    } else {
+    abort("actual C audit failed")
+  }
+  ignore(
+    record(prefix + "-toolchain-command.json", "moon", [
+      "run",
+      "--jobs",
+      "1",
+      "--target",
+      "native",
+      "--release",
+      "--deny-warn",
+      "tools/record_task_toolchain.mbtx",
+      "P2-06.02",
+      prefix + "-toolchain.json",
+    ]),
+  )
+  let executable = "_build/native/release/build/bench/regexp_basic_main/regexp_basic_main.exe"
+  let paths = [
+    "src/regexp/input.mbt", "src/regexp/result.mbt", "src/regexp/reader.mbt", "src/regexp/escapes.mbt",
+    "src/regexp/quantifiers.mbt", "src/regexp/grammar.mbt", "src/regexp/input_test.mbt",
+    "src/regexp/grammar_test.mbt", "src/regexp/generated_test.mbt", "src/regexp/moon.pkg",
+    "src/regexp/pkg.generated.mbti", "src/internal/regexpbudget/budget.mbt", "src/source/utf8.mbt",
+    "src/source/source.mbt", "src/ts.mbt", "src/regexp_input_test.mbt", "src/pkg.generated.mbti",
+    "src/bench/regexp_basic_main/main.mbt", "src/bench/regexp_basic_main/moon.pkg",
+    "src/bench/support/measure.mbt", "moon.mod", "src/moon.pkg", "third_party/regexp/manifest.json",
+    "tools/verify_regexp_basic.mbtx", "tools/audit_regexp_basic_c.mbtx", "tools/run_regexp_basic.mbtx",
+    "docs/evidence/p2-06-02-reference-first-cases.json", "_build/native/release/build/bench/regexp_basic_main/regexp_basic_main.c",
+    executable,
+  ]
+  let fingerprints : Array[Json] = []
+  for path in paths {
+    let hash = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+    hash.check()
+    fingerprints.push({ "path": path, "sha256": digest(hash.stdout()) })
+  }
+  @fs.write_file(
+    prefix + "-measured-inputs.json",
+    @json.to_json(fingerprints).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  let rounds : Array[Json] = []
+  let mut raw_samples = 0
+  for round in 1..<=2 {
+    for mode in ["legacy", "u", "v"] {
+      for groups in [1, 32, 1024] {
+        let output = record(
+          prefix + "-timing-\{round}-\{mode}-\{groups}-command.json",
+          executable,
+          ["time", mode, groups.to_string(), "100"],
+        )
+        let report = @json.parse(output.trim().to_owned())
+        guard report
+          is {
+            "source_bytes": Number(bytes, ..),
+            "measurements": Array(measurements),
+            ..
+          } else {
+          abort("timing report missing")
+        }
+        assert_eq(measurements.length(), 2)
+        for measurement in measurements {
+          guard measurement
+            is {
+              "name": String(name),
+              "raw_samples": Array(samples),
+              "statistics": {
+                "count": Number(100.0, ..),
+                "median": Number(median, ..),
+                ..
+              },
+              ..
+            } else {
+            abort("raw timing samples absent")
+          }
+          assert_eq(samples.length(), 100)
+          raw_samples += samples.length()
+          println(
+            "round=\{round} mode=\{mode} bytes=\{bytes} groups=\{groups} \{name} median-us=\{median}",
+          )
+        }
+        @fs.write_file(
+          prefix + "-timing-\{round}-\{mode}-\{groups}.json",
+          report.stringify(indent=2),
+          create_mode=CreateNew,
+        )
+        rounds.push({
+          "round": round,
+          "mode": mode,
+          "groups": groups,
+          "report": report,
+        })
+      }
+    }
+  }
+  for item in fingerprints {
+    guard item is { "path": String(path), "sha256": String(expected), .. } else {
+      abort("fingerprint incomplete")
+    }
+    let output = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+    output.check()
+    assert_eq(digest(output.stdout()), expected, msg=path)
+  }
+  assert_eq(raw_samples, 3600)
+  @fs.write_file(
+    prefix + "-acceptance.json",
+    (
+      {
+        "task": "P2-06.02",
+        "passed": true,
+        "native_commands": sequence.length(),
+        "debug_tests": debug_count,
+        "release_tests": release_count,
+        "normative_cases": 315,
+        "required_vm_cases": 263,
+        "generated_hex_mode_checks": 131072,
+        "isolated_utf8_mode_checks": 384,
+        "complete_c_definitions": 16,
+        "raw_samples": raw_samples,
+        "measured_inputs": fingerprints,
+        "unchanged_inputs": fingerprints.length(),
+        "rounds": rounds,
+        "boundary": "Ordinary regexp grammar only; named-group/reference, property and v-class capability boundaries remain explicit Unsupported until later tasks. No matching/parser-literal throughput, zero-allocation claim, native/JS bridge or cross-system acceptance. All modes/rounds retain individual raw samples/statistics, and all measured inputs are rehashed.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "P2-06.02 native acceptance passed: \{debug_count} debug/release tests, 315 normative cases, 263 VM cases, 3600 raw samples, \{fingerprints.length()} unchanged inputs",
+  )
+}

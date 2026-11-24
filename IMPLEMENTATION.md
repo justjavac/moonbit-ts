@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
 > 更新：2026-11-25。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前34项及P2-01～P2-05父项。P2-06.01规范/来源/native输入合同已通过784双模式测试及C/成本验收；下一P2-06.02，正式合同见docs/REGEXP.md。实际状态以PROGRESS任务表为准；P3～P8进入前继续拆工作包。
+> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前35项及P2-01～P2-05父项。P2-06.02 ordinary regexp已通过794双模式、独立oracle/native C/成本验收；下一P2-06.03，正式合同见docs/REGEXP.md/REGEXP_BASIC.md及设计输入ADR-0009 Proposed。实际状态以PROGRESS任务表为准；P3～P8进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -376,7 +376,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2前34/47子项及P2-01～P2-05父项DONE，下一P2-06.02。模块综合固定/独立mixed模型、native/C及两套测量期证据见P2-05.05；regexp来源/native合同的784双模式测试、21命令、10完整C与1800samples见P2-06.01。继续按REGEXP合同实现ordinary grammar，再按.03～.07完成captures/Unicode属性/v sets/oracle/parser接入；完整JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
+P0原型、Windows G0/G1与P1全项已验收；P2前35/47子项及P2-01～P2-05父项DONE，下一P2-06.03。模块综合证据见P2-05.05；regexp规范/native合同见.01；ordinary validator的794双模式、315native/263VM、16完整C、3600samples/29 SHA见.02。继续按REGEXP合同和ADR-0009设计输入实现完整names/canonical refs/分支重复规则及modifier groups，再完成.04～.07；完整JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
 
 
 

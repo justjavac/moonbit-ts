@@ -1,6 +1,6 @@
 # ADR-0008：直接验证原生源区间中的 regexp grammar
 
-状态：Proposed。日期：2026-11-25。归属：P2-06.01；当前仅为下一工作包的设计输入，regexp语法和性能尚未验收。
+状态：Accepted design decision。日期：2026-11-25。归属：P2-06.01；native输入/预算及ordinary grammar已通过P2-06.01/.02的实际source/test/C/成本验收，按IMPLEMENTATION单执行者自检接受表示方向。完整pattern grammar及parser接入继续.03～.07，不能从ADR状态推断这些能力已完成。
 
 ## 背景
 

@@ -1,6 +1,7 @@
 import {
   "justjavac/ts/source",
   "justjavac/ts/lexer",
+  "justjavac/ts/internal/regexpbudget",
 }
 
 supported_targets = "native"

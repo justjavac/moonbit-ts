@@ -1,4 +1,24 @@
 ///|
+test "facade exposes native regexp result methods and diagnostic fields" {
+  let source = @ts.SourceText(
+    b"a**",
+    file_id=@ts.FileId::from_index(0).unwrap(),
+  )
+  let result : @ts.RegExpValidation = @ts.validate_regexp(
+    @ts.RegExpInput(source, { start: 0, end: source.length(), }),
+    max_work=1000,
+    max_depth=10,
+    max_captures=10,
+  )
+  assert_eq(result.status(), @ts.RegExpStatus::Invalid)
+  let diagnostic : @ts.RegExpDiagnostic = result.diagnostics()[0]
+  assert_eq(diagnostic.code, @ts.RegExpCode::NothingToRepeat)
+  assert_eq(diagnostic.span, { start: 2, end: 3, })
+  assert_eq(result.input().raw(), b"a**"[:])
+  assert_true(result.work() > 0)
+}
+
+///|
 test "facade regexp inputs load their public owner and retain original source metadata" {
   let source : @ts.SourceText = @ts.SourceText(
     b"/a+/giu",
