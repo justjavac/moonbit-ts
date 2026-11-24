@@ -101,6 +101,19 @@ pub fn fingerprint(tree : @ast.Tree) -> UInt64 {
     let span = try! tree.span(id)
     let data = try! tree.data(id)
     let payload : UInt64 = match data {
+      ExportNamedDeclaration(declaration, specifiers, source, attributes) =>
+        export_slot(declaration) +
+        specifiers.start().to_uint64() * 131UL +
+        specifiers.length().to_uint64() * 17161UL +
+        export_slot(source) * 2248091UL +
+        export_attribute_payload(attributes) * 294499921UL
+      ExportAllDeclaration(exported, source, attributes) =>
+        export_slot(exported) +
+        source.raw().to_uint64() * 131UL +
+        export_attribute_payload(attributes) * 17161UL
+      ExportDefaultDeclaration(child) => child.raw().to_uint64()
+      ExportSpecifier(origin, exported) =>
+        origin.raw().to_uint64() + exported.raw().to_uint64() * 131UL
       BooleanLiteral(value) => if value { 1UL } else { 0UL }
       BinaryExpression(_, _, op)
       | LogicalExpression(_, _, op)
@@ -196,4 +209,23 @@ pub fn fingerprint(tree : @ast.Tree) -> UInt64 {
     }
   }
   hash
+}
+
+///|
+fn export_slot(slot : @ast.NodeSlot) -> UInt64 {
+  match slot {
+    Absent => 0UL
+    Present(id) => id.raw().to_uint64() + 1UL
+  }
+}
+
+///|
+fn export_attribute_payload(attributes : @ast.ImportAttributes) -> UInt64 {
+  match attributes {
+    Absent => 0UL
+    Present(entries) =>
+      1UL +
+      entries.start().to_uint64() * 131UL +
+      entries.length().to_uint64() * 17161UL
+  }
 }

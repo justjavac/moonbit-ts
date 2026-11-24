@@ -1,6 +1,6 @@
 # 静态 export 实施合同
 
-状态：下一项设计输入，P2-05.03 尚未开始实现；依赖 P2-05.02 完成最终验收。这里定义完整交付和待验证的布局，不作为源码或功能通过证据。规范范围继承 PLAN 的 ECMAScript 2025，TypeScript 与提案按已登记的后续阶段实施。
+状态：P2-05.03 DONE。四类节点、parser/printer、完整恢复/独立模型/consumer、738debug/release和18native命令、三C单元/176完整定义、6000未裁剪samples/六distinct PID/660测量期不变指纹及最终机器审核通过，原件见[evidence](evidence/P2-05.03.md)。规范范围继承ECMAScript2025；提案/TS/跨声明绑定与动态性能归因继续对应P2/P3/P4/P8阶段。
 
 ## 语法和上下文
 
@@ -16,7 +16,7 @@ Named clauses 的 local 在无 `from` 时是 IdentifierReference，有 `from` �
 
 ## 紧凑布局输入
 
-拟在 schema19 追加四个稳定 kind：ExportNamedDeclaration78、ExportDefaultDeclaration79、ExportAllDeclaration80、ExportSpecifier81，保留既有1～77 IDs。实际尺寸须在实现后用生成 C 和 ABI assertions 核对，不能由设计推导零分配。
+Schema19已追加四个稳定kind：ExportNamedDeclaration78、ExportDefaultDeclaration79、ExportAllDeclaration80、ExportSpecifier81，保留1～77 IDs。三份真实生产C的MSVC assertions确认Hot16/Span8/IndexRange8/NodeData48、NodeSlot8/ImportAttributes12、Parsed16/Frame48/State120/Checkpoint288/Context232；176完整函数和补齐任务分支见p2-05-03-c-audit-final2.json。静态尺寸和函数定义不能证明整个调用链零分配。
 
 | 节点 | typed fields | 存储方案 |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Named clauses 的 local 在无 `from` 时是 IdentifierReference，有 `from` �
 | ExportAllDeclaration | optional exported name、required source、ImportAttributes | 共享四word记录；hot记录起点、attribute presence、reserved zero |
 | ExportSpecifier | local ID、exported ID | 两个直接hot IDs，保留槽为零 |
 
-新增可选节点使用 ast 拥有的 `#valtype NodeSlot { Absent; Present(NodeId) }` 候选接口，避免热投影为每个 present source/name 制造通用 Some 对象。NULL_NODE 仅作为共享记录的缺失值；合法 NodeId0 仍可作为 source/name/declaration。拟复用既有内联 ImportAttributes，明确区分缺失和显式 `with {}`。其取舍见 [ADR-0007](adr/0007-inline-export-node-slots.md)。
+新增可选节点由ast拥有的`#valtype NodeSlot { Absent; Present(NodeId) }`表示，真实C为8B内联值。NULL_NODE仅为共享记录缺失值，合法NodeId0仍是可见child。复用12B ImportAttributes区分缺失和显式`with {}`。原parser因部分default参数省略产生generic Some临时对象，显式传齐参数后，两份生产parser/constructor/printer完整定义和三份project/slot decoder定义确认无这些option boxes；调用的其它helpers、scratch/growth/RC仍须动态分析。已有Option[NodeId]在若干native路径已是int64 scalar，本项没有宣称NodeSlot比等价Option字段更快。取舍及原件见[ADR-0007](adr/0007-inline-export-node-slots.md)。
 
 Builder、typed projection、child_count/child_at、树验证、完整 consumer、reference adapter 和两个 printer 模式一起接入。Named declaration form 与 clause form 的可选字段相互约束；attributes 要求 source，direct declaration 要求空 specifier range 且无 source/attributes。结构验证检查角色、kind、保留位、范围、postorder、合法 child0 和显式 recovery；grammar 不在 builder 做文件 resolve。
 

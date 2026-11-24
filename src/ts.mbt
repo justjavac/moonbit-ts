@@ -41,6 +41,7 @@ pub using @ast {
   type TemplateRole,
   type VariableKind,
   type ImportAttributes,
+  type NodeSlot,
   type AstError,
   ASYNC,
   GENERATOR,

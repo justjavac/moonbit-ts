@@ -1,10 +1,10 @@
 ///|
 test "field schema preserves earlier IDs nullable NodeId zero and direct children without field extras" {
-  assert_eq(@ast.SCHEMA_VERSION, 18U)
-  assert_eq(@ast.NODE_KIND_COUNT, 77)
+  assert_eq(@ast.SCHEMA_VERSION, 19U)
+  assert_eq(@ast.NODE_KIND_COUNT, 81)
   assert_eq(@ast.NodeKind::PropertyDefinition.id(), 70U)
   assert_eq(@ast.NodeKind::from_id(70U), Some(PropertyDefinition))
-  assert_eq(@ast.NodeKind::from_id(78U), None)
+  assert_eq(@ast.NodeKind::from_id(82U), None)
   assert_eq(@ast.NodeKind::ClassDeclaration.id(), 67U)
   assert_eq(@ast.NodeKind::ClassBody.id(), 69U)
   assert_false(@ast.NodeKind::PropertyDefinition.is_statement_list_item())

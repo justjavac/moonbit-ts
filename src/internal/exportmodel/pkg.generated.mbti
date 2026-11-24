@@ -1,0 +1,23 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/internal/exportmodel"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn generate(UInt64) -> Array[Case] raise
+
+// Errors
+
+// Types and methods
+pub struct Case {
+  source : Bytes
+  expected : @json.Json
+  family : Int32
+  attributes_present : Bool
+}
+
+// Type aliases
+
+// Traits

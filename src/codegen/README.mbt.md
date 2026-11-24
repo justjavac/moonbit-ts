@@ -1,5 +1,32 @@
 # Native printer
 
+Export printer保留local/reference与reexport/name角色、source与属性存在性、字符串原始字节、default声明身份和必要的expression分组。Default function/class declaration直接输出，不增加EmptyStatement；default expression输出自己的semicolon。Pretty/compact沿用共享with属性和源顺序注释输出，拒绝recovered或耦合字段不一致的export节点。模块代码仅生成字节，不解析或加载依赖。
+
+```mbt check
+///|
+test "native export printer preserves grouped function expressions and empty with clauses" {
+  let source = @source.SourceText(
+    b"export default (function(){});export * as ns from 'm' with {};",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript, preserve_parens=false)
+  assert_false(result.has_errors())
+  let output = @codegen.print(result.tree, compact=true)
+  let again = @parser.parse(
+    source.revise(output).unwrap(),
+    lang=JavaScript,
+    preserve_parens=false,
+  )
+  assert_false(again.has_errors())
+  guard again.tree.data(again.tree.child_at(again.tree.root(), 0))
+    is ExportDefaultDeclaration(child) else {
+    fail("default export missing")
+  }
+  assert_eq(again.tree.kind(child), FunctionExpression)
+  assert_eq(@codegen.print(again.tree, compact=true), output)
+}
+```
+
 Class printer保存nullable name/heritage、raw/private/computed keys与comments，分派PropertyDefinition、MethodDefinition和StaticBlock。字段输出显式semicolon，方法输出static/async/star/get/set及共享formals/body，static block直接输出实际statement list。省略parens时恢复必要分组，static字符串保持普通语句；拒绝recovered成员、private冲突、不一致的accessor参数和输出预算溢出。方法前缀的注释在输出修饰符之前按源顺序消费，保证含换行的块注释不会进入async与method key之间。完整语义往返覆盖function flags、member bits、StaticBlock、source roles与注释原文；综合class正确性、恢复、native测量证据见CLASS_TESTING与PROGRESS。
 
 ```mbt check

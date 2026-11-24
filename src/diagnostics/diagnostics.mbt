@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 24U
+pub const SCHEMA_VERSION : UInt32 = 25U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -74,6 +74,9 @@ pub(all) enum Code {
   InvalidImportAttribute
   DuplicateImportAttribute
   InvalidModuleExportName
+  InvalidExportDeclaration
+  InvalidExportReference
+  InvalidExportAttributes
 }
 
 ///|
@@ -148,6 +151,9 @@ pub fn Code::id(self : Code) -> UInt32 {
     InvalidImportAttribute => 1063U
     DuplicateImportAttribute => 1064U
     InvalidModuleExportName => 1065U
+    InvalidExportDeclaration => 1066U
+    InvalidExportReference => 1067U
+    InvalidExportAttributes => 1068U
   }
 }
 
@@ -212,6 +218,12 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
       "Import attribute keys cannot have duplicate canonical values."
     InvalidModuleExportName =>
       "A string module export name must contain well-formed Unicode."
+    InvalidExportDeclaration =>
+      "An export requires var, let, const, function, class, a default value or a module clause."
+    InvalidExportReference =>
+      "A local export without a from clause must name an identifier reference."
+    InvalidExportAttributes =>
+      "Export attributes require a from clause and a string module source."
     DuplicatePrivateName =>
       "A private name can be declared only once, except for a getter/setter pair with matching staticness."
     InvalidStaticArguments =>

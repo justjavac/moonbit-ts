@@ -39,6 +39,8 @@ pub fn declaration_corpus(Int32) -> Bytes?
 
 pub fn directive_corpus(Int32) -> Bytes?
 
+pub fn export_corpus(Int32) -> Bytes?
+
 pub fn expression_corpus(Int32) -> Bytes?
 
 pub fn function_all_corpus(Int32) -> Bytes?

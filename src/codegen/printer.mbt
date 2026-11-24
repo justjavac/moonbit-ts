@@ -588,6 +588,14 @@ fn Printer::statement(
       }
       self.import_declaration(id)
     }
+    ExportNamedDeclaration(_, _, _, _)
+    | ExportDefaultDeclaration(_)
+    | ExportAllDeclaration(_, _, _) => {
+      if !modules {
+        raise InvalidPayload
+      }
+      self.export_statement(id)
+    }
     VariableStatement(_, _) => {
       self.variable_header(id, require_initializer=true, no_in=false)
       self.comments_before(span.end)

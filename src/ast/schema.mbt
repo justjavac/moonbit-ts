@@ -1,10 +1,10 @@
 ///|
 /// Version of the compact native node/field schema.
-pub const SCHEMA_VERSION : UInt32 = 18U
+pub const SCHEMA_VERSION : UInt32 = 19U
 
 ///|
 /// Number of stable node kinds in the current native schema.
-pub const NODE_KIND_COUNT : Int32 = 77
+pub const NODE_KIND_COUNT : Int32 = 81
 
 ///|
 /// Node flags packed above the stable 16-bit kind ID.
@@ -143,6 +143,10 @@ pub(all) enum NodeKind {
   ImportNamespaceSpecifier
   ImportSpecifier
   ImportAttribute
+  ExportNamedDeclaration
+  ExportDefaultDeclaration
+  ExportAllDeclaration
+  ExportSpecifier
 }
 
 ///|
@@ -226,6 +230,10 @@ pub fn NodeKind::id(self : NodeKind) -> UInt32 {
     ImportNamespaceSpecifier => 75U
     ImportSpecifier => 76U
     ImportAttribute => 77U
+    ExportNamedDeclaration => 78U
+    ExportDefaultDeclaration => 79U
+    ExportAllDeclaration => 80U
+    ExportSpecifier => 81U
   }
 }
 
@@ -310,6 +318,10 @@ pub fn NodeKind::from_id(id : UInt32) -> NodeKind? {
     75U => Some(ImportNamespaceSpecifier)
     76U => Some(ImportSpecifier)
     77U => Some(ImportAttribute)
+    78U => Some(ExportNamedDeclaration)
+    79U => Some(ExportDefaultDeclaration)
+    80U => Some(ExportAllDeclaration)
+    81U => Some(ExportSpecifier)
     _ => None
   }
 }
@@ -544,6 +556,10 @@ pub(all) enum NodeData {
   ImportNamespaceSpecifier(NodeId)
   ImportSpecifier(NodeId, NodeId)
   ImportAttribute(NodeId, NodeId)
+  ExportNamedDeclaration(NodeSlot, IndexRange, NodeSlot, ImportAttributes)
+  ExportDefaultDeclaration(NodeId)
+  ExportAllDeclaration(NodeSlot, NodeId, ImportAttributes)
+  ExportSpecifier(NodeId, NodeId)
 }
 
 ///|

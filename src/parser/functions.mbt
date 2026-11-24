@@ -122,6 +122,7 @@ fn Context::function(
   self : Context,
   declaration~ : Bool = true,
   is_async~ : Bool = false,
+  default_export~ : Bool = false,
 ) -> Parsed raise {
   self.enter()
   let token = self.current
@@ -146,7 +147,7 @@ fn Context::function(
   let name = if name_token.kind.is_identifier_name() {
     Some(self.binding_pattern().id)
   } else {
-    if declaration {
+    if declaration && !default_export {
       self.error(InvalidBindingIdentifier, self.current.span)
     }
     None

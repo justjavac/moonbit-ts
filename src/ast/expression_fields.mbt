@@ -201,6 +201,14 @@ fn Tree::validate_payload(
 ) -> Unit raise AstError {
   let node = self.record(id)
   if kind
+    is (ExportNamedDeclaration
+    | ExportDefaultDeclaration
+    | ExportAllDeclaration
+    | ExportSpecifier) {
+    self.validate_export(id)
+    return
+  }
+  if kind
     is (ImportDeclaration
     | ImportDefaultSpecifier
     | ImportNamespaceSpecifier

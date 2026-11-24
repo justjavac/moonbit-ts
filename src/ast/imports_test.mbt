@@ -12,9 +12,9 @@ test "native import kinds append stable IDs and distinguish missing from explici
     assert_eq(@ast.NodeKind::from_id(kind.id()), Some(kind))
     assert_eq(kind.is_statement_list_item(), index == 0)
   }
-  assert_eq(@ast.NodeKind::from_id(78U), None)
-  assert_eq(@ast.SCHEMA_VERSION, 18U)
-  assert_eq(@ast.NODE_KIND_COUNT, 77)
+  assert_eq(@ast.NodeKind::from_id(82U), None)
+  assert_eq(@ast.SCHEMA_VERSION, 19U)
+  assert_eq(@ast.NODE_KIND_COUNT, 81)
   for present in [false, true] {
     let source = source(b"'m'")
     let builder = @ast.Builder(source)

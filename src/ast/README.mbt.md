@@ -1,6 +1,39 @@
 # Native AST
 
-本包提供77种节点、50个操作符位置、typed builder、字段访问和结构校验。Schema v18在既有Program目标元数据和StaticBlock72上追加静态import五种节点73～77，已有IDs/flags保持稳定。Lang/SourceType由本公共包拥有，parser/root facade重导出同一类型；Program使用第三hot word保留目标，body仍为共享range。Class/member/static/function的直接ID与共享记录布局保持原合同；[P2-05.01](../../docs/evidence/P2-05.01.md)的三C单元确认Hot16/Span8/Range8/NodeData48，v18的最终C/时间/内存验收由[P2-05.02](../../docs/evidence/P2-05.02.md)记录，不能由设计推导动态零分配。
+本包提供81种节点、50个操作符位置、typed builder、字段访问和结构校验。Schema v19在静态import73～77后追加ExportNamedDeclaration78、ExportDefaultDeclaration79、ExportAllDeclaration80、ExportSpecifier81，已有IDs/flags保持稳定。Lang/SourceType由本公共包拥有，parser/root facade重导出同一类型；Program使用第三hot word保留目标，body仍为共享range。Class/member/static/function的直接ID与共享记录布局保持原合同；[P2-05.02](../../docs/evidence/P2-05.02.md)的三C单元确认Hot16/Span8/Range8/NodeData48，v19的实际C/时间/内存验收由[P2-05.03](../../docs/evidence/P2-05.03.md)记录，不能由设计推导动态零分配。
+
+静态export使用`NodeSlot::Absent/Present(NodeId)`，合法child0与缺失边不同。Named节点共享六word declaration/specifier range/source/attribute range记录；star/namespace共享四word记录；default和specifier使用直接ID。Clause无source时local为Reference，有source时为Name/StringLiteral；exported始终Name/StringLiteral。ImportAttributes区分缺失和显式`with {}`。Coupled字段、角色、范围和postorder由builder/validate检查；上下文、导出引用绑定和模块resolve属于parser/P4/P7。
+
+```mbt check
+///|
+test "export slots preserve source zero and explicit empty attributes" {
+  let source = @source.SourceText(
+    b"'m'",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let builder = @ast.Builder(source)
+  let span : @source.Span = { start: 0, end: 3, }
+  let module_source = builder.string_literal(span)
+  let empty = builder.list([])
+  let declared = builder.export_all_declaration(
+    module_source,
+    span,
+    attributes=Present(empty),
+  )
+  let tree = builder.finish(
+    builder.program(builder.statement_list([declared]), span),
+  )
+  tree.validate()
+  assert_eq(module_source.raw(), 0U)
+  assert_true(
+    tree.data(declared)
+    is ExportAllDeclaration(Absent, source, Present(entries)) &&
+    source == module_source &&
+    entries.length() == 0,
+  )
+  assert_eq(tree.child_at(declared, 0), module_source)
+}
+```
 
 `Builder::program(body, span, lang=JavaScript, source_type=Module)`可显式选择四种Lang与Script/Module/CommonJs。`NodeData::Program(body, lang, source_type)`和checked `Tree::lang()` / `Tree::source_type()`保留同一语言/goal；元数据保留位或未知goal值产生InvalidPayload。普通默认值保持零编码，错误/空根也可保留输入选择，附加metadata不产生AST child或独立cold record。外部ParseResult adoption和grammar上下文见parser包与[SOURCE_GOALS](../../docs/SOURCE_GOALS.md)。
 
@@ -223,6 +256,10 @@ test "build a checked native block statement list with child zero" {
 | 75 | ImportNamespaceSpecifier | BindingIdentifier / 0 / 0 |
 | 76 | ImportSpecifier | IdentifierName or StringLiteral / BindingIdentifier / 0 |
 | 77 | ImportAttribute | IdentifierName or StringLiteral key / StringLiteral value / 0 |
+| 78 | ExportNamedDeclaration | sixword extras record start / attributes presence 0/1 / reserved zero |
+| 79 | ExportDefaultDeclaration | declaration or expression child / 0 / 0 |
+| 80 | ExportAllDeclaration | fourword extras record start / attributes presence 0/1 / reserved zero |
+| 81 | ExportSpecifier | local Reference/Name/StringLiteral ID / exported Name/StringLiteral ID / 0 |
 
 `array_pattern` / `object_pattern` 接受共享 extras range，`rest_element` / `assignment_pattern` / `pattern_property` 使用直接 child IDs。Target lists 保留 explicit ArrayHole、final rest 和 source-order；structural validation 检查 property/list/target kinds 与 reserved metadata，具体 binding/assignment/strict grammar 由 parser 检查。Computed key 和 default RHS 保持普通表达式角色。
 

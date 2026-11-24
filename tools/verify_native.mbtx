@@ -69,7 +69,10 @@ async fn main {
       "tools/recover_moon_driver.mbtx", "tools/record_task_toolchain.mbtx", "tools/verify_native.mbtx",
       "tools/freeze_source_goal_inputs.mbtx", "tools/lock_import_fixtures.mbtx",
       "tools/probe_imports.mbtx", "tools/verify_import_node_reference.mbtx", "tools/verify_imports.mbtx",
-      "tools/freeze_import_inputs.mbtx",
+      "tools/freeze_import_inputs.mbtx", "tools/lock_export_fixtures.mbtx", "tools/probe_exports.mbtx",
+      "tools/update_export_schema_tests.mbtx", "tools/verify_export_node_reference.mbtx",
+      "tools/prepare_export_audit.mbtx", "tools/capture_export_optional_failure.mbtx",
+      "tools/verify_exports.mbtx", "tools/freeze_export_inputs.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
@@ -107,11 +110,54 @@ async fn main {
       "run", "--release", "--target", "native", "--deny-warn", "tools/lock_import_fixtures.mbtx",
       "--check",
     ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/lock_export_fixtures.mbtx",
+      "--check",
+    ],
   ]
   let results : Array[CheckResult] = []
   @fs.mkdir("_build", recursive=true, allow_exist=true)
   match @env.args()[1:] {
     [] => ()
+    ["--resume-sequence", sequence_path] => {
+      guard @json.parse(@fs.read_file(sequence_path).text()) is Array(entries) &&
+        entries.length() > 0 &&
+        entries.length() <= commands.length() else {
+        abort("invalid prior native sequence")
+      }
+      for index, entry in entries {
+        guard entry
+          is {
+            "command": Array(arguments),
+            "exit_code": Number(code, ..),
+            "stdout": String(stdout),
+            "stderr": String(stderr),
+            ..
+          } else {
+          abort("prior native command incomplete")
+        }
+        let actual = json_arguments(arguments)
+        assert_eq(actual, bounded(commands[index]))
+        if code != 0.0 {
+          assert_eq(
+            index,
+            entries.length() - 1,
+            msg="failure must be the last recorded command",
+          )
+          break
+        }
+        results.push({
+          command: actual,
+          exit_code: 0,
+          stdout,
+          stderr,
+          origin: Some(sequence_path),
+        })
+      }
+      println(
+        "Resumed \{results.length()} actually successful native commands from \{sequence_path}",
+      )
+    }
     ["--resume-debug", debug_path] => {
       let saved = @fs.read_file("_build/native-verification.json").binary()
       guard @json.parse(@fs.read_file("_build/native-verification.json").text())
@@ -170,7 +216,10 @@ async fn main {
         "Resumed two earlier checks and the completed native debug command from \{debug_path}",
       )
     }
-    _ => abort("verify_native [--resume-debug <executed-debug-command.json>]")
+    _ =>
+      abort(
+        "verify_native [--resume-debug <executed-debug-command.json> | --resume-sequence <executed-sequence.json>]",
+      )
   }
   for index in results.length()..<commands.length() {
     let arguments = bounded(commands[index])

@@ -109,6 +109,8 @@ pub using @ast {type NodeKind}
 
 pub using @ast {type NodeRef}
 
+pub using @ast {type NodeSlot}
+
 pub using @ast {type Operator}
 
 pub using @ast {type OperatorPosition}

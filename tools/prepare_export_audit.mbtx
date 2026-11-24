@@ -1,0 +1,27 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+}
+----
+
+///|
+/// Extend inherited C scopes while keeping previous task-specific schemas unchanged.
+async fn main {
+  let path = "tools/audit_ast_v2_c.mbtx"
+  let before = @fs.read_file(path).text()
+  let mut after = before
+  let mut replacements = 0
+  while after.contains("\"p2-05-02\")") {
+    after = after.replace(
+      old="\"p2-05-02\")",
+      new="\"p2-05-02\" | \"p2-05-03\")",
+    )
+    replacements += 1
+  }
+  assert_true(after != before)
+  @fs.write_file(path, after)
+  println(
+    "Extended \{replacements} remaining inherited class/program C scopes to current export production units",
+  )
+}

@@ -1,0 +1,99 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Compare the same complete local and upstream export inputs before/after grammar.
+async fn main {
+  guard @env.args()[1:] is [executable, path] else {
+    abort("probe_exports <native-cli> <new-report.json>")
+  }
+  assert_false(@fs.exists(path))
+  let sources = [
+    "export {};", "const a=1;export {a};", "const a=1,b=2;export {a as x,b as y,};",
+    "const a=1;export {a as default};", "const a=1;export {a as 'x-y'};", "const as=1,from=2;export {as,from};",
+    "export {} from 'm';", "export {a} from 'm';", "export {default} from 'm';",
+    "export {class as klass,default as d} from 'm';", "export {'x-y' as word,'' as empty} from 'm';",
+    "export {a as 'x-y'} from 'm';", "export {as as from,from as as} from 'm';",
+    "export * from 'm';", "export * as ns from 'm';", "export * as 'x-y' from 'm';",
+    "export * as '' from 'm';", "export {} from 'm' with {};", "export {a} from 'm' with {type:'json'};",
+    "export * from 'm' with {};", "export * as ns from 'm' with {'type':'json',mode:'strict',};",
+    "export {a} from '\\uD800' with {'𝒜':'\\uD800'};", "export var x=1,y=2;",
+    "export let x;", "export const {a=1,b:c}=src,[d,...rest]=items;", "export function f(a=1,...rest){return a;}",
+    "export function* f(){yield 1;}", "export async function f(){return await x;}",
+    "export async function* f(){yield await x;}", "export class C extends B{#x=1;m(){return this.#x;}static{debugger;}}",
+    "export default 1;", "export default {a:1};", "export default (a,b);", "export default async x=>await x;",
+    "export default function(){}", "export default function f(){}", "export default function*(){}",
+    "export default async function(){}", "export default async function*(){}", "export default\nasync function f(){}",
+    "export default async\nfunction f(){}", "export default class{}", "export default class C extends B{}",
+    "export default class extends B{}", "export default (function(){});", "export default (class{});",
+    "export {\\u0061 as b} from 'm';", "export {'\\uD83D\\uDE00' as '𝒜'} from 'm';",
+    "export {\nlet\n} from 'm';", "export {\nclass as name\n} from 'm';", "/*lead*/export/*clause*/{a/*as*/as/*name*/'x'}/*from*/from/*source*/'m'/*attrs*/with{/*key*/type:/*value*/'json'/*end*/};",
+  ]
+  let records : Array[Json] = []
+  let mut accepted = 0
+  for index, source in sources {
+    let input = "_build/p2-05-03-probe-\{index}.js"
+    @fs.write_file(input, source)
+    let arguments = ["parse", input, "--source-type", "module", "--summary"]
+    let output = @shell.Cmd(executable, arguments).output()
+    assert_true(output.exit_code() == 0 || output.exit_code() == 1)
+    if output.exit_code() == 0 {
+      accepted += 1
+    }
+    records.push({
+      "source": source,
+      "expected_acceptance": true,
+      "arguments": arguments,
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+      "result": @json.parse(output.stdout()),
+    })
+  }
+  guard @json.parse(
+      @fs.read_file("third_party/yuku_exports/manifest.json").text(),
+    )
+    is { "cases": Array(cases), "deferred": Array(deferred), .. } else {
+    abort("whole export lock missing")
+  }
+  let originals : Array[Json] = []
+  for entry in cases + deferred {
+    guard entry is { "source": String(input), "source_type": String(goal), .. } else {
+      abort("invalid whole export entry")
+    }
+    let output = @shell.Cmd(executable, ["parse", input, "--source-type", goal]).output()
+    assert_true(output.exit_code() == 0 || output.exit_code() == 1)
+    originals.push({
+      "registration": entry,
+      "complete_source": @fs.read_file(input).text(),
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+    })
+  }
+  @fs.write_file(
+    path,
+    (
+      {
+        "task": "P2-05.03",
+        "backend": "native",
+        "executable": executable,
+        "cases": sources.length(),
+        "accepted": accepted,
+        "records": records,
+        "whole_upstream": originals,
+        "boundary": "Whole local sources and complete pinned upstream sources; dependency registrations and rejection diagnostics remain real, never sliced or removed.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "Recorded native exports accepted=\{accepted}/\{sources.length()} and \{originals.length()} complete upstream inputs",
+  )
+}

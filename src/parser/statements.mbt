@@ -24,6 +24,9 @@ fn Context::statement(
       return self.import_declaration(modules)
     }
   }
+  if self.current.kind == KwExport {
+    return self.export_declaration(modules)
+  }
   if self.starts_resource(for_head=false) {
     if !declarations {
       self.error(UnexpectedToken, self.current.span)

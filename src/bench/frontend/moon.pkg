@@ -7,6 +7,7 @@ import {
 import {
   "justjavac/ts/lexer",
   "justjavac/ts/internal/exprcheck",
+  "justjavac/ts/bench/ast_v2",
 } for "test"
 
 supported_targets = "native"

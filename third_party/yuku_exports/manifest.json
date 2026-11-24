@@ -1,0 +1,417 @@
+{
+  "task": "P2-05.03",
+  "baseline_commit": "0d0a7bf",
+  "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+  "license": "MIT",
+  "cases": [
+    {
+      "source": "third_party/yuku_exports/upstream/test/parser/misc/js/export-default-async-linebreak.module.js",
+      "snapshot": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/export-default-async-linebreak.snapshot.json",
+      "source_type": "module",
+      "language": "javascript",
+      "resource_management": "off",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-05.03",
+      "reason": "Complete default async/ASI source and a following function declaration."
+    },
+    {
+      "source": "third_party/yuku_exports/upstream/test/parser/misc/js/import-attributes-line-terminator.module.js",
+      "snapshot": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/import-attributes-line-terminator.snapshot.json",
+      "source_type": "module",
+      "language": "javascript",
+      "resource_management": "off",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-05.03",
+      "reason": "Complete import/reexport attributes and newline assertion expressions."
+    },
+    {
+      "source": "third_party/yuku_exports/upstream/test/parser/misc/js/import-attributes-declaration-end.module.js",
+      "snapshot": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/import-attributes-declaration-end.snapshot.json",
+      "source_type": "module",
+      "language": "javascript",
+      "resource_management": "off",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-05.03",
+      "reason": "Complete reexport endpoints, named/star and explicit empty attributes."
+    },
+    {
+      "source": "third_party/yuku_exports/upstream/test/parser/misc/comments/dense-mixed.module.js",
+      "snapshot": "third_party/yuku_exports/upstream/test/parser/misc/comments/snapshots/dense-mixed.snapshot.json",
+      "source_type": "module",
+      "language": "javascript",
+      "resource_management": "off",
+      "upstream_accepted": true,
+      "upstream_diagnostics": 0,
+      "required_task": "P2-05.03",
+      "reason": "Complete dense module/comment source with imports and exports."
+    },
+    {
+      "source": "third_party/yuku_exports/upstream/test/parser/misc/js/class-field-await-module.module.js",
+      "snapshot": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/class-field-await-module.snapshot.json",
+      "source_type": "module",
+      "language": "javascript",
+      "resource_management": "off",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 1,
+      "required_task": "P2-05.03",
+      "reason": "Complete exported class and previously registered class Await-island rules; preserve normative differences."
+    },
+    {
+      "source": "third_party/yuku_exports/upstream/test/parser/misc/js/export-default-using.module.js",
+      "snapshot": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/export-default-using.snapshot.json",
+      "source_type": "module",
+      "language": "javascript",
+      "resource_management": "off",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 1,
+      "required_task": "P2-05.03",
+      "reason": "Complete invalid default export of a resource declaration; core and explicit extension must reject."
+    },
+    {
+      "source": "third_party/yuku_exports/upstream/test/parser/misc/js/using-export.module.js",
+      "snapshot": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/using-export.snapshot.json",
+      "source_type": "module",
+      "language": "javascript",
+      "resource_management": "off",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 1,
+      "required_task": "P2-05.03",
+      "reason": "Complete invalid exported resource declaration; never treated as var/let/const."
+    }
+  ],
+  "deferred": [
+    {
+      "source": "third_party/yuku_exports/upstream/test/parser/misc/js/import-assertion-line-terminator-invalid.module.js",
+      "snapshot": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/import-assertion-line-terminator-invalid.snapshot.json",
+      "source_type": "module",
+      "language": "javascript",
+      "resource_management": "off",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 2,
+      "required_task": "P2-05.04",
+      "reason": "Complete legacy assert import/reexport contract remains the proposal dependency."
+    },
+    {
+      "source": "third_party/yuku_exports/upstream/test/parser/misc/js/import-export-in-script.js",
+      "snapshot": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/import-export-in-script.snapshot.json",
+      "source_type": "script",
+      "language": "javascript",
+      "resource_management": "off",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 7,
+      "required_task": "P2-05.03 and P3 decorator profile",
+      "reason": "Complete Script errors include decorator grammar, preserved without slicing."
+    },
+    {
+      "source": "third_party/yuku_exports/upstream/test/parser/misc/js/import-export-nested.module.js",
+      "snapshot": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/import-export-nested.snapshot.json",
+      "source_type": "module",
+      "language": "javascript",
+      "resource_management": "off",
+      "upstream_accepted": false,
+      "upstream_diagnostics": 5,
+      "required_task": "P2-05.03 and P3 decorator profile",
+      "reason": "Complete nested module declarations include decorators, preserved without slicing."
+    }
+  ],
+  "files": [
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/export-default-async-linebreak.module.js",
+      "upstream_path": "test/parser/misc/js/export-default-async-linebreak.module.js",
+      "bytes": 37,
+      "sha256": "72f4eb98746ebfedfd464e5255bfd2c6dcf66cd90d5aa8fa2577917a920be32a",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/export-default-async-linebreak.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/export-default-async-linebreak.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/export-default-async-linebreak.snapshot.json",
+      "bytes": 874,
+      "sha256": "9c313d6fd93bb5254de117539425a85b440a422db42f46b1c141611a7dcd91a7",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/export-default-async-linebreak.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/import-attributes-line-terminator.module.js",
+      "upstream_path": "test/parser/misc/js/import-attributes-line-terminator.module.js",
+      "bytes": 272,
+      "sha256": "92c77ae4cfa3b5368fa09c316b9e8232c5cae94ffdf2f85e2cb9b46674d598a1",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/import-attributes-line-terminator.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/import-attributes-line-terminator.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/import-attributes-line-terminator.snapshot.json",
+      "bytes": 5806,
+      "sha256": "006684223fa6ef7e1102cc1116703d9946e4a948d032aeaed121cf2949ce1491",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/import-attributes-line-terminator.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/import-attributes-declaration-end.module.js",
+      "upstream_path": "test/parser/misc/js/import-attributes-declaration-end.module.js",
+      "bytes": 288,
+      "sha256": "b7a2dd08dd0c09c3f11320a6d484a11a9064a993acc3820319dcd5c115241fbd",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/import-attributes-declaration-end.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/import-attributes-declaration-end.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/import-attributes-declaration-end.snapshot.json",
+      "bytes": 4540,
+      "sha256": "c8b09a9f6e831292366b040a5dfc39a46fda8374cee173dbb3ecb9ad0d392e73",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/import-attributes-declaration-end.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/comments/dense-mixed.module.js",
+      "upstream_path": "test/parser/misc/comments/dense-mixed.module.js",
+      "bytes": 221,
+      "sha256": "b06f69c13388943acbec4fe51128505688e3732ca6339592369d15a1d0ef185f",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/dense-mixed.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/comments/snapshots/dense-mixed.snapshot.json",
+      "upstream_path": "test/parser/misc/comments/snapshots/dense-mixed.snapshot.json",
+      "bytes": 6096,
+      "sha256": "e9069c1986ea0949dfac4fba135249cca3dcf37e7cb0b671ceec968d207e6777",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/comments/snapshots/dense-mixed.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/class-field-await-module.module.js",
+      "upstream_path": "test/parser/misc/js/class-field-await-module.module.js",
+      "bytes": 44,
+      "sha256": "ed1d7b6144c24b507ff156901f9f9ea692a3921da04b6bdbbc0b733770834e1a",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/class-field-await-module.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/class-field-await-module.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/class-field-await-module.snapshot.json",
+      "bytes": 1998,
+      "sha256": "b45842fc8800fb1bc5ff8b9dee5f51fe19d349a492882f5bc5f8627a27cafc89",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/class-field-await-module.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/export-default-using.module.js",
+      "upstream_path": "test/parser/misc/js/export-default-using.module.js",
+      "bytes": 37,
+      "sha256": "108d35fa39a78a4282c9647f42a4faabcb554db7f70012fd0a500fbd3af94af9",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/export-default-using.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/export-default-using.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/export-default-using.snapshot.json",
+      "bytes": 423,
+      "sha256": "835919116a2c064aa3876721cd99f3c709a2ea6e923b76770464100c66be3931",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/export-default-using.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/using-export.module.js",
+      "upstream_path": "test/parser/misc/js/using-export.module.js",
+      "bytes": 29,
+      "sha256": "cec610afe09607c930927815b1d1077ed8193a24908b2856da89364586f59ca9",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/using-export.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/using-export.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/using-export.snapshot.json",
+      "bytes": 393,
+      "sha256": "fdaedb83e05c39e2e961bd6eb4e5c4c8efb6e8f5323a97a0f8f40c8d3d5e1945",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/using-export.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/import-assertion-line-terminator-invalid.module.js",
+      "upstream_path": "test/parser/misc/js/import-assertion-line-terminator-invalid.module.js",
+      "bytes": 155,
+      "sha256": "c464283418c7877edbb74fdc84cc723bc8af7fc770f7128a42d24f25c959bbf7",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/import-assertion-line-terminator-invalid.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/import-assertion-line-terminator-invalid.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/import-assertion-line-terminator-invalid.snapshot.json",
+      "bytes": 2185,
+      "sha256": "6fb83c4dd2d198fe55dcf04c8d832a5bd8328b48834b4bcdae62268e7dcd4bd6",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/import-assertion-line-terminator-invalid.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/import-export-in-script.js",
+      "upstream_path": "test/parser/misc/js/import-export-in-script.js",
+      "bytes": 135,
+      "sha256": "6b733c66e19afcd738064918f2933c243bd378baecb3e2f8eae13b105ad59492",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/import-export-in-script.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/import-export-in-script.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/import-export-in-script.snapshot.json",
+      "bytes": 5480,
+      "sha256": "39589d4dc16a47d33bacd0470ec593c87b2d7b43cd386a322d6cd17df58d075f",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/import-export-in-script.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/import-export-nested.module.js",
+      "upstream_path": "test/parser/misc/js/import-export-nested.module.js",
+      "bytes": 181,
+      "sha256": "088d170185331a034c7ce8de28bd9ac0a7aa13252a8a4db97833b8a5dab24159",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/import-export-nested.module.js"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/test/parser/misc/js/snapshots/import-export-nested.snapshot.json",
+      "upstream_path": "test/parser/misc/js/snapshots/import-export-nested.snapshot.json",
+      "bytes": 6489,
+      "sha256": "bf7382fe640645bbcb920d83ce14cab45b380b29d678fd686718842b1a7c7bbd",
+      "command": [
+        "git",
+        "-C",
+        "D:/github/yuku",
+        "show",
+        "f215d1f25322751162ec46219dfde5c7314396c4:test/parser/misc/js/snapshots/import-export-nested.snapshot.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/LICENSE",
+      "upstream_path": "LICENSE",
+      "bytes": 1061,
+      "sha256": "8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f",
+      "exit_code": 0
+    },
+    {
+      "path": "third_party/yuku_exports/upstream/src/parser/syntax/modules.zig",
+      "upstream_path": "src/parser/syntax/modules.zig",
+      "bytes": 33439,
+      "sha256": "c6d7b218cb0a3e3b9f603dc1af80236988162afaf618c0e6aa738d57cba89a5b",
+      "exit_code": 0
+    }
+  ],
+  "boundary": "Whole original Git source/snapshot blobs, including negative cases and mixed dependencies; no slicing or fixture execution. Local independent grammar/role matrices supply full static export coverage; binder obligations remain P4."
+}

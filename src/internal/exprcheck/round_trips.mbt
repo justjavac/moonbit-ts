@@ -160,6 +160,29 @@ fn same_semantic_node(
     | (ImportNamespaceSpecifier(_), ImportNamespaceSpecifier(_))
     | (ImportSpecifier(_, _), ImportSpecifier(_, _))
     | (ImportAttribute(_, _), ImportAttribute(_, _)) => ()
+    (
+      ExportNamedDeclaration(a, x, b, attrs_a),
+      ExportNamedDeclaration(c, y, d, attrs_b),
+    ) => {
+      assert_eq(a is Present(_), c is Present(_))
+      assert_eq(b is Present(_), d is Present(_))
+      assert_eq(x.length(), y.length())
+      match (attrs_a, attrs_b) {
+        (Absent, Absent) => ()
+        (Present(x), Present(y)) => assert_eq(x.length(), y.length())
+        _ => fail("export attributes presence changed")
+      }
+    }
+    (ExportAllDeclaration(a, _, attrs_a), ExportAllDeclaration(b, _, attrs_b)) => {
+      assert_eq(a is Present(_), b is Present(_))
+      match (attrs_a, attrs_b) {
+        (Absent, Absent) => ()
+        (Present(x), Present(y)) => assert_eq(x.length(), y.length())
+        _ => fail("star export attributes presence changed")
+      }
+    }
+    (ExportDefaultDeclaration(_), ExportDefaultDeclaration(_))
+    | (ExportSpecifier(_, _), ExportSpecifier(_, _)) => ()
     (ParenthesizedExpression(_), ParenthesizedExpression(_))
     | (ExpressionStatement(_), ExpressionStatement(_))
     | (Block(_), Block(_))
@@ -216,8 +239,8 @@ pub fn verify_round_trip(
   before : @parser.ParseResult,
   after : @parser.ParseResult,
 ) -> Unit raise {
-  assert_eq(@ast.SCHEMA_VERSION, 18U)
-  assert_eq(@ast.NODE_KIND_COUNT, 77)
+  assert_eq(@ast.SCHEMA_VERSION, 19U)
+  assert_eq(@ast.NODE_KIND_COUNT, 81)
   assert_false(before.has_errors())
   assert_false(after.has_errors())
   before.tree.validate()

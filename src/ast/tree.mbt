@@ -266,6 +266,11 @@ fn project_data(
       | ImportNamespaceSpecifier
       | ImportSpecifier
       | ImportAttribute) => project_import(extras, kind, node)
+    kind if kind
+      is (ExportNamedDeclaration
+      | ExportDefaultDeclaration
+      | ExportAllDeclaration
+      | ExportSpecifier) => project_export(extras, kind, node)
     kind => project_expression(extras, kind, node, text)
   }
 }
@@ -327,7 +332,8 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     | WithStatement(_, _)
     | LabeledStatement(_, _)
     | ImportSpecifier(_, _)
-    | ImportAttribute(_, _) => 2
+    | ImportAttribute(_, _)
+    | ExportSpecifier(_, _) => 2
     ParenthesizedExpression(_)
     | ExpressionStatement(_)
     | UnaryExpression(_, _)
@@ -338,7 +344,8 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     | RestElement(_)
     | ThrowStatement(_)
     | ImportDefaultSpecifier(_)
-    | ImportNamespaceSpecifier(_) => 1
+    | ImportNamespaceSpecifier(_)
+    | ExportDefaultDeclaration(_) => 1
     VariableDeclarator(_, value) | PropertyDefinition(_, value, _, _) =>
       1 + (if value is Some(_) { 1 } else { 0 })
     VariableStatement(_, range) => range.length()
@@ -374,6 +381,24 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     ImportExpression(_, options) => 1 + (if options is Some(_) { 1 } else { 0 })
     ImportDeclaration(specifiers, _, attributes) =>
       specifiers.length() +
+      1 +
+      (match attributes {
+        Absent => 0
+        Present(entries) => entries.length()
+      })
+    ExportNamedDeclaration(declaration, specifiers, source, attributes) =>
+      if declaration is Present(_) {
+        1
+      } else {
+        specifiers.length() +
+        (if source is Present(_) { 1 } else { 0 }) +
+        (match attributes {
+          Absent => 0
+          Present(entries) => entries.length()
+        })
+      }
+    ExportAllDeclaration(exported, _, attributes) =>
+      (if exported is Present(_) { 1 } else { 0 }) +
       1 +
       (match attributes {
         Absent => 0
@@ -435,7 +460,8 @@ pub fn Tree::child_at(
     | WithStatement(left, right)
     | LabeledStatement(left, right)
     | ImportSpecifier(left, right)
-    | ImportAttribute(left, right) =>
+    | ImportAttribute(left, right)
+    | ExportSpecifier(left, right) =>
       match index {
         0 => left
         1 => right
@@ -449,7 +475,8 @@ pub fn Tree::child_at(
     | ChainExpression(child)
     | SpreadElement(child)
     | RestElement(child)
-    | ThrowStatement(child) =>
+    | ThrowStatement(child)
+    | ExportDefaultDeclaration(child) =>
       if index == 0 {
         child
       } else {
@@ -670,6 +697,8 @@ pub fn Tree::child_at(
       } else {
         raise InvalidRange
       }
+    ExportNamedDeclaration(_, _, _, _) | ExportAllDeclaration(_, _, _) =>
+      self.export_child(id, index)
     ImportDefaultSpecifier(binding) | ImportNamespaceSpecifier(binding) =>
       if index == 0 {
         binding

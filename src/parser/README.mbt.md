@@ -2,6 +2,32 @@
 
 parse 的输入为 owning SourceText，内存入口显式指定 Lang，默认 SourceType 为 Module。返回 ParseResult 拥有 AST、SourceText 和结构化诊断，tokens / comments 是只读视图。默认 comments = Collect、tokens = false、preserve_parens = true。
 
+静态export覆盖var/let/const、binding patterns、function/async/generator/class声明、default AssignmentExpression和具名/匿名function/class声明、local/named/star/namespace reexport、IdentifierName/string导出名及标准with属性。仅Module最外层许可；默认声明的匿名名称不会扩散到普通声明，parenthesized function/class保持expression身份。Local clause的local为Reference，有from时为Name；source与属性值保留UTF-16。错误名称在换行后的statement锚点前恢复，合法保留字Name仍按后续分隔符接受。静态布局与实际本项验收见[EXPORTS](../../docs/EXPORTS.md)，跨声明导出重复/引用绑定继续P4。
+
+```mbt check
+///|
+test "native exports retain optional source names and anonymous default declaration identity" {
+  let source = @source.SourceText(
+    b"export {a as default} from 'm' with {};export default class{}",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript)
+  assert_false(result.has_errors())
+  let tree = result.tree
+  tree.validate()
+  assert_true(
+    tree.data(tree.child_at(tree.root(), 0))
+    is ExportNamedDeclaration(Absent, _, Present(_), Present(entries)) &&
+    entries.length() == 0,
+  )
+  guard tree.data(tree.child_at(tree.root(), 1))
+    is ExportDefaultDeclaration(child) else {
+    fail("default export missing")
+  }
+  assert_true(tree.data(child) is ClassDeclaration(None, None, _))
+}
+```
+
 静态import支持side-effect、default/named/namespace及组合、空named list、trailing comma、IdentifierName或字符串ModuleExportName和标准`with`属性。只在Module最外层语句列表合法；Script/CommonJs和所有嵌套入口返回InvalidModuleContext，动态import/import.meta仍使用表达式入口。Imported name与local binding分别保留Name/Binding角色，字符串导出名须显式alias并为well-formed Unicode；module source和attribute字符串值可保存孤立UTF-16单元。属性键按canonical UTF-16去重，缺失与显式`with {}`以`Absent/Present(empty)`区分。Source/defer/assert提案、export、TS和跨声明绑定按后续依赖验收，见[IMPORTS](../../docs/IMPORTS.md)。
 
 ```mbt check

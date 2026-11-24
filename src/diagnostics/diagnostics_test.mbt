@@ -1,6 +1,6 @@
 ///|
 test "static and private declaration diagnostics append stable identities" {
-  assert_eq(@diagnostics.SCHEMA_VERSION, 24U)
+  assert_eq(@diagnostics.SCHEMA_VERSION, 25U)
   assert_eq(@diagnostics.Code::DuplicateConstructor.id(), 1055U)
   let messages : Map[String, Unit] = Map([])
   for
@@ -43,7 +43,7 @@ test "diagnostics preserve byte spans and copy mutable parameter scratch" {
 
 ///|
 test "numeric diagnostics preserve existing stable identities" {
-  assert_eq(@diagnostics.SCHEMA_VERSION, 24U)
+  assert_eq(@diagnostics.SCHEMA_VERSION, 25U)
   assert_eq(@diagnostics.Code::InvalidIdentifier.id(), 1009U)
   assert_eq(@diagnostics.Code::InvalidIdentifierEscape.id(), 1010U)
   let diagnostic = @diagnostics.Diagnostic(InvalidNumber, { start: 3, end: 9, })

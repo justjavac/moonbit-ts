@@ -235,6 +235,10 @@ fn verify_node(
     | ImportNamespaceSpecifier(_)
     | ImportSpecifier(_, _)
     | ImportAttribute(_, _) => verify_import_node(result, id, expected)
+    ExportNamedDeclaration(_, _, _, _)
+    | ExportDefaultDeclaration(_)
+    | ExportAllDeclaration(_, _, _)
+    | ExportSpecifier(_, _) => verify_export_node(result, id, expected)
     _ => verify_statement_node(result, id, expected)
   }
 }

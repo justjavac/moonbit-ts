@@ -86,6 +86,7 @@ async fn main {
     ["all-classes"] => ("p2-04-05", "P2-04.05", "all-classes", [1, 4, 32], 2401)
     ["root-goals"] => ("p2-05-01", "P2-05.01", "root-goals", [1, 4, 32], 2401)
     ["imports"] => ("p2-05-02", "P2-05.02", "imports", [1, 32, 1024], 121)
+    ["exports"] => ("p2-05-03", "P2-05.03", "exports", [1, 32, 1024], 143)
     _ =>
       abort(
         "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",
@@ -133,7 +134,7 @@ async fn main {
     } else {
       -1
     }
-    if profile is ("root-goals" | "imports") {
+    if profile is ("root-goals" | "imports" | "exports") {
       assert_true(round == 0 || round == 1)
     }
     guard record
@@ -189,6 +190,7 @@ async fn main {
     }
   }
   assert_eq(pools.length(), 30)
+  let fixed_nodes = if profile == "exports" { 12 } else { 1 }
   let text = StringBuilder()
   text.write_string(
     "# \{task} 实际 native 语法基准\n\nWindows x64 / MSVC。生成真实 JS 在计时前，profile 由 task 指定；每组 \{nodes_per_group} nodes。每组合池化两进程的 200 个样本，未裁剪，median 偶数中点、p95/p99 nearest rank。单位 microseconds；batch10 包含十次实际 parse/consume/release。\n\n| Groups | Nodes | Tokens | Scenario | Median us | p95 us | p99 us |\n| ---: | ---: | --- | --- | ---: | ---: | ---: |\n",
@@ -203,7 +205,7 @@ async fn main {
         ] {
         let result = stats(pools["\{groups}:\{tokens}:\{scenario}"], 200)
         text.write_string(
-          "| \{groups} | \{groups * nodes_per_group + 1} | \{tokens} | \{scenario} | \{result.median} | \{result.p95} | \{result.p99} |\n",
+          "| \{groups} | \{groups * nodes_per_group + fixed_nodes} | \{tokens} | \{scenario} | \{result.median} | \{result.p95} | \{result.p99} |\n",
         )
         timing_rows.push({
           "groups": groups,
@@ -231,7 +233,7 @@ async fn main {
   assert_eq(memory_task, task_id)
   assert_eq(records.length(), 6)
   text.write_string(
-    "\n\{sizes[2] * nodes_per_group + 1} nodes / \{source_bytes} source bytes；source 在 memory baseline 前载入。每种 token 策略三个新进程，以下为 private memory 相对 baseline 的中位数。\n\n| Tokens | Processes | Retained private Δ MiB | After release private Δ MiB |\n| --- | ---: | ---: | ---: |\n",
+    "\n\{sizes[2] * nodes_per_group + fixed_nodes} nodes / \{source_bytes} source bytes；source 在 memory baseline 前载入。每种 token 策略三个新进程，以下为 private memory 相对 baseline 的中位数。\n\n| Tokens | Processes | Retained private Δ MiB | After release private Δ MiB |\n| --- | ---: | ---: | ---: |\n",
   )
   let memory_rows : Array[Json] = []
   for tokens in ["off", "on"] {
@@ -265,14 +267,17 @@ async fn main {
     })
   }
   let c_path = "docs/evidence/\{task}-c-audit" +
-    (if task
+    (if profile == "exports" {
+      "-final2"
+    } else if task
       is ("p2-04-01"
       | "p2-04-02"
       | "p2-04-03"
       | "p2-04-04"
       | "p2-04-05"
       | "p2-05-01"
-      | "p2-05-02") {
+      | "p2-05-02"
+      | "p2-05-03") {
       suffix
     } else {
       ""
@@ -295,7 +300,7 @@ async fn main {
   }
   assert_eq(
     probes.length(),
-    if profile is ("root-goals" | "imports") {
+    if profile is ("root-goals" | "imports" | "exports") {
       3
     } else {
       2
@@ -309,8 +314,8 @@ async fn main {
   text.write_string(
     "\nCore 在观察/释放前停表；complete 包含语义字段消费和释放，不能混为同一吞吐。Token 表关闭/打开分别记录。实际 ABI 与静态调用/临时表示见该 task 的 C audit；未宣称无分配 parser。OS allocator 可能保留释放后的页面。完整 JS 与 regexp pattern grammar 待后续门禁，不按本语料推导跨编译器或跨系统比值。\n",
   )
-  let actual_toolchain : Json = if profile == "imports" {
-    @json.parse(@fs.read_file("docs/evidence/p2-05-02-toolchain.json").text())
+  let actual_toolchain : Json = if profile is ("imports" | "exports") {
+    @json.parse(@fs.read_file("docs/evidence/\{task}-toolchain.json").text())
   } else if profile == "root-goals" {
     @json.parse(@fs.read_file("docs/evidence/p2-05-01-toolchain.json").text())
   } else {
@@ -324,6 +329,11 @@ async fn main {
   if profile == "imports" {
     text.write_string(
       "\n本次imports为成功Module语料；每组14个静态声明、18个specifier、5个attributes及一个显式空with clause，包含唯一binding、Unicode raw/cooked、function/class动态import与import.meta。原始报告使用实际隔离工具链元数据。JSON保留60个per-round统计；不同场景、轮次、tails与释放残留须由P8动态CPU/RC/allocator和重复session核验，不以池化median宣称稳定收益。\n",
+    )
+  }
+  if profile == "exports" {
+    text.write_string(
+      "\n本次exports成功Module语料每组143nodes，加单个default async generator和Program共12nodes；1/32/1024groups为155/4588/146444nodes。每组15named、4star/namespace、8specifiers、6attributes与2显式空with；所有source/optional/presence/ID/roles/raw/spans/tables由完整observer消费。两轮60组统计保留；parse-print-consume-release仅消费输出字节并释放，不额外执行完整AST checksum。工具链来自本次隔离记录；增长、轮次、tails、释放残留须在P8动态分析，不从混合median或静态C推导收敛收益。\n",
     )
   }
   let result : Json = {

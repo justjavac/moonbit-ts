@@ -1,0 +1,76 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+fn definition(source : String, marker : String) -> String raise {
+  let lines = source.split("\n").to_array()
+  let mut seen = 0
+  for index, line in lines {
+    if line.has_prefix("static ") && line.contains(marker) {
+      seen += 1
+      if seen == 1 {
+        continue
+      }
+      let output = StringBuilder()
+      for position in index..<lines.length() {
+        output.write_string(lines[position].to_owned() + "\n")
+        if lines[position].trim().to_owned() == "}" {
+          return output.to_string()
+        }
+      }
+    }
+  }
+  fail("missing complete definition \{marker}")
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [path] else {
+    abort("capture_export_optional_failure <new-report.json>")
+  }
+  assert_false(@fs.exists(path))
+  let input = "_build/native/release/build/cmd/main/main.c"
+  let hash = @shell.Cmd("certutil.exe", ["-hashfile", input, "SHA256"]).output()
+  hash.check()
+  let source = @fs.read_file(input).text()
+  let records : Array[Json] = []
+  for
+    marker in [
+      "_M0MP39justjavac2ts6parser7Context19export__declaration(", "_M0MP39justjavac2ts6parser7Context21export__named__clause(",
+      "_M0MP39justjavac2ts3ast7Builder26export__named__declaration(",
+    ] {
+    let body = definition(source, marker)
+    records.push({
+      "marker": marker,
+      "complete_definition": body,
+      "NodeSlot_generic_some": body.contains(
+        "option6OptionGRP39justjavac2ts3ast8NodeSlotE4Some",
+      ),
+      "ImportAttributes_generic_some": body.contains(
+        "option6OptionGRP39justjavac2ts3ast16ImportAttributesE4Some",
+      ),
+      "has_direct_malloc": body.contains("moonbit_malloc("),
+    })
+  }
+  @fs.write_file(
+    path,
+    (
+      {
+        "task": "P2-05.03",
+        "source": input,
+        "sha256_output": hash.stdout(),
+        "records": records,
+        "boundary": "Original current CLI C before supplying all defaults explicitly. Parser call sites allocate generic Some values; the wrapper decodes them before its inline inner call. This is static code evidence, without dynamic allocation counts or inferred timing benefit.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "Saved original export optional wrapper and complete allocating caller definitions",
+  )
+}

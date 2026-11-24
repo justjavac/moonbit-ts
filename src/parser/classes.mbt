@@ -3,6 +3,7 @@
 fn Context::class_definition(
   self : Context,
   declaration~ : Bool,
+  default_export~ : Bool = false,
 ) -> Parsed raise {
   let depth_base = self.depth
   self.enter()
@@ -22,7 +23,7 @@ fn Context::class_definition(
     self.parameter_slots.truncate(slots_base)
     self.depth = depth_base
   }
-  let value = self.class_contents(declaration~)
+  let value = self.class_contents(declaration~, default_export~)
   self.restore_frame(frame)
   self.scratch.truncate(scratch_base)
   self.quasi_scratch.truncate(quasi_base)
@@ -35,7 +36,11 @@ fn Context::class_definition(
 
 ///|
 /// Names are strict bindings; heritage is a caller-parameterized LHS expression.
-fn Context::class_contents(self : Context, declaration~ : Bool) -> Parsed raise {
+fn Context::class_contents(
+  self : Context,
+  declaration~ : Bool,
+  default_export~ : Bool,
+) -> Parsed raise {
   let token = self.current
   ignore(self.expect(KwClass, "'class'"))
   let name_token = self.current
@@ -43,7 +48,7 @@ fn Context::class_contents(self : Context, declaration~ : Bool) -> Parsed raise 
     name_token.kind != KwExtends {
     Some(self.binding_pattern().id)
   } else {
-    if declaration {
+    if declaration && !default_export {
       self.error(InvalidBindingIdentifier, name_token.span)
     }
     None

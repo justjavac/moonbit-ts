@@ -1,0 +1,14 @@
+import {
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/json",
+}
+
+import {
+  "justjavac/ts/source",
+  "justjavac/ts/ast",
+  "justjavac/ts/parser",
+  "justjavac/ts/codegen",
+  "justjavac/ts/internal/exprcheck",
+} for "test"
+
+supported_targets = "native"

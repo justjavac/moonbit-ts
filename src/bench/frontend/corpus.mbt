@@ -60,6 +60,24 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
         0x100000001b3UL
     }
     match (try! tree.data(id)) {
+      ExportNamedDeclaration(declaration, specifiers, source, attributes) => {
+        hash = (hash ^ export_slot(declaration)) * 0x100000001b3UL
+        hash = (hash ^ specifiers.start().to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ specifiers.length().to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ export_slot(source)) * 0x100000001b3UL
+        hash = export_attribute_hash(hash, attributes)
+      }
+      ExportAllDeclaration(exported, source, attributes) => {
+        hash = (hash ^ export_slot(exported)) * 0x100000001b3UL
+        hash = (hash ^ source.raw().to_uint64()) * 0x100000001b3UL
+        hash = export_attribute_hash(hash, attributes)
+      }
+      ExportDefaultDeclaration(child) =>
+        hash = (hash ^ child.raw().to_uint64()) * 0x100000001b3UL
+      ExportSpecifier(origin, exported) => {
+        hash = (hash ^ origin.raw().to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ exported.raw().to_uint64()) * 0x100000001b3UL
+      }
       ImportDeclaration(specifiers, source, attributes) => {
         hash = (hash ^ specifiers.start().to_uint64()) * 0x100000001b3UL
         hash = (hash ^ specifiers.length().to_uint64()) * 0x100000001b3UL
@@ -215,4 +233,29 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
     hash = (hash ^ token.span.end.to_uint64()) * 0x100000001b3UL
   }
   hash
+}
+
+///|
+/// Preserve absent versus a present child zero in the full AST observer.
+fn export_slot(slot : @ts.NodeSlot) -> UInt64 {
+  match slot {
+    Absent => 0UL
+    Present(id) => id.raw().to_uint64() + 1UL
+  }
+}
+
+///|
+/// Consume both explicit attribute presence and the shared range's physical fields.
+fn export_attribute_hash(
+  hash : UInt64,
+  attributes : @ts.ImportAttributes,
+) -> UInt64 {
+  match attributes {
+    Absent => (hash ^ 0UL) * 0x100000001b3UL
+    Present(entries) => {
+      let hash = (hash ^ 1UL) * 0x100000001b3UL
+      let hash = (hash ^ entries.start().to_uint64()) * 0x100000001b3UL
+      (hash ^ entries.length().to_uint64()) * 0x100000001b3UL
+    }
+  }
 }

@@ -65,7 +65,19 @@ fn expected_roles(
           }
         } else if kind == "MetaProperty" && key is ("meta" | "property") {
           Name
-        } else if (kind == "ImportSpecifier" && key == "imported") ||
+        } else if kind == "ExportNamedDeclaration" && key == "specifiers" {
+          if fields.get("source") is Some(Null) {
+            Reference
+          } else {
+            Name
+          }
+        } else if kind == "ExportSpecifier" && key == "local" {
+          role
+        } else if (
+            kind is ("ExportSpecifier" | "ExportAllDeclaration") &&
+            key == "exported"
+          ) ||
+          (kind == "ImportSpecifier" && key == "imported") ||
           (kind == "ImportAttribute" && key == "key") {
           Name
         } else if kind

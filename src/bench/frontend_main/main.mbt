@@ -57,6 +57,7 @@ fn main raise {
     ["all-classes", .. args] => ("all-classes", args)
     ["root-goals", .. args] => ("root-goals", args)
     ["imports", .. args] => ("imports", args)
+    ["exports", .. args] => ("exports", args)
     _ => ("p0", args)
   }
   if args is ["fixture", count] {
@@ -88,6 +89,7 @@ fn main raise {
       "class-static" => @frontend.class_static_corpus(groups).unwrap()
       "all-classes" | "root-goals" => @frontend.class_corpus(groups).unwrap()
       "imports" => @frontend.import_corpus(groups).unwrap()
+      "exports" => @frontend.export_corpus(groups).unwrap()
       _ => @frontend.corpus(groups).unwrap()
     }
     let source = @ts.SourceText(
@@ -170,6 +172,7 @@ fn main raise {
     "class-static" => @frontend.class_static_corpus(groups).unwrap()
     "all-classes" | "root-goals" => @frontend.class_corpus(groups).unwrap()
     "imports" => @frontend.import_corpus(groups).unwrap()
+    "exports" => @frontend.export_corpus(groups).unwrap()
     _ => @frontend.corpus(groups).unwrap()
   }
   let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
@@ -223,9 +226,11 @@ fn main raise {
     "class-static" => 735
     "all-classes" | "root-goals" => 2401
     "imports" => 121
+    "exports" => 143
     _ => 23
   }
-  assert_eq(baseline.tree.node_count(), groups * nodes_per_group + 1)
+  let fixed_nodes = if mode == "exports" { 12 } else { 1 }
+  assert_eq(baseline.tree.node_count(), groups * nodes_per_group + fixed_nodes)
   let baseline_output = @ts.print(baseline.tree, comments=baseline.comments())
   let core = @support.measure("parse-core", parse, @frontend.checksum, samples~).unwrap()
   let full = @support.measure(
@@ -319,6 +324,8 @@ fn main raise {
         "p2-05-01-native-program-root-metadata-parser-and-printer-not-full-js"
       "imports" =>
         "p2-05-02-native-static-import-attributes-parser-and-printer-not-full-js"
+      "exports" =>
+        "p2-05-03-native-static-export-attributes-parser-and-printer-not-full-js"
       "expressions" =>
         "p2-01-10-native-ordinary-expression-parser-and-printer-not-full-js"
       _ => "actual-p0-js-parser-and-byte-printer-not-full-language"
