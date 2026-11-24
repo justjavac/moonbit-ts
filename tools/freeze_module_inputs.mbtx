@@ -60,16 +60,17 @@ async fn main {
   }
   add(ready)
   if task == "p2-05-05-measured-second" {
-    for path in [
-      "docs/evidence/p2-05-05-acceptance-source-core.json", "docs/evidence/p2-05-05-core-identity-transition.json",
-      "docs/evidence/p2-05-05-resume-identity-difference.json", "docs/evidence/p2-05-05-resume-inspection-command.json",
-      "docs/evidence/p2-05-05-node-reference-second.json", "docs/evidence/p2-05-05-node-reference-second-command.json",
-      "docs/evidence/p2-05-05-measured-hashes.json", "docs/evidence/p2-05-05-measured-input-paths.json",
-      "docs/evidence/p2-05-05-core-inputs-check-command.json", "docs/evidence/p2-05-05-core-measured-inputs-check.json",
-      "docs/evidence/p2-05-05-core-timing.json", "docs/evidence/p2-05-05-core-timing-command.json",
-      "docs/evidence/p2-05-05-core-memory-final.json", "docs/evidence/p2-05-05-core-memory-final-command.json",
-      "docs/evidence/p2-05-05-helper-update-check.json", "docs/evidence/p2-05-05-helper-update-check-command.json",
-    ] {
+    for
+      path in [
+        "docs/evidence/p2-05-05-acceptance-source-core.json", "docs/evidence/p2-05-05-core-identity-transition.json",
+        "docs/evidence/p2-05-05-resume-identity-difference.json", "docs/evidence/p2-05-05-resume-inspection-command.json",
+        "docs/evidence/p2-05-05-node-reference-second.json", "docs/evidence/p2-05-05-node-reference-second-command.json",
+        "docs/evidence/p2-05-05-measured-hashes.json", "docs/evidence/p2-05-05-measured-input-paths.json",
+        "docs/evidence/p2-05-05-core-inputs-check-command.json", "docs/evidence/p2-05-05-core-measured-inputs-check.json",
+        "docs/evidence/p2-05-05-core-timing.json", "docs/evidence/p2-05-05-core-timing-command.json",
+        "docs/evidence/p2-05-05-core-memory-final.json", "docs/evidence/p2-05-05-core-memory-final-command.json",
+        "docs/evidence/p2-05-05-helper-update-check.json", "docs/evidence/p2-05-05-helper-update-check-command.json",
+      ] {
       add(path)
     }
   }

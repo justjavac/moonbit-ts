@@ -1,0 +1,6 @@
+import {
+  "justjavac/ts/source",
+  "justjavac/ts/lexer",
+}
+
+supported_targets = "native"

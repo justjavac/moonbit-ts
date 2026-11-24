@@ -6,6 +6,7 @@ import {
   "justjavac/ts/diagnostics",
   "justjavac/ts/lexer",
   "justjavac/ts/parser",
+  "justjavac/ts/regexp",
   "justjavac/ts/source",
 }
 
@@ -130,6 +131,12 @@ pub using @source {type Position}
 pub using @ast {type PropertyKind}
 
 pub using @lexer {type RegExpError}
+
+pub using @regexp {type RegExpInput}
+
+pub using @regexp {type RegExpInputError}
+
+pub using @regexp {type RegExpMode}
 
 pub using @lexer {type RegExpParts}
 

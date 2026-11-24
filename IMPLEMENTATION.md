@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
 > 更新：2026-11-25。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前33项及P2-01～P2-05父项。P2-05.05完整模块综合native/C/两套性能及两期SHA验收通过；下一P2-06.01，设计输入见docs/REGEXP_DESIGN_DRAFT.md和ADR-0008 Proposed。实际状态以PROGRESS任务表为准；P3～P8进入前继续拆工作包。
+> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前34项及P2-01～P2-05父项。P2-06.01规范/来源/native输入合同已通过784双模式测试及C/成本验收；下一P2-06.02，正式合同见docs/REGEXP.md。实际状态以PROGRESS任务表为准；P3～P8进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -376,7 +376,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2前32/47子项和P2-01/P2-02/P2-03/P2-04父项DONE，下一P2-05.05模块综合验收。Class、Lang/SourceType/Program、static imports/exports/attributes、dynamic import/meta及独立版本化扩展均有完整固定/独立模型/恢复/native证据；最新P2-05.04为762debug/release、19commands、202完整C记录含26本项定义、6000samples/六PID/724测量期不变输入与最终审核，见MODULE_EXPRESSIONS与对应evidence。MODULE_TESTING_DRAFT定义下一项组合输入；regexp/full JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
+P0原型、Windows G0/G1与P1全项已验收；P2前34/47子项及P2-01～P2-05父项DONE，下一P2-06.02。模块综合固定/独立mixed模型、native/C及两套测量期证据见P2-05.05；regexp来源/native合同的784双模式测试、21命令、10完整C与1800samples见P2-06.01。继续按REGEXP合同实现ordinary grammar，再按.03～.07完成captures/Unicode属性/v sets/oracle/parser接入；完整JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
 
 
 

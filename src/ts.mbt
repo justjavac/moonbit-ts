@@ -80,6 +80,10 @@ pub using @lexer {
 }
 
 ///|
+/// Owning regexp input and flag mode; pattern grammar follows the P2-06 tasks.
+pub using @regexp {type RegExpInput, type RegExpMode, type RegExpInputError}
+
+///|
 /// Structural diagnostics are formatted only when requested.
 pub using @diagnostics {
   type Diagnostic,

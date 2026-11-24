@@ -1,0 +1,388 @@
+{
+  "task": "P2-06.01",
+  "ecma_edition": "16.0/2025",
+  "unicode_version": "17.0.0",
+  "yuku_commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+  "files": [
+    {
+      "url": "https://262.ecma-international.org/16.0/index.html",
+      "version_header": "ECMA-262, 16<sup>th</sup> edition, June 2025",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/spec/ecma262-2025.html",
+        "bytes": 8169822,
+        "sha256": "6a28f9423133ed7b7c59a40baf620c2740f12f0bc9c251042f2a85b9cc5ed713",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/spec/ecma262-2025.html",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/spec/ecma262-2025.html ��ϣ:\r\n6a28f9423133ed7b7c59a40baf620c2740f12f0bc9c251042f2a85b9cc5ed713\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      },
+      "acquisition_commands": []
+    },
+    {
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/PropertyAliases.txt",
+      "version_header": "PropertyAliases-17.0.0.txt",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/unicode/17.0.0/PropertyAliases.txt",
+        "bytes": 9619,
+        "sha256": "4441f573caf952ffece1d7c892e7715bd7136dfc26f96eb6f268bf1e474715fb",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/unicode/17.0.0/PropertyAliases.txt",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/unicode/17.0.0/PropertyAliases.txt ��ϣ:\r\n4441f573caf952ffece1d7c892e7715bd7136dfc26f96eb6f268bf1e474715fb\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      },
+      "acquisition_commands": []
+    },
+    {
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/PropertyValueAliases.txt",
+      "version_header": "PropertyValueAliases-17.0.0.txt",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/unicode/17.0.0/PropertyValueAliases.txt",
+        "bytes": 81858,
+        "sha256": "64e9a5f76f7a1e8b5a47d6a1f9a26522a251208f5276bdfa1559dac7cf2e827a",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/unicode/17.0.0/PropertyValueAliases.txt",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/unicode/17.0.0/PropertyValueAliases.txt ��ϣ:\r\n64e9a5f76f7a1e8b5a47d6a1f9a26522a251208f5276bdfa1559dac7cf2e827a\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      },
+      "acquisition_commands": []
+    },
+    {
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt",
+      "version_header": "Scripts-17.0.0.txt",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/unicode/17.0.0/Scripts.txt",
+        "bytes": 192460,
+        "sha256": "9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/unicode/17.0.0/Scripts.txt",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/unicode/17.0.0/Scripts.txt ��ϣ:\r\n9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      },
+      "acquisition_commands": []
+    },
+    {
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/ScriptExtensions.txt",
+      "version_header": "ScriptExtensions-17.0.0.txt",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/unicode/17.0.0/ScriptExtensions.txt",
+        "bytes": 20707,
+        "sha256": "ec2107e58825a1586acee8e0911ce18260394ac8b87e535ca325f1ccbeb06bc6",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/unicode/17.0.0/ScriptExtensions.txt",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/unicode/17.0.0/ScriptExtensions.txt ��ϣ:\r\nec2107e58825a1586acee8e0911ce18260394ac8b87e535ca325f1ccbeb06bc6\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      },
+      "acquisition_commands": []
+    },
+    {
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt",
+      "version_header": "Version: 17.0",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/unicode/17.0.0/emoji-data.txt",
+        "bytes": 107324,
+        "sha256": "2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/unicode/17.0.0/emoji-data.txt",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/unicode/17.0.0/emoji-data.txt ��ϣ:\r\n2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      },
+      "acquisition_commands": []
+    },
+    {
+      "url": "https://www.unicode.org/Public/17.0.0/emoji/emoji-sequences.txt",
+      "version_header": "Version: 17.0",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/unicode/17.0.0/emoji-sequences.txt",
+        "bytes": 194868,
+        "sha256": "12cc8267dc33cbd11ed32bcf6fc5dc2ad9c7a77bae1bdfba2f41b1b9b3ead8dd",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/unicode/17.0.0/emoji-sequences.txt",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/unicode/17.0.0/emoji-sequences.txt ��ϣ:\r\n12cc8267dc33cbd11ed32bcf6fc5dc2ad9c7a77bae1bdfba2f41b1b9b3ead8dd\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      },
+      "acquisition_commands": []
+    },
+    {
+      "url": "https://www.unicode.org/Public/17.0.0/emoji/emoji-zwj-sequences.txt",
+      "version_header": "Version: 17.0",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/unicode/17.0.0/emoji-zwj-sequences.txt",
+        "bytes": 277215,
+        "sha256": "5b25441daed2322b068c5e70cda522946a4f0274df864445a1965a92e5fc5cad",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/unicode/17.0.0/emoji-zwj-sequences.txt",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/unicode/17.0.0/emoji-zwj-sequences.txt ��ϣ:\r\n5b25441daed2322b068c5e70cda522946a4f0274df864445a1965a92e5fc5cad\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      },
+      "acquisition_commands": []
+    },
+    {
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt",
+      "version": "17.0.0",
+      "inherited_immutable_original": true,
+      "fingerprint": {
+        "path": "third_party/unicode/17.0.0/DerivedCoreProperties.txt",
+        "bytes": 1134783,
+        "sha256": "24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/unicode/17.0.0/DerivedCoreProperties.txt",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/unicode/17.0.0/DerivedCoreProperties.txt ��ϣ:\r\n24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/UnicodeData.txt",
+      "version": "17.0.0",
+      "inherited_immutable_original": true,
+      "fingerprint": {
+        "path": "third_party/unicode/17.0.0/UnicodeData.txt",
+        "bytes": 2198209,
+        "sha256": "2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/unicode/17.0.0/UnicodeData.txt",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/unicode/17.0.0/UnicodeData.txt ��ϣ:\r\n2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/ReadMe.txt",
+      "version": "17.0.0",
+      "inherited_immutable_original": true,
+      "fingerprint": {
+        "path": "third_party/unicode/17.0.0/ReadMe.txt",
+        "bytes": 740,
+        "sha256": "9fe1a90bd32659d7953616283dc2bffaa165518aae9ace026040c42c559ba606",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/unicode/17.0.0/ReadMe.txt",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/unicode/17.0.0/ReadMe.txt ��ϣ:\r\n9fe1a90bd32659d7953616283dc2bffaa165518aae9ace026040c42c559ba606\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "url": "https://www.unicode.org/license.txt",
+      "version": "17.0.0",
+      "inherited_immutable_original": true,
+      "fingerprint": {
+        "path": "third_party/unicode/17.0.0/LICENSE.txt",
+        "bytes": 1995,
+        "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/unicode/17.0.0/LICENSE.txt",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/unicode/17.0.0/LICENSE.txt ��ϣ:\r\ne7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+      "upstream_path": "LICENSE",
+      "git_blob": "2904c90621f4439118ab41378148563f116ab47e",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/yuku/LICENSE",
+        "bytes": 1061,
+        "sha256": "8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/yuku/LICENSE",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/yuku/LICENSE ��ϣ:\r\n8ac8d8d1663cc193ccb3fde7494ccb8e41d63de07047c20c6778c24ca09bc37f\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+      "upstream_path": "src/parser/lexer.zig",
+      "git_blob": "26f5a7ae03659fca4d42ec2680a2144f595cd5ca",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/yuku/src/parser/lexer.zig",
+        "bytes": 53748,
+        "sha256": "4d64923eaf1e191d37c3e37cd6c86faac0eae645f09b2861684f7aee2fb69686",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/yuku/src/parser/lexer.zig",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/yuku/src/parser/lexer.zig ��ϣ:\r\n4d64923eaf1e191d37c3e37cd6c86faac0eae645f09b2861684f7aee2fb69686\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+      "upstream_path": "src/parser/syntax/literals.zig",
+      "git_blob": "918c87556b055fc69f084608030f447bd2774644",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/yuku/src/parser/syntax/literals.zig",
+        "bytes": 12723,
+        "sha256": "193e5e6f8bd23479ccb7128d2d6f2c64532ae7677bd14bf273bda36160700bfa",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/yuku/src/parser/syntax/literals.zig",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/yuku/src/parser/syntax/literals.zig ��ϣ:\r\n193e5e6f8bd23479ccb7128d2d6f2c64532ae7677bd14bf273bda36160700bfa\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+      "upstream_path": "test/parser/misc/js/regex-after-arrow-function.js",
+      "git_blob": "4bef08e2579835eefd31bed30a6f9d62a0e1a1e1",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/yuku/test/parser/misc/js/regex-after-arrow-function.js",
+        "bytes": 107,
+        "sha256": "35f207f9d2418186065a9ef4221aad68904bc9153664fb86e8d20a62bff70813",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/yuku/test/parser/misc/js/regex-after-arrow-function.js",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/yuku/test/parser/misc/js/regex-after-arrow-function.js ��ϣ:\r\n35f207f9d2418186065a9ef4221aad68904bc9153664fb86e8d20a62bff70813\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+      "upstream_path": "test/parser/misc/js/regexp-literal-flag-errors.js",
+      "git_blob": "61d866c992c42470e8bc153f4862d4d287b4efa7",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/yuku/test/parser/misc/js/regexp-literal-flag-errors.js",
+        "bytes": 168,
+        "sha256": "4571c2fa019b8cd90eaeae51d2d739c5168e35dd5d0656ee8c7725a3f48accfe",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/yuku/test/parser/misc/js/regexp-literal-flag-errors.js",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/yuku/test/parser/misc/js/regexp-literal-flag-errors.js ��ϣ:\r\n4571c2fa019b8cd90eaeae51d2d739c5168e35dd5d0656ee8c7725a3f48accfe\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+      "upstream_path": "test/parser/misc/js/snapshots/regex-after-arrow-function.snapshot.json",
+      "git_blob": "7fa34a5ec26521ccfac3ac38843b55f36e5c42dc",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/yuku/test/parser/misc/js/snapshots/regex-after-arrow-function.snapshot.json",
+        "bytes": 6277,
+        "sha256": "4ec3df5f64c1232e8ee81f8987ac9746e58b73494929dc861823038cdd1ef6ce",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/yuku/test/parser/misc/js/snapshots/regex-after-arrow-function.snapshot.json",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/yuku/test/parser/misc/js/snapshots/regex-after-arrow-function.snapshot.json ��ϣ:\r\n4ec3df5f64c1232e8ee81f8987ac9746e58b73494929dc861823038cdd1ef6ce\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+      "upstream_path": "test/parser/misc/js/snapshots/regexp-literal-flag-errors.snapshot.json",
+      "git_blob": "54dc42e7bdc1c40eac6d96520180d4cff78270f2",
+      "complete_original": true,
+      "fingerprint": {
+        "path": "third_party/regexp/yuku/test/parser/misc/js/snapshots/regexp-literal-flag-errors.snapshot.json",
+        "bytes": 6878,
+        "sha256": "da023f4bdc3436de10da535ffe742db4e0d227d30f7038fbd3e5c38cf09edd78",
+        "command": [
+          "certutil.exe",
+          "-hashfile",
+          "third_party/regexp/yuku/test/parser/misc/js/snapshots/regexp-literal-flag-errors.snapshot.json",
+          "SHA256"
+        ],
+        "exit_code": 0,
+        "stdout": "SHA256 �� third_party/regexp/yuku/test/parser/misc/js/snapshots/regexp-literal-flag-errors.snapshot.json ��ϣ:\r\nda023f4bdc3436de10da535ffe742db4e0d227d30f7038fbd3e5c38cf09edd78\r\nCertUtil: -hashfile ����ɹ���ɡ�\r\n",
+        "stderr": ""
+      }
+    }
+  ],
+  "complete_sources_only": true,
+  "matching_engine_used": false,
+  "grammar_completed": false,
+  "boundary": "Whole normative specification including legal notices, exact Unicode17 property/value/emoji files and inherited identifier/license originals, and fixed-commit full Yuku source/snapshots. Hashes and git blobs checked. No source slicing, pattern execution or native/JS bridge; grammar/API/benchmarks require their own subsequent evidence."
+}

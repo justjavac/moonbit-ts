@@ -43,17 +43,35 @@ async fn checked_fingerprints(manifest : String, proof : String) -> Int32 {
     abort("measured fingerprints absent")
   }
   guard @json.parse(@fs.read_file(proof).text())
-    is { "manifest": String(saved_manifest), "checked": Number(count, ..), "files": Array(verified), .. } else {
+    is {
+      "manifest": String(saved_manifest),
+      "checked": Number(count, ..),
+      "files": Array(verified),
+      ..
+    } else {
     abort("measurement-period fingerprint recheck absent")
   }
   assert_eq(saved_manifest, manifest)
   assert_eq(count, inputs.length().to_double())
   assert_eq(verified.length(), inputs.length())
   for index, entry in verified {
-    guard entry is { "path": String(path), "bytes": Number(size, ..), "sha256": String(hash), "unchanged": True, .. } else {
+    guard entry
+      is {
+        "path": String(path),
+        "bytes": Number(size, ..),
+        "sha256": String(hash),
+        "unchanged": True,
+        ..
+      } else {
       abort("measurement-period input changed")
     }
-    guard inputs[index] is { "path": String(expected_path), "bytes": Number(expected_size, ..), "sha256": String(expected_hash), .. } else {
+    guard inputs[index]
+      is {
+        "path": String(expected_path),
+        "bytes": Number(expected_size, ..),
+        "sha256": String(expected_hash),
+        ..
+      } else {
       abort("measurement-period expected identity absent")
     }
     assert_eq(path, expected_path)
@@ -81,14 +99,31 @@ async fn unchanged_native_inputs(first : String, second : String) -> Int32 {
   }
   let mut checked = 0
   for entry in previous {
-    guard entry is { "path": String(path), "bytes": Number(size, ..), "sha256": String(hash), .. } else {
+    guard entry
+      is {
+        "path": String(path),
+        "bytes": Number(size, ..),
+        "sha256": String(hash),
+        ..
+      } else {
       abort("first measured identity absent")
     }
-    if path.has_prefix("src/") || path.has_prefix("schema/") ||
-      path.has_prefix("third_party/") || path.has_prefix("bench/fixtures/p2-05-05-") ||
-      path.has_prefix("_build/native/release/build/") || path.contains("/p2-05-01-toolchain/") ||
-      path == "moon.mod" || path == "toolchain.lock.json" {
-      guard latest.get(path) is Some({ "bytes": Number(current_size, ..), "sha256": String(current_hash), .. }) else {
+    if path.has_prefix("src/") ||
+      path.has_prefix("schema/") ||
+      path.has_prefix("third_party/") ||
+      path.has_prefix("bench/fixtures/p2-05-05-") ||
+      path.has_prefix("_build/native/release/build/") ||
+      path.contains("/p2-05-01-toolchain/") ||
+      path == "moon.mod" ||
+      path == "toolchain.lock.json" {
+      guard latest.get(path)
+        is Some(
+          {
+            "bytes": Number(current_size, ..),
+            "sha256": String(current_hash),
+            ..
+          },
+        ) else {
         abort("native measurement input missing from second epoch: " + path)
       }
       assert_eq(current_size, size, msg=path)
@@ -167,7 +202,9 @@ async fn main {
   for entry in helpers {
     assert_true(entry is { "exit_code": Number(0.0, ..), .. })
   }
-  guard @json.parse(@fs.read_file(base + "helper-update-check.json").text()) is Array(updated_helpers) && updated_helpers.length() == 4 else {
+  guard @json.parse(@fs.read_file(base + "helper-update-check.json").text())
+    is Array(updated_helpers) &&
+    updated_helpers.length() == 4 else {
     abort("four changed postprocessing helpers must be rechecked")
   }
   for entry in updated_helpers {
@@ -198,7 +235,9 @@ async fn main {
     is { "mode": String("check"), "passed": True, .. } else {
     abort("current registry must be reverified")
   }
-  guard @json.parse(@fs.read_file(base + "fixed-reference-final-second.json").text())
+  guard @json.parse(
+      @fs.read_file(base + "fixed-reference-final-second.json").text(),
+    )
     is {
       "complete_sources": Number(16.0, ..),
       "policy_observations": Number(1152.0, ..),
@@ -283,8 +322,15 @@ async fn main {
   if !readiness {
     for mode in ["core", "proposals"] {
       let mode_base = base + mode + "-"
-      let summary_command = if mode == "core" { "summary-final-second-command.json" } else { "summary-final-command.json" }
-      for name in ["timing-command.json", "memory-final-command.json", summary_command] {
+      let summary_command = if mode == "core" {
+        "summary-final-second-command.json"
+      } else {
+        "summary-final-command.json"
+      }
+      for
+        name in [
+          "timing-command.json", "memory-final-command.json", summary_command,
+        ] {
         ignore(successful(mode_base + name))
         evidence.push(mode_base + name)
       }
@@ -339,7 +385,9 @@ async fn main {
         is {
           "task": String("P2-05.05"),
           "per_round_timing": Array(per_round),
-          "c_audit_path": String("docs/evidence/p2-05-05-c-audit-final-third.json"),
+          "c_audit_path": String(
+            "docs/evidence/p2-05-05-c-audit-final-third.json",
+          ),
           ..
         } else {
         abort("per-round statistics absent")
@@ -347,9 +395,18 @@ async fn main {
       assert_eq(per_round.length(), 60)
     }
     ignore(successful(base + "core-inputs-check-command.json"))
-    first_epoch_checked = checked_fingerprints(base + "measured-hashes.json", base + "core-measured-inputs-check.json")
-    second_epoch_checked = checked_fingerprints(measured, base + "measured-inputs-check.json")
-    native_inputs_unchanged = unchanged_native_inputs(base + "measured-hashes.json", measured)
+    first_epoch_checked = checked_fingerprints(
+      base + "measured-hashes.json",
+      base + "core-measured-inputs-check.json",
+    )
+    second_epoch_checked = checked_fingerprints(
+      measured,
+      base + "measured-inputs-check.json",
+    )
+    native_inputs_unchanged = unchanged_native_inputs(
+      base + "measured-hashes.json",
+      measured,
+    )
     assert_eq(raw, 12000)
     assert_eq(processes, 12)
   }
@@ -364,7 +421,11 @@ async fn main {
     "raw_samples": raw,
     "independent_memory_processes": processes,
     "measured_manifest": measured,
-    "core_measured_manifest": if readiness { "" } else { base + "measured-hashes.json" },
+    "core_measured_manifest": if readiness {
+      ""
+    } else {
+      base + "measured-hashes.json"
+    },
     "core_epoch_inputs_checked": first_epoch_checked,
     "second_epoch_inputs_checked": second_epoch_checked,
     "native_inputs_unchanged_between_epochs": native_inputs_unchanged,

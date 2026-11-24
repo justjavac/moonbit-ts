@@ -1,0 +1,377 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn fingerprint(path : String) -> Json {
+  let windows = @env.get_env_var("OS") == Some("Windows_NT")
+  let program = if windows { "certutil.exe" } else { "shasum" }
+  let arguments = if windows {
+    ["-hashfile", path, "SHA256"]
+  } else {
+    ["-a", "256", path]
+  }
+  let output = @shell.Cmd(program, arguments).output()
+  output.check()
+  let mut hash : String? = None
+  for line in output.stdout().split("\n") {
+    let value = line.trim().to_owned()
+    let value = if !windows && value.length() >= 64 {
+      value[:64].to_owned()
+    } else {
+      value
+    }
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      assert_true(hash is None)
+      hash = Some(value.to_lower())
+    }
+  }
+  let executed_command : Array[String] = [program, ..arguments]
+  {
+    "path": path,
+    "bytes": @fs.read_file(path).binary().length(),
+    "sha256": hash.unwrap(),
+    "command": executed_command,
+    "exit_code": output.exit_code(),
+    "stdout": output.stdout(),
+    "stderr": output.stderr(),
+  }
+}
+
+///|
+async fn acquire(
+  path : String,
+  url : String,
+  header : String,
+  index : Int32,
+) -> Json {
+  let commands : Array[Json] = []
+  if !@fs.exists(path) {
+    let mut attempt = 0
+    let mut temporary = "_build/p2-06-01-download-\{index}.part"
+    while @fs.exists(temporary) {
+      attempt += 1
+      assert_true(attempt < 100)
+      temporary = "_build/p2-06-01-download-\{index}-retry-\{attempt}.part"
+    }
+    let windows = @env.get_env_var("OS") == Some("Windows_NT")
+    let program = if windows { "curl.exe" } else { "curl" }
+    let arguments = [
+      "--fail", "--location", "--silent", "--show-error", "--retry", "2", "--max-time",
+      "60", "--output", temporary, "--write-out", "%{http_code}", url,
+    ]
+    if windows {
+      arguments.push("--ssl-revoke-best-effort")
+    }
+    let output = @shell.Cmd(program, arguments).output()
+    let executed_command : Array[String] = [program, ..arguments]
+    let command : Json = {
+      "command": executed_command,
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+    }
+    commands.push(command)
+    @fs.write_file(
+      "docs/evidence/p2-06-01-download-\{index}-\{attempt}-command.json",
+      command.stringify(indent=2),
+      create_mode=CreateNew,
+    )
+    if output.exit_code() != 0 {
+      @fs.write_file(
+        "docs/evidence/p2-06-01-fetch-failure-\{index}.json",
+        command.stringify(indent=2),
+        create_mode=CreateNew,
+      )
+      println(output.stderr())
+      output.check()
+    }
+    assert_eq(output.stdout().trim().to_owned(), "200")
+    let bytes = @fs.read_file(temporary).binary()
+    assert_true(bytes.length() > 0)
+    assert_true(@fs.read_file(temporary).text().contains(header), msg=url)
+    @fs.write_file(path, bytes, create_mode=CreateNew)
+  }
+  assert_true(@fs.read_file(path).text().contains(header), msg=path)
+  {
+    "url": url,
+    "version_header": header,
+    "complete_original": true,
+    "fingerprint": fingerprint(path),
+    "acquisition_commands": commands,
+  }
+}
+
+///|
+/// Fix complete normative/Unicode/upstream bytes; grammar implementation is separate.
+async fn main {
+  let (mode, report_path) = match @env.args()[1:] {
+    ["--check"] => ("check", "")
+    [mode, report_path] if mode is ("create" | "check") => (mode, report_path)
+    _ => abort("lock_regexp_sources --check | create|check <new-report.json>")
+  }
+  if report_path != "" {
+    assert_false(@fs.exists(report_path))
+  }
+  let manifest_path = "third_party/regexp/manifest.json"
+  if mode == "check" {
+    guard @json.parse(@fs.read_file(manifest_path).text())
+      is { "files": Array(files), .. } else {
+      abort("regexp originals manifest absent")
+    }
+    let receipts : Array[Json] = []
+    for entry in files {
+      guard entry
+        is {
+          "fingerprint": {
+            "path": String(path),
+            "sha256": String(expected),
+            "bytes": size,
+            ..
+          },
+          ..
+        } else {
+        abort("regexp original identity absent")
+      }
+      let actual = fingerprint(path)
+      guard actual is { "sha256": String(hash), "bytes": actual_size, .. } else {
+        abort("regexp fingerprint absent")
+      }
+      assert_eq(hash, expected)
+      assert_eq(actual_size, size)
+      receipts.push(actual)
+    }
+    let report : Json = {
+      "task": "P2-06.01",
+      "mode": "check",
+      "verified_files": receipts.length(),
+      "receipts": receipts,
+      "passed": true,
+    }
+    if report_path == "" {
+      println(report.stringify())
+    } else {
+      @fs.write_file(
+        report_path,
+        report.stringify(indent=2),
+        create_mode=CreateNew,
+      )
+    }
+    println("Verified complete regexp sources: \{receipts.length()}")
+    return
+  }
+  assert_false(@fs.exists(manifest_path))
+  for
+    path in [
+      "third_party/regexp/spec", "third_party/regexp/unicode/17.0.0", "third_party/regexp/yuku",
+    ] {
+    @fs.mkdir(path, recursive=true, allow_exist=true)
+  }
+  let files : Array[Json] = []
+  let downloads = [
+    (
+      "spec/ecma262-2025.html", "https://262.ecma-international.org/16.0/index.html",
+      "ECMA-262, 16<sup>th</sup> edition, June 2025",
+    ),
+    (
+      "unicode/17.0.0/PropertyAliases.txt", "https://www.unicode.org/Public/17.0.0/ucd/PropertyAliases.txt",
+      "PropertyAliases-17.0.0.txt",
+    ),
+    (
+      "unicode/17.0.0/PropertyValueAliases.txt", "https://www.unicode.org/Public/17.0.0/ucd/PropertyValueAliases.txt",
+      "PropertyValueAliases-17.0.0.txt",
+    ),
+    (
+      "unicode/17.0.0/Scripts.txt", "https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt",
+      "Scripts-17.0.0.txt",
+    ),
+    (
+      "unicode/17.0.0/ScriptExtensions.txt", "https://www.unicode.org/Public/17.0.0/ucd/ScriptExtensions.txt",
+      "ScriptExtensions-17.0.0.txt",
+    ),
+    (
+      "unicode/17.0.0/emoji-data.txt", "https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt",
+      "Version: 17.0",
+    ),
+    (
+      "unicode/17.0.0/emoji-sequences.txt", "https://www.unicode.org/Public/17.0.0/emoji/emoji-sequences.txt",
+      "Version: 17.0",
+    ),
+    (
+      "unicode/17.0.0/emoji-zwj-sequences.txt", "https://www.unicode.org/Public/17.0.0/emoji/emoji-zwj-sequences.txt",
+      "Version: 17.0",
+    ),
+  ]
+  for index, (relative, url, header) in downloads {
+    let path = "third_party/regexp/" + relative
+    files.push(acquire(path, url, header, index))
+    println("Pinned full regexp source: " + path)
+  }
+  guard @json.parse(
+      @fs.read_file("third_party/unicode/unicode.lock.json").text(),
+    )
+    is { "unicode_version": String("17.0.0"), "sources": Array(unicode), .. } else {
+    abort("Unicode17 original manifest absent")
+  }
+  for entry in unicode {
+    guard entry
+      is {
+        "path": String(path),
+        "url": String(url),
+        "sha256": String(expected),
+        "bytes": size,
+        ..
+      } else {
+      abort("Unicode17 original incomplete")
+    }
+    let actual = fingerprint(path)
+    guard actual is { "sha256": String(hash), "bytes": actual_size, .. } else {
+      abort("Unicode17 fingerprint absent")
+    }
+    assert_eq(hash, expected)
+    assert_eq(actual_size, size)
+    files.push({
+      "url": url,
+      "version": "17.0.0",
+      "inherited_immutable_original": true,
+      "fingerprint": actual,
+    })
+  }
+  let upstream = "D:/github/yuku"
+  let commit = "f215d1f25322751162ec46219dfde5c7314396c4"
+  let originals = [
+    "LICENSE", "src/parser/lexer.zig", "src/parser/syntax/literals.zig", "test/parser/misc/js/regex-after-arrow-function.js",
+    "test/parser/misc/js/regexp-literal-flag-errors.js", "test/parser/misc/js/snapshots/regex-after-arrow-function.snapshot.json",
+    "test/parser/misc/js/snapshots/regexp-literal-flag-errors.snapshot.json",
+  ]
+  let archive = "_build/p2-06-01-yuku-originals.tar"
+  if !@fs.exists(archive) {
+    let output = @shell.Cmd(
+      "git",
+      [
+        "-C",
+        upstream,
+        "archive",
+        "--format=tar",
+        "--output=" + "D:/Code/moonbit/moonbit-ts/" + archive,
+        commit,
+        ..originals,
+      ],
+    ).output()
+    if output.exit_code() != 0 {
+      println(output.stderr())
+    }
+    output.check()
+  }
+  let mut missing = false
+  for relative in originals {
+    let path = "third_party/regexp/yuku/" + relative
+    if !@fs.exists(path) {
+      missing = true
+    } else {
+      let expected = @shell.Cmd("git", [
+        "-C",
+        upstream,
+        "rev-parse",
+        commit + ":" + relative,
+      ]).output()
+      expected.check()
+      let actual = @shell.Cmd("git", ["hash-object", "--no-filters", path]).output()
+      actual.check()
+      assert_eq(
+        actual.stdout().trim().to_owned(),
+        expected.stdout().trim().to_owned(),
+        msg="existing original changed: " + path,
+      )
+    }
+  }
+  if missing {
+    let arguments = ["-xf", archive, "-C", "third_party/regexp/yuku"]
+    let extracted = @shell.Cmd("tar", arguments).output()
+    let command : Array[String] = ["tar", ..arguments]
+    @fs.write_file(
+      "docs/evidence/p2-06-01-upstream-extract-command.json",
+      (
+        {
+          "command": command,
+          "exit_code": extracted.exit_code(),
+          "stdout": extracted.stdout(),
+          "stderr": extracted.stderr(),
+        } : Json).stringify(indent=2),
+      create_mode=CreateNew,
+    )
+    if extracted.exit_code() != 0 {
+      println(extracted.stderr())
+    }
+    extracted.check()
+  }
+  for relative in originals {
+    let path = "third_party/regexp/yuku/" + relative
+    let expected = @shell.Cmd("git", [
+      "-C",
+      upstream,
+      "rev-parse",
+      commit + ":" + relative,
+    ]).output()
+    expected.check()
+    let actual = @shell.Cmd("git", ["hash-object", "--no-filters", path]).output()
+    actual.check()
+    assert_eq(
+      actual.stdout().trim().to_owned(),
+      expected.stdout().trim().to_owned(),
+    )
+    files.push({
+      "commit": commit,
+      "upstream_path": relative,
+      "git_blob": expected.stdout().trim().to_owned(),
+      "complete_original": true,
+      "fingerprint": fingerprint(path),
+    })
+  }
+  let specification = @fs.read_file("third_party/regexp/spec/ecma262-2025.html").text()
+  for
+    marker in [
+      "sec-patterns", "sec-patterns-static-semantics-early-errors", "UnicodeSets",
+      "RegularExpressionModifiers", "MayContainStrings", "table-binary-unicode-properties-of-strings",
+      "copyright",
+    ] {
+    assert_true(specification.contains(marker), msg=marker)
+  }
+  let manifest : Json = {
+    "task": "P2-06.01",
+    "ecma_edition": "16.0/2025",
+    "unicode_version": "17.0.0",
+    "yuku_commit": commit,
+    "files": files,
+    "complete_sources_only": true,
+    "matching_engine_used": false,
+    "grammar_completed": false,
+    "boundary": "Whole normative specification including legal notices, exact Unicode17 property/value/emoji files and inherited identifier/license originals, and fixed-commit full Yuku source/snapshots. Hashes and git blobs checked. No source slicing, pattern execution or native/JS bridge; grammar/API/benchmarks require their own subsequent evidence.",
+  }
+  @fs.write_file(
+    manifest_path,
+    manifest.stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    report_path,
+    (
+      {
+        "task": "P2-06.01",
+        "mode": "create",
+        "files": files.length(),
+        "manifest": manifest_path,
+        "passed": true,
+        "grammar_completed": false,
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println("Pinned complete regexp originals: \{files.length()}")
+}

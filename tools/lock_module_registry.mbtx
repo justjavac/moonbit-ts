@@ -68,10 +68,14 @@ fn category(source : String, accepted : Json) -> String {
 ///|
 /// Reconcile complete immutable sources without changing old registrations.
 async fn main {
-  guard @env.args()[1:] is [mode, report_path] && mode is ("create" | "check") else {
-    abort("lock_module_registry create|check <new-report.json>")
+  let (mode, report_path) = match @env.args()[1:] {
+    ["--check"] => ("check", "")
+    [mode, report_path] if mode is ("create" | "check") => (mode, report_path)
+    _ => abort("lock_module_registry --check | create|check <new-report.json>")
   }
-  assert_false(@fs.exists(report_path))
+  if report_path != "" {
+    assert_false(@fs.exists(report_path))
+  }
   let registry_path = "third_party/module_registry.json"
   let files : Array[Json] = []
   let origins : Map[String, Int32] = Map([])
@@ -243,7 +247,15 @@ async fn main {
     "receipts": receipts,
     "passed": true,
   }
-  @fs.write_file(report_path, report.stringify(indent=2), create_mode=CreateNew)
+  if report_path == "" {
+    println(report.stringify())
+  } else {
+    @fs.write_file(
+      report_path,
+      report.stringify(indent=2),
+      create_mode=CreateNew,
+    )
+  }
   println(
     "module-registry complete-sources=\{cases.length()} registrations=\{registrations} unique-files=\{files.length()} verified-copies=\{receipts.length()}",
   )

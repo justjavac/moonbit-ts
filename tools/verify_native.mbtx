@@ -77,7 +77,7 @@ async fn main {
       "tools/check_module_expressions.mbtx", "tools/prepare_module_expression_audit.mbtx",
       "tools/lock_module_registry.mbtx", "tools/check_module_integration.mbtx", "tools/verify_module_integration_reference.mbtx",
       "tools/verify_module_integration.mbtx", "tools/run_module_acceptance.mbtx",
-      "tools/freeze_module_inputs.mbtx",
+      "tools/freeze_module_inputs.mbtx", "tools/lock_regexp_sources.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
@@ -125,7 +125,11 @@ async fn main {
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/lock_module_registry.mbtx",
-      "check", "docs/evidence/p2-05-05-registry-sequence.json",
+      "--check",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/lock_regexp_sources.mbtx",
+      "--check",
     ],
   ]
   let results : Array[CheckResult] = []

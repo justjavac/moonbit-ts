@@ -1,0 +1,38 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/internal/regexpbudget"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror BudgetStop {
+  InvalidLimits
+  WorkLimit
+  DepthLimit
+  CaptureLimit
+  InvalidCharge
+  InvalidLeave
+}
+
+// Types and methods
+pub struct Budget {
+  max_work : Int32
+  used : Int32
+  max_depth : Int32
+  depth : Int32
+  max_captures : Int32
+  captures : Int32
+}
+pub fn Budget::capture(Self) -> Self raise BudgetStop
+pub fn Budget::charge(Self, Int32) -> Self raise BudgetStop
+pub fn Budget::enter(Self) -> Self raise BudgetStop
+pub fn Budget::leave(Self) -> Self raise BudgetStop
+pub fn Budget::new(Int32, Int32, Int32) -> Self raise BudgetStop
+
+// Type aliases
+
+// Traits

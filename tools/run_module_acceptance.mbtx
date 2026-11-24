@@ -72,21 +72,28 @@ fn identity_without_oracle(identity : Json) -> Json raise {
 
 ///|
 fn require_identity(saved : Json, current : Json) -> Unit raise {
-  guard saved is { "files": Array(previous), .. } && current is { "files": Array(latest), .. } else {
+  guard saved is { "files": Array(previous), .. } &&
+    current is { "files": Array(latest), .. } else {
     abort("complete resume identities absent")
   }
   assert_eq(previous.length(), latest.length())
   for index, entry in previous {
-    guard entry is { "path": String(path), .. } else { abort("saved resume path absent") }
+    guard entry is { "path": String(path), .. } else {
+      abort("saved resume path absent")
+    }
     assert_eq(entry, latest[index], msg="resume input changed: " + path)
   }
 }
 
 ///|
 fn identity_without_cli(identity : Json) -> Json raise {
-  guard identity is { "files": Array(files), .. } else { abort("complete source identity absent") }
+  guard identity is { "files": Array(files), .. } else {
+    abort("complete source identity absent")
+  }
   let kept = files.filter(entry => {
-    guard entry is { "path": String(path), .. } else { abort("source identity path absent") }
+    guard entry is { "path": String(path), .. } else {
+      abort("source identity path absent")
+    }
     path != "_build/native/release/build/cmd/main/main.exe"
   })
   assert_eq(files.length() - kept.length(), 1)
@@ -95,21 +102,48 @@ fn identity_without_cli(identity : Json) -> Json raise {
 
 ///|
 async fn bind_actual_core_identity(previous : Json, current : Json) -> Json {
-  require_identity(identity_without_cli(previous), identity_without_cli(current))
+  require_identity(
+    identity_without_cli(previous),
+    identity_without_cli(current),
+  )
   let manifest_path = "docs/evidence/p2-05-05-measured-hashes.json"
   let proof_path = "docs/evidence/p2-05-05-core-measured-inputs-check.json"
-  guard @json.parse(@fs.read_file(manifest_path).text()) is Array(inputs) else { abort("actual core measurement manifest absent") }
-  guard @json.parse(@fs.read_file(proof_path).text()) is { "manifest": String(saved), "checked": Number(count, ..), "files": Array(verified), .. } else { abort("closed core measurement proof absent") }
+  guard @json.parse(@fs.read_file(manifest_path).text()) is Array(inputs) else {
+    abort("actual core measurement manifest absent")
+  }
+  guard @json.parse(@fs.read_file(proof_path).text())
+    is {
+      "manifest": String(saved),
+      "checked": Number(count, ..),
+      "files": Array(verified),
+      ..
+    } else {
+    abort("closed core measurement proof absent")
+  }
   assert_eq(saved, manifest_path)
   assert_eq(count, inputs.length().to_double())
   assert_eq(verified.length(), inputs.length())
-  for entry in verified { assert_true(entry is { "unchanged": True, .. }) }
-  guard @json.parse(@fs.read_file("docs/evidence/p2-05-05-core-inputs-check-command.json").text()) is { "exit_code": Number(0.0, ..), .. } else { abort("executed core-period verification absent") }
+  for entry in verified {
+    assert_true(entry is { "unchanged": True, .. })
+  }
+  guard @json.parse(
+      @fs.read_file("docs/evidence/p2-05-05-core-inputs-check-command.json").text(),
+    )
+    is { "exit_code": Number(0.0, ..), .. } else {
+    abort("executed core-period verification absent")
+  }
   let cli = "_build/native/release/build/cmd/main/main.exe"
   let mut expected_hash : String? = None
   let mut expected_size = 0.0
   for entry in inputs {
-    if entry is { "path": String(path), "sha256": String(hash), "bytes": Number(size, ..), .. } && path == cli {
+    if entry
+      is {
+        "path": String(path),
+        "sha256": String(hash),
+        "bytes": Number(size, ..),
+        ..
+      } &&
+      path == cli {
       assert_true(expected_hash is None)
       expected_hash = Some(hash.to_lower())
       expected_size = size
@@ -122,7 +156,10 @@ async fn bind_actual_core_identity(previous : Json, current : Json) -> Json {
   let mut actual_hash : String? = None
   for line in output.stdout().split("\n") {
     let hash = line.trim().to_owned().to_lower()
-    if hash.length() == 64 && hash.iter().all(c => c is ('0'..<='9' | 'a'..<='f')) { actual_hash = Some(hash) }
+    if hash.length() == 64 &&
+      hash.iter().all(c => c is ('0'..<='9' | 'a'..<='f')) {
+      actual_hash = Some(hash)
+    }
   }
   assert_eq(actual_hash, expected_hash)
   {
@@ -183,12 +220,16 @@ async fn recorded(
 ///|
 /// Follow complete native verification through both performance profiles and SHA256 proof.
 async fn main {
-  let (reuse_completed, oracle_update, core_identity_update) = match @env.args()[1:] {
+  let (reuse_completed, oracle_update, core_identity_update) = match
+    @env.args()[1:] {
     [] => (false, false, false)
     ["--resume"] => (true, false, false)
     ["--resume", "--oracle-update"] => (true, true, false)
     ["--resume", "--core-identity-update"] => (true, false, true)
-    _ => abort("run_module_acceptance [--resume [--oracle-update | --core-identity-update]]")
+    _ =>
+      abort(
+        "run_module_acceptance [--resume [--oracle-update | --core-identity-update]]",
+      )
   }
   guard @json.parse(@fs.read_file("_build/native-verification.json").text())
     is Array(sequence) &&
@@ -206,23 +247,39 @@ async fn main {
     assert_false(@fs.exists(core_identity_path))
     let previous = @json.parse(@fs.read_file(second_identity_path).text())
     let transition = bind_actual_core_identity(previous, identity)
-    @fs.write_file(core_identity_path, identity.stringify(indent=2), create_mode=CreateNew)
-    @fs.write_file("docs/evidence/p2-05-05-core-identity-transition.json", transition.stringify(indent=2), create_mode=CreateNew)
+    @fs.write_file(
+      core_identity_path,
+      identity.stringify(indent=2),
+      create_mode=CreateNew,
+    )
+    @fs.write_file(
+      "docs/evidence/p2-05-05-core-identity-transition.json",
+      transition.stringify(indent=2),
+      create_mode=CreateNew,
+    )
   } else if oracle_update {
     assert_false(@fs.exists(second_identity_path))
     let previous = @json.parse(@fs.read_file(identity_path).text())
-    assert_eq(identity_without_oracle(previous), identity_without_oracle(identity))
+    assert_eq(
+      identity_without_oracle(previous),
+      identity_without_oracle(identity),
+    )
     assert_false(previous == identity)
-    @fs.write_file(second_identity_path, identity.stringify(indent=2), create_mode=CreateNew)
+    @fs.write_file(
+      second_identity_path,
+      identity.stringify(indent=2),
+      create_mode=CreateNew,
+    )
     @fs.write_file(
       "docs/evidence/p2-05-05-oracle-input-transition.json",
-      ({
-        "previous_identity": identity_path,
-        "current_identity": second_identity_path,
-        "allowed_changed_path": "src/bench/module_oracle_main/main.mbt",
-        "all_other_src_exe_c_unchanged": true,
-        "boundary": "Only the independently executed oracle helper policy/root expectation changed. Every other src file, actual product and benchmark executable/C is compared to the executed suites. Failed oracle evidence is retained; the corrected oracle is executed with a new record.",
-      } : Json).stringify(indent=2),
+      (
+        {
+          "previous_identity": identity_path,
+          "current_identity": second_identity_path,
+          "allowed_changed_path": "src/bench/module_oracle_main/main.mbt",
+          "all_other_src_exe_c_unchanged": true,
+          "boundary": "Only the independently executed oracle helper policy/root expectation changed. Every other src file, actual product and benchmark executable/C is compared to the executed suites. Failed oracle evidence is retained; the corrected oracle is executed with a new record.",
+        } : Json).stringify(indent=2),
       create_mode=CreateNew,
     )
   } else if reuse_completed {
@@ -233,7 +290,10 @@ async fn main {
     } else {
       identity_path
     }
-    require_identity(@json.parse(@fs.read_file(current_identity_path).text()), identity)
+    require_identity(
+      @json.parse(@fs.read_file(current_identity_path).text()),
+      identity,
+    )
   } else {
     @fs.write_file(
       identity_path,
@@ -363,7 +423,8 @@ async fn main {
     (
       "freeze-second-command",
       [
-        ..prefix, "tools/freeze_module_inputs.mbtx", "p2-05-05-measured-second", "docs/evidence/p2-05-05-readiness-second.json",
+        ..prefix, "tools/freeze_module_inputs.mbtx", "p2-05-05-measured-second",
+        "docs/evidence/p2-05-05-readiness-second.json",
       ],
     ),
     (

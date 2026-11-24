@@ -1,0 +1,46 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/json",
+}
+----
+
+async fn main {
+  let base = "docs/evidence/p2-06-01-"
+  guard @json.parse(@fs.read_file(base + "final-acceptance.json").text()) is {
+    "passed": True, "native_commands": Number(21.0, ..), "debug_tests": Number(784.0, ..),
+    "release_tests": Number(784.0, ..), "raw_samples": Number(1800.0, ..),
+    "unchanged_inputs": Number(19.0, ..), "measured_inputs": Array(inputs), ..
+  } else { abort("native acceptance missing") }
+  let c_path = "_build/native/release/build/bench/regexp_contract_main/regexp_contract_main.c"
+  let c = @fs.read_file(c_path).text()
+  guard @json.parse(@fs.read_file(base + "c-audit-corrected.json").text()) is {
+    "exit_code": Number(0.0, ..), "complete_definitions": Number(10.0, ..),
+    "excerpts": Array(definitions), "source_sha256_output": String(sha), ..
+  } else { abort("corrected complete C audit missing") }
+  assert_eq(definitions.length(), 10)
+  for item in definitions {
+    guard item is { "text": String(body), .. } else { abort("C body missing") }
+    assert_true(c.contains(body))
+    assert_true(body.has_suffix("\n}\n"))
+  }
+  for item in inputs {
+    if item is { "path": String(path), "sha256": String(expected), .. } && path == c_path {
+      assert_true(sha.contains(expected))
+    }
+  }
+  let current = @shell.Cmd("certutil.exe", ["-hashfile", c_path, "SHA256"]).output()
+  current.check()
+  assert_eq(current.stdout(), sha)
+  let result : Json = {
+    "task": "P2-06.01", "passed": true, "native_acceptance": base + "final-acceptance.json",
+    "corrected_c_audit": base + "c-audit-corrected.json", "complete_definitions": 10,
+    "complete_bodies_match_actual_c": true, "c_matches_measured_sha256": true,
+    "original_partial_extraction_superseded": base + "final-c-audit.json",
+    "grammar_completed": false,
+  }
+  @fs.write_file(base + "final-review.json", result.stringify(indent=2), create_mode=CreateNew)
+  println("P2-06.01 review passed; ten complete definitions match the measured C")
+}

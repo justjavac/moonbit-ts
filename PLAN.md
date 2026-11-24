@@ -3,7 +3,7 @@
 > 日期：2026-11-21。交付范围：以 MoonBit 编写、通过 `moon build --target native` 构建的原生库与命令行工具。
 > 本文是总体设计与性能目标；实施已开始，当前能力和实际验收以 PROGRESS.md 及 docs/evidence 为准。
 
-实施入口：[IMPLEMENTATION.md](IMPLEMENTATION.md)；实际进度：[PROGRESS.md](PROGRESS.md)。P0/P1、Windows G0/G1与P2前33/47子项及P2-01～P2-05父项已验收；模块综合的776双模式测试、205完整C、16完整固定源/1890独立mixed源、12000samples/12PID/两期1240与1256 SHA及812跨期native输入一致性见P2-05.05证据与MODULE_TESTING。下一P2-06.01 regexp规范/Unicode/native合同，设计输入REGEXP_DESIGN_DRAFT与ADR-0008 Proposed；后续阶段进入前继续细化，完整P0～P8 goal active。
+实施入口：[IMPLEMENTATION.md](IMPLEMENTATION.md)；实际进度：[PROGRESS.md](PROGRESS.md)。P0/P1、Windows G0/G1与P2前34/47子项及P2-01～P2-05父项已验收。模块综合的776双模式测试、205完整C及完整固定/独立mixed源与两套性能见P2-05.05；regexp规范/native输入合同的784双模式测试、21命令、10完整C、1800samples/19测量期SHA见P2-06.01。下一P2-06.02 ordinary regexp grammar，正式合同REGEXP.md；后续阶段进入前继续细化，完整P0～P8 goal active。
 
 ## 1. 结论与项目定位
 

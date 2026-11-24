@@ -1,0 +1,208 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+fn sha256(output : String) -> String {
+  for line in output.split("\n") {
+    let value = line.trim().to_owned()
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      return value.to_lower()
+    }
+  }
+  abort("SHA256 output missing")
+}
+
+///|
+async fn run_record(
+  path : String,
+  program : String,
+  arguments : Array[String],
+) -> String {
+  assert_false(@fs.exists(path))
+  let output = @shell.Cmd(program, arguments).output()
+  let command : Array[String] = [program, ..arguments]
+  let report : Json = {
+    "command": command,
+    "exit_code": output.exit_code(),
+    "stdout": output.stdout(),
+    "stderr": output.stderr(),
+  }
+  @fs.write_file(path, report.stringify(indent=2), create_mode=CreateNew)
+  if output.exit_code() != 0 {
+    println(output.stdout())
+    println(output.stderr())
+  }
+  output.check()
+  println("Passed " + path)
+  output.stdout()
+}
+
+///|
+/// Complete the input-contract acceptance using actual native commands and samples.
+async fn main {
+  guard @env.args()[1:] is [prefix] else {
+    abort("verify_regexp_contract <new-evidence-prefix>")
+  }
+  assert_false(@fs.exists(prefix + "-acceptance.json"))
+  let native_path = prefix + "-native-sequence.json"
+  let native_bytes = @fs.read_file("_build/native-verification.json").binary()
+  guard @json.parse(@fs.read_file("_build/native-verification.json").text())
+    is Array(sequence) else {
+    abort("actual native sequence missing")
+  }
+  assert_eq(sequence.length(), 21)
+  for result in sequence {
+    guard result is { "exit_code": Number(0.0, ..), .. } else {
+      abort("native sequence failed")
+    }
+  }
+  @fs.write_file(native_path, native_bytes, create_mode=CreateNew)
+  let release = run_record(prefix + "-release-tests-command.json", "moon", [
+    "test", "--jobs", "1", "--target", "native", "--release", "--deny-warn",
+  ])
+  assert_true(release.contains("Total tests: 784, passed: 784, failed: 0."))
+  ignore(
+    run_record(prefix + "-toolchain-command.json", "moon", [
+      "run",
+      "--jobs",
+      "1",
+      "--target",
+      "native",
+      "--release",
+      "--deny-warn",
+      "tools/record_task_toolchain.mbtx",
+      "P2-06.01",
+      prefix + "-toolchain.json",
+    ]),
+  )
+  ignore(
+    run_record(prefix + "-helper-check-command.json", "moon", [
+      "check", "--jobs", "1", "--target", "native", "--deny-warn", "tools/audit_regexp_contract_c.mbtx",
+    ]),
+  )
+  ignore(
+    run_record(prefix + "-c-audit-command.json", "moon", [
+      "run",
+      "--jobs",
+      "1",
+      "--target",
+      "native",
+      "--release",
+      "--deny-warn",
+      "tools/audit_regexp_contract_c.mbtx",
+      prefix + "-c-audit.json",
+    ]),
+  )
+  let executable = "_build/native/release/build/bench/regexp_contract_main/regexp_contract_main.exe"
+  let paths = [
+    "src/regexp/input.mbt", "src/regexp/input_test.mbt", "src/regexp/moon.pkg", "src/regexp/pkg.generated.mbti",
+    "src/internal/regexpbudget/budget.mbt", "src/internal/regexpbudget/budget_wbtest.mbt",
+    "src/internal/regexpbudget/pkg.generated.mbti", "src/regexp_input_test.mbt",
+    "src/ts.mbt", "src/bench/regexp_contract_main/main.mbt", "src/bench/regexp_contract_main/moon.pkg",
+    "src/bench/support/measure.mbt", "third_party/regexp/manifest.json", "tools/verify_regexp_contract.mbtx",
+    "tools/audit_regexp_contract_c.mbtx", "moon.mod", "src/moon.pkg", "_build/native/release/build/bench/regexp_contract_main/regexp_contract_main.c",
+    executable,
+  ]
+  let fingerprints : Array[Json] = []
+  for path in paths {
+    let output = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+    output.check()
+    fingerprints.push({ "path": path, "sha256": sha256(output.stdout()) })
+  }
+  @fs.write_file(
+    prefix + "-measured-inputs.json",
+    @json.to_json(fingerprints).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  let rounds : Array[Json] = []
+  let mut raw_samples = 0
+  for round in 1..<=2 {
+    for size in [1, 256, 65536] {
+      let output = run_record(
+        prefix + "-timing-\{round}-\{size}-command.json",
+        executable,
+        [size.to_string(), "4096", "100"],
+      )
+      let result = @json.parse(output.trim().to_owned())
+      guard result
+        is {
+          "measurements": Array(measurements),
+          "grammar_completed": False,
+          ..
+        } else {
+        abort("native measurement incomplete")
+      }
+      assert_eq(measurements.length(), 3)
+      for measurement in measurements {
+        guard measurement
+          is {
+            "name": String(name),
+            "unit": String("microseconds"),
+            "raw_samples": Array(samples),
+            "statistics": {
+              "count": Number(100.0, ..),
+              "median": Number(median, ..),
+              ..
+            },
+            ..
+          } else {
+          abort("raw timing samples or statistics missing")
+        }
+        assert_eq(samples.length(), 100)
+        raw_samples += samples.length()
+        println("round=\{round} bytes=\{size} \{name} median-us=\{median}")
+      }
+      @fs.write_file(
+        prefix + "-timing-\{round}-\{size}.json",
+        result.stringify(indent=2),
+        create_mode=CreateNew,
+      )
+      rounds.push({
+        "round": round,
+        "source_bytes": size,
+        "measurement": result,
+      })
+    }
+  }
+  for item in fingerprints {
+    guard item is { "path": String(path), "sha256": String(expected), .. } else {
+      abort("fingerprint incomplete")
+    }
+    let output = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+    output.check()
+    assert_eq(sha256(output.stdout()), expected, msg=path)
+  }
+  let report : Json = {
+    "task": "P2-06.01",
+    "passed": true,
+    "backend": "native",
+    "native_commands": sequence.length(),
+    "debug_tests": 784,
+    "release_tests": 784,
+    "source_manifest": "third_party/regexp/manifest.json",
+    "native_sequence": native_path,
+    "measured_inputs": fingerprints,
+    "unchanged_inputs": fingerprints.length(),
+    "raw_samples": raw_samples,
+    "timing_rounds": rounds,
+    "c_audit": prefix + "-c-audit.json",
+    "grammar_completed": false,
+    "boundary": "Input/flags/source ownership and checked budget contract only. Source construction outside timing; batches observe metadata and endpoint bytes. No pattern grammar, regex matching, parser throughput, native/JS bridge, inferred allocation count or cross-system result.",
+  }
+  @fs.write_file(
+    prefix + "-acceptance.json",
+    report.stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "P2-06.01 passed: 784 debug/release tests, 21 native commands, \{raw_samples} raw samples, \{fingerprints.length()} unchanged inputs",
+  )
+}

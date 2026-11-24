@@ -1,8 +1,10 @@
 # P2-06.01 regexp validator 设计输入
 
-状态：设计准备，P2-06.01 READY，尚未认领或实现regexp grammar。P2-05.05完整native验收已通过；该文件承接IMPLEMENTATION的七个regexp子项，不增加DONE计数。
+状态：本设计输入已由正式REGEXP.md承接；P2-06.01规范/来源/native输入合同已验收，完整regexp grammar继续.02～.07。P2-05.05完整native验收已通过并提交1c87ec4；本草案自身不增加DONE计数。
 
 拟定表示与预算决策见[ADR-0008](adr/0008-native-regexp-validation.md)，状态Proposed。
+
+正式实施合同见[REGEXP.md](REGEXP.md)；已经存在的RegExpInput/RegExpMode与后续validator入口分别标注。规范全文确认2025 modifier groups及MightBothParticipate、精确属性表/MayContainStrings等规则；完整grammar仍待.02～.07。
 
 ## 已核对输入
 

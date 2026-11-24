@@ -1,18 +1,18 @@
 # moonbit-ts 进度与验收记录
 
 > 更新：2026-11-25。范围与任务定义：[IMPLEMENTATION.md](IMPLEMENTATION.md)；架构与性能依据：[PLAN.md](PLAN.md)。
-> 本文件记录实际工作。Goal active；P0/P1与Windows G0/G1已验收，P2前33/47子项及P2-01～P2-05父项DONE。P2-05.05完整模块综合验收已通过，下一P2-06.01；完整P0～P8范围保持。
+> 本文件记录实际工作。Goal active；P0/P1与Windows G0/G1已验收，P2前34/47子项及P2-01～P2-05父项DONE。P2-06.01规范/来源/native输入合同已验收，下一P2-06.02；完整P0～P8范围保持。
 
 ## 1. 当前快照
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 当前阶段 | P0 / P1 已通过，P2-01～P2-05 父项 DONE，准备 P2-06 |
-| 下一项 | P2-06.01 regexp规范、Unicode原件与native API/预算合同；设计输入REGEXP_DESIGN_DRAFT及ADR-0008 Proposed，尚未实现pattern grammar |
-| 进行中的代码任务 | 0；P2-05.05验收完成，P2-06.01 READY；goal active |
+| 当前阶段 | P0 / P1 已通过，P2-01～P2-05 父项 DONE，实施 P2-06 |
+| 下一项 | P2-06.02 ordinary regexp grammar：分支/断言/量词、legacy/u基础classes/escapes及原生validator |
+| 进行中的代码任务 | 0；P2-06.01 DONE，P2-06.02 READY；完整pattern grammar尚未验收，goal active |
 | 近期任务完成 | 24 / 24（P0 / P1） |
 | 后续工作包验收 | 5 / 48（P2～P8，进入阶段前拆子任务） |
-| P2 必需子项 | 33 / 47 DONE；ordinary expressions/statements/patterns/functions/arrows/suspension/methods/heads/resources、完整class、全部module工作包与综合验收通过；regexp、局部义务及完整JS等待其余子项 |
+| P2 必需子项 | 34 / 47 DONE；ordinary expressions/statements/patterns/functions/arrows/suspension/methods/heads/resources、完整class/module与regexp规范/输入合同通过；完整regexp、局部义务及完整JS等待其余子项 |
 | 核心父项登记 | 72，29 个 DONE 项；不是工程工时百分比 |
 | 阶段门禁通过 | 2 / 9；G0 / G1 为 Windows x64 原型与 lexer 验收 |
 | 源码基线 | ordinary expressions/50operators、statements/patterns/functions/arrows/suspension/methods/heads/resources、完整class与module综合已验收。AST v20/81kinds、diagnostics v26；Hot16B/Span8B/NodeSlot8B/ImportAttributes12B、Context248B；新增consumed-token checkpoint保持marker16/state80/handle104且不复制表。ResourceManagement及source/defer/assert默认Disabled，lexer v3；regexp/full JS/TS/P4引用绑定待后续 |
@@ -93,7 +93,7 @@
 | P2-03 | pattern、function 与 arrow | DONE | Codex | 7/7必需子项DONE；docs/evidence/P2-03.07.md及acceptance.json；完整patterns/functions/arrows/suspension/methods/heads/resources、固定/生成oracle与事务/native基线已验收；全JS交叉项按G2联调 |
 | P2-04 | class、private 与 super | DONE | Codex，2026-11-23 | docs/evidence/P2-04.05.md；5/5子项DONE，完整固定/独立生成AST/roles/恢复/事务与native/C/时间/内存/467测量期指纹及最终审核通过；P4引用绑定、module/regexp/full JS按后续依赖继续 |
 | P2-05 | 模块目标与 import / export | DONE | Codex，2026-11-25 | docs/evidence/P2-05.05.md及acceptance.json；5/5子项DONE，完整固定/独立生成/恢复/事务/consumer/printer、native/C/两套性能及两测量期SHA/812跨期输入已验收；P4依赖继续 |
-| P2-06 | regexp pattern 语法 | TODO | — | — |
+| P2-06 | regexp pattern 语法 | IN_PROGRESS | Codex，2026-11-25 | docs/evidence/P2-06.01.md；.01来源/native合同DONE，下一.02；完整pattern grammar尚未验收 |
 | P2-07 | JS 错误、恢复与预算 | TODO | — | — |
 | P2-08 | JS 完整门禁 G2 | TODO | — | — |
 | P3-01 | TS 基础类型语法 | TODO | — | — |
@@ -176,8 +176,8 @@
 | P2-05.03 | exports/reexports/attributes | DONE | Codex，2026-11-24 | docs/evidence/P2-05.03.md；738debug/release/18commands、176C定义/final2 ABI、独立30784checks/15392RT、83engine、6000samples/六distinct PID/660测量期unchanged与最终机器审核通过；真实失败保留 |
 | P2-05.04 | dynamic import/meta/扩展合同 | DONE | Codex，2026-11-24 | docs/evidence/P2-05.04.md、MODULE_EXPRESSIONS.md；762debug/release/19commands、202完整C含26本项定义/Context248、独立30000checks/30000RT、六完整源32fixed AST/40negative/64RT、87engine、6000原始samples/六不同PID/724测量期unchanged及最终机器审核通过；全部初始失败和argv清单修复保留 |
 | P2-05.05 | module oracle/native验收 | DONE | Codex，2026-11-25 | docs/evidence/P2-05.05.md及acceptance.json；776debug/release/20commands/205完整C、16完整固定源、1890distinct mixed/15120checks/15120RT、429engine/30probes、12000samples/12distinct PID、1240及1256测量期SHA/812跨期native输入相同；checkpoint回归与全部失败/恢复过程保留 |
-| P2-06.01 | regexp规范/Unicode/native API合同 | READY | — | docs/REGEXP_DESIGN_DRAFT.md与ADR-0008 Proposed为设计输入；继承G1前置通过，待实际锁来源和native合同，不计为grammar实现 |
-| P2-06.02 | basic atoms/assertions/classes/quantifiers | TODO | — | — |
+| P2-06.01 | regexp规范/Unicode/native API合同 | DONE | Codex，2026-11-25 | docs/evidence/P2-06.01.md及final-review.json；19完整来源、784debug/release/21commands、Input24B/Budget24B/Span8B/mode4B、10完整C定义/测量C SHA一致、1800raw samples/19unchanged输入；1byte读取偏慢未归因；合同性质 |
+| P2-06.02 | basic atoms/assertions/classes/quantifiers | READY | — | — |
 | P2-06.03 | captures/lookaround/names/backreferences | TODO | — | — |
 | P2-06.04 | Unicode属性/别名 | TODO | — | — |
 | P2-06.05 | v sets/strings/intersection/subtraction | TODO | — | — |
@@ -351,7 +351,9 @@ P5 的局部转译门禁通过不能关闭这些事项；G7 / G8 需要全部有
 
 | 2026-11-25 | 完成完整module总表、独立mixed Program、原生标准/提案语料及consumed-token checkpoint回归；修正oracle政策、实际C.inner符号、汇总路径与早期CLI快照，保留所有失败和两段测量期真实证明 | P2-05.05 DONE，33/47子项，P2-05父项5/5 DONE；776双模式/20commands/205C、12000samples/12PID、1240与1256 SHA/812跨期native输入及最终验收通过；P2-06.01 READY |
 
-下一检查点：P2-05.05最终acceptance与sixth父命令真实退出0，标准/提案各6000samples及两测量期证据全部保留；提交本项后按REGEXP_DESIGN_DRAFT和ADR-0008 Proposed认领P2-06.01，先锁完整规范/Unicode原件与native API/预算合同。完整JS/TS/项目编译、跨系统/P2～P8门禁继续，goal active。
+| 2026-11-25 | 完成regexp全文/Unicode17/固定Yuku来源、公开owning输入与mode、checked预算、doc/facade和原生接口成本；修正C提取器并保留全部失败与原始采样 | P2-06.01 DONE，34/47子项；784debug/release/21commands、19完整来源、10完整C、1800samples/19unchanged SHA；仅合同验收，1byte读取成本待归因；P2-06.02 READY |
+
+下一检查点：P2-06.01规范/来源/native输入合同已通过，实施P2-06.02的ordinary pattern grammar、explicit stack、legacy/u character values、任意精度量词及资源停止。完整regexp、JS/TS/项目编译与跨系统/P2～P8门禁继续，goal active。
 
 tools/progress.mbtx当前实际核对72父项/47子项/9门禁、依赖/父子项/证据与可执行下一leaf，累计24native自测；历史P0-10的20项报告保持原始版本，新层级证据随P2-01.01快照保存。
 

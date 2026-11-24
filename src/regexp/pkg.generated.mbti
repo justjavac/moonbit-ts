@@ -1,0 +1,40 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/regexp"
+
+import {
+  "justjavac/ts/source",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror RegExpInputError {
+  InvalidSpan(@source.Span)
+  InvalidFlags(UInt32)
+  InvalidLimits
+}
+
+// Types and methods
+pub struct RegExpInput {
+  // private fields
+}
+pub fn RegExpInput::RegExpInput(@source.SourceText, @source.Span, flags? : UInt32) -> Self raise RegExpInputError
+pub fn RegExpInput::flags(Self) -> UInt32
+pub fn RegExpInput::mode(Self) -> RegExpMode
+pub fn RegExpInput::raw(Self) -> BytesView
+pub fn RegExpInput::source(Self) -> @source.SourceText
+pub fn RegExpInput::span(Self) -> @source.Span
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RegExpMode {
+  Legacy
+  Unicode
+  UnicodeSets
+}
+pub fn RegExpMode::from_flags(UInt32) -> Self raise RegExpInputError
+
+// Type aliases
+
+// Traits
