@@ -14,7 +14,7 @@ P2-06.02 DONE；794双模式native测试、315固定矩阵/263必需VM对照、1
 | Escapes | control、hex、Unicode fixed/code-point、octal/decimal与identity模式政策；u/v拒绝malformed或普通identity escape |
 | Quantifiers | greedy/lazy、有限/开放上界；去前导零后比较decimal长度与字节，覆盖超Int32/UInt64的MV，拒绝反向界而不展开重复 |
 
-命名组/引用、modifier groups、Unicode properties和v classes保持显式Unsupported；这些规则由.03～.05依次实施，不能将该结果视为有效或语言错误。v模式中没有class/property/named特性的基础grammar已经验证。完整语言验收会移除Unsupported状态。
+命名组/引用和modifier groups已在.03源码中实现，固定/独立生成检查通过；完整native性能与生命周期验收见[命名规则](REGEXP_CAPTURES.md)和其当前证据。Unicode properties和v classes保持显式Unsupported，分别由.04/.05实施，不能将该状态视为有效或语言错误。完整语言验收会移除Unsupported状态。
 
 ## 坐标、预算和存储
 
@@ -22,7 +22,7 @@ P2-06.02 DONE；794双模式native测试、315固定矩阵/263必需VM对照、1
 
 每个读取pass、pending unit、lookahead、栈动作、capture登记和decimal比较均收费；探测失败的工作不回滚。进入group/class前检查容量，正常退出收费，错误退出直接释放工作区。group stack为显式Array[GroupFrame]，5000层输入受depth限额停止；C grammar无自身递归调用。Limited保存实际成功收费和已完成capture登记，peak_depth记录已成功进入的最大逻辑深度。
 
-实际native C经MSVC编译断言：Input24 B、Budget24 B、GroupFrame8 B、Character8 B、Diagnostic12 B、Engine88 B、Validation56 B。group数组buffer是连续GroupFrame值，source view和预算也存为内联记录。引擎/结果/数组及错误路径仍有真实堆对象；这些sizeof不含runtime header或backing buffer，不能推出零分配。
+P2-06.02测量时的native C经MSVC编译断言：Input24 B、Budget24 B、GroupFrame8 B、Character8 B、Diagnostic12 B、Engine88 B、Validation56 B。.03增加分支身份后Frame/Engine改变，当前值与原件另见[命名规则](REGEXP_CAPTURES.md)。group数组buffer是连续GroupFrame值，source view和预算也存为内联记录。引擎/结果/数组及错误路径仍有真实堆对象；这些sizeof不含runtime header或backing buffer，不能推出零分配。
 
 ## 验证口径
 

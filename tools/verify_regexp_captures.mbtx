@@ -1,0 +1,385 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+fn add(
+  cases : Array[Json],
+  pattern : String,
+  flags : Int32,
+  accepted : Bool,
+  modifier~ : Bool = false,
+  exclusive~ : Bool = false,
+  captures? : Int32,
+) -> Unit {
+  cases.push({
+    "pattern": pattern,
+    "flags": flags,
+    "expected_native": if accepted {
+      "Valid"
+    } else {
+      "Invalid"
+    },
+    "syntax_acceptance": accepted,
+    "reference_required": true,
+    "contains_modifier": modifier,
+    "uses_exclusive_duplicate": exclusive,
+    "expected_captures": match captures {
+      Some(count) => @json.to_json(count)
+      None => @json.null
+    },
+  })
+}
+
+///|
+async fn record(
+  path : String,
+  program : String,
+  arguments : Array[String],
+) -> String {
+  let output = @shell.Cmd(program, arguments).output()
+  let command : Array[String] = [program, ..arguments]
+  @fs.write_file(
+    path,
+    (
+      {
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  output.check()
+  output.stdout()
+}
+
+///|
+fn duplicate_proof(entry : Json) -> Bool {
+  guard entry
+    is {
+      "spelling_slots": Array(slots),
+      "duplicate_witness": {
+        "left_capture": Number(left, ..),
+        "right_capture": Number(right, ..),
+        "left_path": Array(left_path),
+        "right_path": Array(right_path),
+        ..
+      },
+      ..
+    } else {
+    return false
+  }
+  let left = left.to_int()
+  let right = right.to_int()
+  guard left >= 0 && left < right && right < slots.length() else {
+    return false
+  }
+  guard slots[left] is Number(left_slot, ..) &&
+    slots[right] is Number(right_slot, ..) else {
+    return false
+  }
+  if left_slot.to_int() / 2 != right_slot.to_int() / 2 {
+    return false
+  }
+  for left_step in left_path {
+    for right_step in right_path {
+      guard left_step is [Number(left_owner, ..), Number(left_branch, ..)] &&
+        right_step is [Number(right_owner, ..), Number(right_branch, ..)] else {
+        return false
+      }
+      if left_owner == right_owner && left_branch != right_branch {
+        return false
+      }
+    }
+  }
+  true
+}
+
+///|
+async fn verify(executable : String, input : String, prefix : String) -> Json {
+  guard @json.parse(@fs.read_file(input).text())
+    is { "cases": Array(cases), .. } else {
+    abort("case registry missing")
+  }
+  let native_output = record(prefix + "-native-command.json", executable, [
+    "oracle", input,
+  ])
+  guard @json.parse(native_output.trim().to_owned())
+    is { "records": Array(native), .. } else {
+    abort("native records absent")
+  }
+  let script =
+    #|const input = JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8'));
+    #|const supports = (pattern, flags = '') => { try { new RegExp(pattern, flags); return true; } catch { return false; } };
+    #|const features = { v: supports('', 'v'), modifiers: supports('(?i-m:a)'), duplicates: supports('(?<x>a)|(?<x>b)'), rejects_nested_conflict: !supports('(?<a>x)(?:(?<b>x)|(?:(?<a>x)|(?<a>x)))') };
+    #|const records = input.cases.map((entry, index) => {
+    #|  let accepted = false, error = null;
+    #|  try { new RegExp(entry.pattern, entry.flags === 32 ? 'u' : entry.flags === 64 ? 'v' : ''); accepted = true; }
+    #|  catch (failure) { error = { name: failure.name, message: failure.message }; }
+    #|  return { index, accepted, error };
+    #|});
+    #|process.stdout.write(JSON.stringify({ node: process.version, v8: process.versions.v8, features, records }));
+  let engine_output = record(prefix + "-engine-command.json", "node", [
+    "-e", script, input,
+  ])
+  guard @json.parse(engine_output)
+    is {
+      "features": {
+        "v": supports_v,
+        "modifiers": modifiers,
+        "duplicates": duplicates,
+        "rejects_nested_conflict": nested_conflicts,
+        ..
+      },
+      "records": Array(engine),
+      ..
+    } else {
+    abort("engine records absent")
+  }
+  assert_eq(native.length(), cases.length())
+  assert_eq(engine.length(), cases.length())
+  let records : Array[Json] = []
+  let mut native_matches = 0
+  let mut vm_required = 0
+  let mut vm_matches = 0
+  let mut capture_checks = 0
+  let mut explained_vm_divergences = 0
+  let mut unexplained_vm_divergences = 0
+  for index, entry in cases {
+    guard entry
+      is {
+        "expected_native": String(expected),
+        "syntax_acceptance": syntax,
+        "flags": Number(flags, ..),
+        ..
+      } else {
+      abort("case incomplete")
+    }
+    guard native[index]
+      is {
+        "status": String(status),
+        "captures": Number(captures, ..),
+        "source_bytes": Number(bytes, ..),
+        "diagnostics": Array(diagnostics),
+        ..
+      } else {
+      abort("native case incomplete")
+    }
+    let native_match = expected == status
+    if native_match {
+      native_matches += 1
+    }
+    if entry is { "expected_captures": Number(count, ..), .. } {
+      assert_eq(captures, count)
+      capture_checks += 1
+    }
+    for diagnostic in diagnostics {
+      guard diagnostic
+        is { "start": Number(start, ..), "end": Number(end, ..), .. } else {
+        abort("diagnostic incomplete")
+      }
+      assert_true(start >= 0.0 && start <= end && end <= bytes)
+    }
+    guard engine[index] is { "accepted": accepted, .. } else {
+      abort("engine case incomplete")
+    }
+    let wants_reference = match entry {
+      { "reference_required": False, .. } => false
+      _ => true
+    }
+    let has_modifiers = entry is { "contains_modifier": True, .. }
+    let has_exclusive = entry is { "uses_exclusive_duplicate": True, .. }
+    let required = wants_reference &&
+      (flags != 64.0 || supports_v is True) &&
+      (!has_modifiers || modifiers is True) &&
+      (!has_exclusive || duplicates is True)
+    let vm_match = accepted == syntax
+    let has_duplicate_error = diagnostics
+      .iter()
+      .any(issue => issue is { "code": String("DuplicateName"), .. })
+    let explained = required &&
+      !vm_match &&
+      nested_conflicts is False &&
+      expected == "Invalid" &&
+      accepted is True &&
+      has_duplicate_error &&
+      duplicate_proof(entry)
+    if required {
+      vm_required += 1
+      if vm_match {
+        vm_matches += 1
+      } else if explained {
+        explained_vm_divergences += 1
+      } else {
+        unexplained_vm_divergences += 1
+      }
+    }
+    records.push({
+      "index": index,
+      "native": native[index],
+      "engine": engine[index],
+      "native_matched": native_match,
+      "reference_required": required,
+      "reference_matched": vm_match,
+      "reference_divergence_proven_from_spec": explained,
+    })
+  }
+  let report : Json = {
+    "task": "P2-06.03",
+    "input": input,
+    "cases": cases.length(),
+    "native_matches": native_matches,
+    "capture_checks": capture_checks,
+    "vm_required": vm_required,
+    "vm_matches": vm_matches,
+    "explained_vm_divergences": explained_vm_divergences,
+    "unexplained_vm_divergences": unexplained_vm_divergences,
+    "engine_metadata": @json.parse(engine_output),
+    "records": records,
+    "boundary": "Native status/captures/spans against independent fixed/model expectations. VM new RegExp compilation only; actual v/modifier/duplicate-name feature probes govern reference requirements and never rewrite native expectations.",
+  }
+  @fs.write_file(
+    prefix + "-oracle.json",
+    report.stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  assert_eq(native_matches, cases.length())
+  assert_eq(unexplained_vm_divergences, 0)
+  assert_eq(vm_matches + explained_vm_divergences, vm_required)
+  println(
+    "regexp-captures cases=\{cases.length()} native=\{native_matches} captures=\{capture_checks} VM=\{vm_matches}/\{vm_required} proven-spec-divergences=\{explained_vm_divergences}",
+  )
+  report
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [executable, prefix, generated] else {
+    abort(
+      "verify_regexp_captures <native-probe> <new-prefix> <generated-cases.json>",
+    )
+  }
+  let cases : Array[Json] = []
+  guard @json.parse(
+      @fs.read_file("docs/evidence/p2-06-02-reference-first-cases.json").text(),
+    )
+    is { "cases": Array(prior), .. } else {
+    abort("ordinary registry missing")
+  }
+  for entry in prior {
+    guard entry
+      is {
+        "pattern": String(pattern),
+        "flags": Number(flags, ..),
+        "expected_native": String(expected),
+        "syntax_acceptance": syntax,
+        "reference_required": required,
+        ..
+      } else {
+      abort("ordinary case incomplete")
+    }
+    let named = pattern == "(?<name>a)" ||
+      pattern == "(?i:a)" ||
+      pattern == "(?-i:a)" ||
+      pattern == "\\k<name>"
+    cases.push({
+      "pattern": pattern,
+      "flags": flags,
+      "expected_native": if named {
+        if pattern == "\\k<name>" {
+          "Invalid"
+        } else {
+          "Valid"
+        }
+      } else {
+        expected
+      },
+      "syntax_acceptance": syntax,
+      "reference_required": if named {
+        @json.to_json(true)
+      } else {
+        required
+      },
+      "contains_modifier": pattern == "(?i:a)" || pattern == "(?-i:a)",
+      "uses_exclusive_duplicate": false,
+    })
+  }
+  for
+    pattern in [
+      "(?<a>x)\\k<a>", "\\k<a>(?<a>x)", "(?<\\u0061>x)\\k<a>", "(?<a>x)\\k<\\u{61}>",
+      "(?<中>x)\\k<中>", "(?<𐐀>x)\\k<\\u{10400}>", "(?<\\uD801\\uDC00>x)\\k<𐐀>",
+      "(?<e\\u0301>x)(?<\\u00E9>y)", "(?<_$0>x)\\k<_$0>", "(?<await>x)\\k<await>",
+      "(?<a\\u200C>x)\\k<a\\u200C>",
+    ] {
+    for flags in [0, 32, 64] {
+      add(cases, pattern, flags, true)
+    }
+  }
+  for
+    pattern in [
+      "(?<x>a)|(?<x>b)", "(?:(?<x>a)|(?<x>b))+", "(?:(?<x>a)|(?<x>b)){0}", "(?:(?<x>a)|(?<x>b))|(?<x>c)",
+      "(?:(?<x>a)|(?:(?<x>b)|(?<x>c)))", "(?=(?<x>a))|(?!(?<x>b))", "\\k<x>(?:(?<x>a)|(?<x>b))",
+    ] {
+    for flags in [0, 32, 64] {
+      add(cases, pattern, flags, true, exclusive=true)
+    }
+  }
+  for
+    pattern in [
+      "(?<x>a)(?<x>b)", "(?<x>a(?<x>b))", "(?:(?<x>a)|b)(?<x>c)", "(?=(?<x>a))(?!(?<x>b))",
+      "(?<x>a){0}(?<x>b){0}", "(?<x>a)(?<\\u0078>b)", "(?<>x)", "(?<1>x)", "(?<a-b>x)",
+      "(?<\\uD800>x)", "(?<😀>x)", "(?<a\\x61>x)", "(?<\\u{}>x)", "(?<\\u200C>x)",
+      "(?<a", "(?<a>x)\\k<b>", "\\k<a>(?<b>x)", "(?<e\\u0301>x)\\k<\\u00E9>",
+    ] {
+    for flags in [0, 32, 64] {
+      add(cases, pattern, flags, false)
+    }
+  }
+  let modifiers = ["", "i", "m", "im", "s", "is", "ms", "ims"]
+  for enabled in 0..<8 {
+    for disabled in 0..<8 {
+      let pattern = "(?" +
+        modifiers[enabled] +
+        "-" +
+        modifiers[disabled] +
+        ":a)"
+      let valid = (enabled | disabled) != 0 && (enabled & disabled) == 0
+      for flags in [0, 32, 64] {
+        add(cases, pattern, flags, valid, modifier=true, captures=0)
+      }
+    }
+  }
+  for count in 0..<17 {
+    let text = StringBuilder()
+    for _ in 0..<count {
+      text.write_string("(a)")
+    }
+    for reference in 1..<33 {
+      let pattern = "\\\{reference}" + text.to_string()
+      for flags in [0, 32, 64] {
+        add(
+          cases,
+          pattern,
+          flags,
+          flags == 0 || reference <= count,
+          captures=count,
+        )
+      }
+    }
+  }
+  let fixed = prefix + "-fixed-cases.json"
+  @fs.write_file(
+    fixed,
+    ({ "task": "P2-06.03", "cases": cases } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  ignore(verify(executable, fixed, prefix + "-fixed"))
+  ignore(verify(executable, generated, prefix + "-generated"))
+}

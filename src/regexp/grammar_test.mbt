@@ -171,9 +171,6 @@ test "regexp decisions preserve source coordinates ownership and unsupported rul
   assert_eq(bad.diagnostics()[0].span, { start: 2, end: 3, })
   for
     (pattern, code) in [
-      (b"(?<name>a)", @regexp.RegExpCode::UnsupportedGroup),
-      (b"(?i:a)", @regexp.RegExpCode::UnsupportedGroup),
-      (b"\\k<name>", @regexp.RegExpCode::UnsupportedReference),
       (b"\\p{ASCII}", @regexp.RegExpCode::UnsupportedProperty),
     ] {
     let pending = check_pattern(pattern, 32U)

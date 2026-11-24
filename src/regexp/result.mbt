@@ -35,6 +35,10 @@ pub(all) enum RegExpCode {
   UnsupportedReference
   UnsupportedProperty
   UnsupportedUnicodeSet
+  InvalidName
+  UnboundName
+  DuplicateName
+  InvalidModifiers
 }
 
 ///|

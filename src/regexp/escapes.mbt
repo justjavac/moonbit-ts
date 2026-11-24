@@ -68,14 +68,17 @@ fn Engine::octal(self : Engine) -> Int32 raise Halt {
 }
 
 ///|
-fn Engine::escape(self : Engine, in_class : Bool) -> Character raise Halt {
+fn Engine::escape(
+  self : Engine,
+  in_class : Bool,
+  unicode : Bool,
+) -> Character raise Halt {
   let start = self.cursor
   ignore(self.read()) // backslash
   let next = self.peek()
   if next < 0 {
     self.stop(UnterminatedEscape, start, self.cursor)
   }
-  let unicode = self.input.mode() != Legacy
   if next is (100 | 68 | 115 | 83 | 119 | 87) {
     ignore(self.read())
     return { value: 0, is_set: true, }
@@ -84,7 +87,18 @@ fn Engine::escape(self : Engine, in_class : Bool) -> Character raise Halt {
     self.stop(UnsupportedProperty, start, (start + 2).min(self.raw.length()))
   }
   if next == 107 && !in_class && (unicode || self.has_names) {
-    self.stop(UnsupportedReference, start, (start + 2).min(self.raw.length()))
+    ignore(self.read())
+    if self.peek() != 60 {
+      self.stop(InvalidReference, start, self.cursor)
+    }
+    ignore(self.read())
+    let (name, _) = self.group_name()
+    self.name_store().reference(self, name, { start, end: self.cursor, })
+    return { value: 0, is_set: true, }
+  }
+  if next == 107 && in_class && self.has_names && !unicode {
+    ignore(self.read())
+    self.stop(InvalidEscape, start, self.cursor)
   }
   if decimal(next) {
     if next == 48 {

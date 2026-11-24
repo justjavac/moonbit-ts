@@ -39,6 +39,10 @@ pub(all) enum RegExpCode {
   UnsupportedReference
   UnsupportedProperty
   UnsupportedUnicodeSet
+  InvalidName
+  UnboundName
+  DuplicateName
+  InvalidModifiers
 }
 
 #derive(Eq, @debug.Debug)

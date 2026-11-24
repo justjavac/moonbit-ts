@@ -3,12 +3,14 @@
 priv struct GroupFrame {
   start : Int32
   quantifiable : Bool
+  parent_path : Int32
+  body_owner : Int32
 }
 
 ///|
 fn Engine::class_atom(self : Engine) -> Character raise Halt {
   if self.peek() == 92 {
-    self.escape(true)
+    self.escape(true, self.input.mode() != Legacy)
   } else {
     { value: self.read(), is_set: false, }
   }
@@ -86,15 +88,33 @@ fn Engine::grammar(self : Engine) -> Unit raise Halt {
                 ignore(self.read())
                 group_quantifiable = false
               } else {
-                self.stop(UnsupportedGroup, start, self.cursor)
+                let (name, span) = self.group_name()
+                self
+                .name_store()
+                .register_capture(self, name, span, self.current_path)
               }
             }
-            105 | 109 | 115 | 45 =>
-              self.stop(UnsupportedGroup, start, self.cursor)
+            105 | 109 | 115 | 45 => self.modifiers(start)
             _ => self.stop(InvalidGroup, start, self.cursor)
           }
         }
-        frames.push({ start, quantifiable: group_quantifiable, })
+        let parent_path = self.current_path
+        let body_owner = if self.has_names {
+          let owner = self.next_owner
+          self.next_owner += 1
+          self.current_path = self
+            .name_store()
+            .alternative(self, owner, parent_path, 0)
+          owner
+        } else {
+          -1
+        }
+        frames.push({
+          start,
+          quantifiable: group_quantifiable,
+          parent_path,
+          body_owner,
+        })
         quantifiable = false
       }
       41 => {
@@ -105,9 +125,27 @@ fn Engine::grammar(self : Engine) -> Unit raise Halt {
         let frame = frames.pop().unwrap()
         self.leave()
         quantifiable = frame.quantifiable
+        if self.has_names {
+          self.current_path = frame.parent_path
+        }
       }
       124 => {
         ignore(self.read())
+        if self.has_names {
+          let store = self.name_store()
+          let current = store.alternatives[self.current_path]
+          let owner = if frames.is_empty() {
+            0
+          } else {
+            frames[frames.length() - 1].body_owner
+          }
+          self.current_path = store.alternative(
+            self,
+            owner,
+            current.parent,
+            current.branch + 1,
+          )
+        }
         quantifiable = false
       }
       94 | 36 => {
@@ -119,7 +157,7 @@ fn Engine::grammar(self : Engine) -> Unit raise Halt {
           self.consume(2)
           quantifiable = false
         } else {
-          ignore(self.escape(false))
+          ignore(self.escape(false, self.input.mode() != Legacy))
           quantifiable = true
         }
       91 => {
@@ -155,8 +193,8 @@ fn Engine::grammar(self : Engine) -> Unit raise Halt {
 /// Source UTF-8 and capture registration run before grammar; legacy reads UTF-16
 /// units, u/v read code points. No pattern String, per-character AST or matching
 /// engine is constructed. Negative limits raise InvalidLimits; exhaustion returns
-/// Limited with successful work preserved. Named groups/references, properties
-/// and v classes temporarily return Unsupported until their P2-06 tasks finish.
+/// Limited with successful work preserved. Named groups/references and modifiers
+/// are checked; properties and v classes remain Unsupported pending later tasks.
 ///
 /// ```mbt check
 /// test {
@@ -197,11 +235,20 @@ pub fn validate(
     pending_start: 0,
     has_names: false,
     peak: 0,
+    names: None,
+    current_path: -1,
+    next_owner: 1,
   }
   let issues : Array[RegExpDiagnostic] = []
   let status = try {
     engine.prepass()
+    if engine.has_names {
+      ignore(engine.name_store())
+    }
     engine.grammar()
+    if engine.names is Some(store) {
+      store.finish(engine)
+    }
     Valid
   } catch {
     Stop(status, code, span) => {

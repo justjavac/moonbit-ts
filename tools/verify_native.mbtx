@@ -79,7 +79,10 @@ async fn main {
       "tools/verify_module_integration.mbtx", "tools/run_module_acceptance.mbtx",
       "tools/freeze_module_inputs.mbtx", "tools/lock_regexp_sources.mbtx", "tools/audit_regexp_contract_c.mbtx",
       "tools/verify_regexp_contract.mbtx", "tools/review_regexp_contract.mbtx", "tools/verify_regexp_basic.mbtx",
-      "tools/audit_regexp_basic_c.mbtx",
+      "tools/audit_regexp_basic_c.mbtx", "tools/generate_regexp_capture_cases.mbtx",
+      "tools/verify_regexp_captures.mbtx", "tools/audit_regexp_captures_c.mbtx",
+      "tools/measure_regexp_captures_memory.mbtx", "tools/run_regexp_captures.mbtx",
+      "tools/review_regexp_captures.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
@@ -132,6 +135,9 @@ async fn main {
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/lock_regexp_sources.mbtx",
       "--check",
+    ],
+    [
+      "test", "--target", "native", "--deny-warn", "tools/review_regexp_captures.mbtx",
     ],
   ]
   let results : Array[CheckResult] = []

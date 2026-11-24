@@ -1,0 +1,488 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+fn digest(output : String) -> String {
+  for line in output.split("\n") {
+    let value = line.trim().to_owned()
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      return value.to_lower()
+    }
+  }
+  abort("SHA256 output absent")
+}
+
+///|
+fn test_count(output : String) -> Int32 raise {
+  for line in output.split("\n") {
+    if line.has_prefix("Total tests: ") {
+      assert_true(line.contains(", failed: 0."))
+      return @string.parse_int(
+        line.split(",").to_array()[0]
+        .strip_prefix("Total tests: ")
+        .unwrap()
+        .to_owned(),
+      )
+    }
+  }
+  fail("successful native test summary absent")
+}
+
+///|
+async fn record(
+  path : String,
+  program : String,
+  arguments : Array[String],
+) -> String {
+  assert_false(@fs.exists(path))
+  let output = @shell.Cmd(program, arguments).output()
+  let command : Array[String] = [program, ..arguments]
+  @fs.write_file(
+    path,
+    (
+      {
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  if output.exit_code() != 0 {
+    println(output.stdout())
+    println(output.stderr())
+  }
+  output.check()
+  println("Passed " + path)
+  output.stdout()
+}
+
+///|
+async fn preflight(
+  reuse_saved : Bool,
+  path : String,
+  program : String,
+  arguments : Array[String],
+) -> String {
+  if !reuse_saved {
+    return record(path, program, arguments)
+  }
+  guard @json.parse(@fs.read_file(path).text())
+    is {
+      "command": actual_command,
+      "exit_code": Number(0.0, ..),
+      "stdout": String(stdout),
+      ..
+    } else {
+    abort("successful preflight command missing: " + path)
+  }
+  let command : Array[String] = [program, ..arguments]
+  assert_eq(actual_command, @json.to_json(command))
+  println("Reused successful preflight evidence " + path)
+  stdout
+}
+
+///|
+async fn freeze(prefix : String, executable : String) -> Array[Json] {
+  let paths : Array[String] = []
+  let seen : Map[String, Unit] = Map([])
+  fn add(path : String) {
+    let path = path.replace_all(old="\\", new="/")
+    if !seen.contains(path) {
+      seen.set(path, ())
+      paths.push(path)
+    }
+  }
+  let sources = @shell.Cmd("rg", ["--files", "src"]).output()
+  sources.check()
+  for line in sources.stdout().split("\n") {
+    let path = line.trim().to_owned()
+    if path != "" {
+      add(path)
+    }
+  }
+  for
+    path in [
+      "moon.mod",
+      ".mooncakes/moonbitlang/async/moon.mod",
+      "toolchain.lock.json",
+      "third_party/regexp/manifest.json",
+      "tools/record_command.mbtx",
+      "tools/record_task_toolchain.mbtx",
+      "tools/verify_native.mbtx",
+      "tools/generate_regexp_capture_cases.mbtx",
+      "tools/verify_regexp_captures.mbtx",
+      "tools/audit_regexp_captures_c.mbtx",
+      "tools/measure_regexp_captures_memory.mbtx",
+      "tools/run_regexp_captures.mbtx",
+      "tools/review_regexp_captures.mbtx",
+      "tools/verify_measured_inputs.mbtx",
+      "docs/evidence/p2-06-03-generated-second-cases.json",
+      prefix + "-reference-fixed-cases.json",
+      prefix + "-reference-fixed-oracle.json",
+      prefix + "-reference-generated-oracle.json",
+      prefix + "-native-sequence.json",
+      prefix + "-release-tests-command.json",
+      prefix + "-c-audit.json",
+      prefix + "-probe-check-command.json",
+      prefix + "-probe-build-command.json",
+      prefix + "-toolchain.json",
+      prefix + "-host-command.json",
+      "_build/native/release/build/bench/regexp_captures_main/regexp_captures_main.c",
+      executable,
+    ] {
+    add(path)
+  }
+  guard @json.parse(@fs.read_file("third_party/regexp/manifest.json").text())
+    is { "files": Array(originals), .. } else {
+    abort("pinned normative sources missing")
+  }
+  assert_eq(originals.length(), 19)
+  for item in originals {
+    guard item is { "fingerprint": { "path": String(path), .. }, .. } else {
+      abort("normative source path missing")
+    }
+    add(path)
+  }
+  let directory = @env.get_env_var("MOON_HOME").unwrap()
+  for
+    relative in [
+      "bin/moon.exe", "bin/moonc.exe", "bin/moonfmt.exe", "bin/moonrun.exe", "include/moonbit.h",
+      "lib/core/moon.mod", "lib/core/internal/os_string/moon.pkg", "lib/core/async/external_loop_integration/moon.pkg",
+    ] {
+    add(directory + "/" + relative)
+  }
+  add(
+    "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe",
+  )
+  let fingerprints : Array[Json] = []
+  for index, path in paths {
+    let output = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+    if output.exit_code() != 0 {
+      println("Failed to hash actual input: " + path)
+      println(output.stdout())
+      println(output.stderr())
+    }
+    output.check()
+    fingerprints.push({
+      "path": path,
+      "bytes": @fs.read_file(path).binary().length(),
+      "sha256": digest(output.stdout()),
+    })
+    if (index + 1) % 100 == 0 {
+      println("Frozen actual inputs \{index + 1}/\{paths.length()}")
+    }
+  }
+  @fs.write_file(
+    prefix + "-measured-inputs.json",
+    @json.to_json(fingerprints).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  fingerprints
+}
+
+///|
+/// Gate the current native build, then collect separate raw timing/PID evidence.
+async fn main {
+  let (prefix, reuse_saved) = match @env.args()[1:] {
+    [prefix] => (prefix, false)
+    [prefix, "--resume-preflight"] => (prefix, true)
+    _ => abort("run_regexp_captures <new-evidence-prefix> [--resume-preflight]")
+  }
+  assert_false(@fs.exists(prefix + "-acceptance.json"))
+  assert_false(@fs.exists(prefix + "-measured-inputs.json"))
+  let sequence_path = if reuse_saved {
+    prefix + "-native-sequence.json"
+  } else {
+    "_build/native-verification.json"
+  }
+  let sequence_bytes = @fs.read_file(sequence_path).binary()
+  guard @json.parse(@fs.read_file(sequence_path).text()) is Array(sequence) else {
+    abort("native sequence missing")
+  }
+  assert_eq(sequence.length(), 22)
+  for result in sequence {
+    guard result is { "exit_code": Number(0.0, ..), .. } else {
+      abort("native sequence failed")
+    }
+  }
+  guard sequence[2] is { "stdout": String(debug), .. } else {
+    abort("debug test summary missing")
+  }
+  let debug_count = test_count(debug)
+  assert_true(debug_count > 794)
+  assert_true(debug.contains("nested-VM-false-positive-regressions=12"))
+  if !reuse_saved {
+    @fs.write_file(
+      prefix + "-native-sequence.json",
+      sequence_bytes,
+      create_mode=CreateNew,
+    )
+  }
+  // The changed probe is checked/built after the full grammar chain, before samples.
+  ignore(
+    preflight(reuse_saved, prefix + "-probe-check-command.json", "moon", [
+      "check", "--jobs", "1", "--target", "native", "--deny-warn", "src/bench/regexp_captures_main",
+    ]),
+  )
+  ignore(
+    preflight(reuse_saved, prefix + "-probe-build-command.json", "moon", [
+      "build", "--jobs", "1", "--target", "native", "--release", "--deny-warn", "src/bench/regexp_captures_main",
+    ]),
+  )
+  let release = preflight(
+    reuse_saved,
+    prefix + "-release-tests-command.json",
+    "moon",
+    ["test", "--jobs", "1", "--target", "native", "--release", "--deny-warn"],
+  )
+  let release_count = test_count(release)
+  assert_eq(release_count, debug_count)
+  let executable = "_build/native/release/build/bench/regexp_captures_main/regexp_captures_main.exe"
+  ignore(
+    preflight(reuse_saved, prefix + "-reference-command.json", "moon", [
+      "run",
+      "--jobs",
+      "1",
+      "--target",
+      "native",
+      "--release",
+      "--deny-warn",
+      "tools/verify_regexp_captures.mbtx",
+      executable,
+      prefix + "-reference",
+      "docs/evidence/p2-06-03-generated-second-cases.json",
+    ]),
+  )
+  guard @json.parse(
+      @fs.read_file(prefix + "-reference-fixed-oracle.json").text(),
+    )
+    is {
+      "cases": Number(2247.0, ..),
+      "native_matches": Number(2247.0, ..),
+      "capture_checks": Number(1824.0, ..),
+      "vm_required": Number(2206.0, ..),
+      "vm_matches": Number(2206.0, ..),
+      "unexplained_vm_divergences": Number(0.0, ..),
+      ..
+    } else {
+    abort("current fixed oracle failed")
+  }
+  guard @json.parse(
+      @fs.read_file(prefix + "-reference-generated-oracle.json").text(),
+    )
+    is {
+      "cases": Number(24576.0, ..),
+      "native_matches": Number(24576.0, ..),
+      "capture_checks": Number(24576.0, ..),
+      "vm_matches": Number(22976.0, ..),
+      "explained_vm_divergences": Number(1600.0, ..),
+      "unexplained_vm_divergences": Number(0.0, ..),
+      ..
+    } else {
+    abort("current independent generated oracle failed")
+  }
+  ignore(
+    preflight(reuse_saved, prefix + "-c-audit-command.json", "moon", [
+      "run",
+      "--jobs",
+      "1",
+      "--target",
+      "native",
+      "--release",
+      "--deny-warn",
+      "tools/audit_regexp_captures_c.mbtx",
+      prefix + "-c-audit.json",
+    ]),
+  )
+  ignore(
+    preflight(reuse_saved, prefix + "-toolchain-command.json", "moon", [
+      "run",
+      "--jobs",
+      "1",
+      "--target",
+      "native",
+      "--release",
+      "--deny-warn",
+      "tools/record_task_toolchain.mbtx",
+      "P2-06.03",
+      prefix + "-toolchain.json",
+    ]),
+  )
+  let host = preflight(
+    reuse_saved,
+    prefix + "-host-command.json",
+    "powershell.exe",
+    [
+      "-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors,Architecture | ConvertTo-Json -Depth 10 -Compress",
+    ],
+  )
+  guard @json.parse(@fs.read_file(prefix + "-c-audit.json").text())
+    is {
+      "exit_code": Number(0.0, ..),
+      "complete_definitions": Number(37.0, ..),
+      "source_sha256_output": String(audited_sha),
+      ..
+    } else {
+    abort("successful preflight C audit absent")
+  }
+  let current_c = @shell.Cmd("certutil.exe", [
+    "-hashfile", "_build/native/release/build/bench/regexp_captures_main/regexp_captures_main.c",
+    "SHA256",
+  ]).output()
+  current_c.check()
+  assert_eq(digest(current_c.stdout()), digest(audited_sha))
+  let fingerprints = freeze(prefix, executable)
+  let rounds : Array[Json] = []
+  let mut raw_samples = 0
+  for round in 1..<=2 {
+    let families = if round == 1 {
+      ["plain", "unique", "duplicate"]
+    } else {
+      ["duplicate", "unique", "plain"]
+    }
+    let modes = if round == 1 {
+      ["legacy", "u", "v"]
+    } else {
+      ["v", "u", "legacy"]
+    }
+    let sizes = if round == 1 { [1, 32, 1024] } else { [1024, 32, 1] }
+    for family in families {
+      for mode in modes {
+        for groups in sizes {
+          let output = record(
+            prefix + "-timing-\{round}-\{family}-\{mode}-\{groups}-command.json",
+            executable,
+            ["time", family, mode, groups.to_string(), "300"],
+          )
+          let report = @json.parse(output.trim().to_owned())
+          guard report
+            is {
+              "family": String(actual_family),
+              "mode": String(actual_mode),
+              "groups": Number(actual_groups, ..),
+              "source_bytes": Number(bytes, ..),
+              "measurements": Array(measurements),
+              ..
+            } else {
+            abort("actual timing report missing")
+          }
+          assert_eq(actual_family, family)
+          assert_eq(actual_mode, mode)
+          assert_eq(actual_groups, groups.to_double())
+          assert_eq(measurements.length(), 2)
+          for measurement in measurements {
+            guard measurement
+              is {
+                "name": String(name),
+                "unit": String("microseconds"),
+                "warmups": Number(20.0, ..),
+                "raw_samples": Array(samples),
+                "statistics": {
+                  "count": Number(300.0, ..),
+                  "median": Number(median, ..),
+                  ..
+                },
+                ..
+              } else {
+              abort("raw samples absent")
+            }
+            assert_eq(samples.length(), 300)
+            raw_samples += samples.length()
+            println(
+              "round=\{round} family=\{family} mode=\{mode} bytes=\{bytes} groups=\{groups} \{name} median-us=\{median}",
+            )
+          }
+          @fs.write_file(
+            prefix + "-timing-\{round}-\{family}-\{mode}-\{groups}.json",
+            report.stringify(indent=2),
+            create_mode=CreateNew,
+          )
+          rounds.push({
+            "round": round,
+            "family": family,
+            "mode": mode,
+            "groups": groups,
+            "report": report,
+          })
+        }
+      }
+    }
+  }
+  assert_eq(raw_samples, 32400)
+  ignore(
+    record(prefix + "-memory-command.json", "moon", [
+      "run",
+      "--jobs",
+      "1",
+      "--target",
+      "native",
+      "--release",
+      "--deny-warn",
+      "tools/measure_regexp_captures_memory.mbtx",
+      executable,
+      prefix + "-memory.json",
+    ]),
+  )
+  guard @json.parse(@fs.read_file(prefix + "-memory.json").text())
+    is { "distinct_pids": Number(36.0, ..), "records": Array(memory), .. } else {
+    abort("complete distinct-PID lifecycle measurement missing")
+  }
+  assert_eq(memory.length(), 36)
+  ignore(
+    record(prefix + "-inputs-check-command.json", "moon", [
+      "run",
+      "--jobs",
+      "1",
+      "--target",
+      "native",
+      "--release",
+      "--deny-warn",
+      "tools/verify_measured_inputs.mbtx",
+      prefix + "-measured-inputs.json",
+      prefix + "-inputs-check.json",
+    ]),
+  )
+  @fs.write_file(
+    prefix + "-acceptance.json",
+    (
+      {
+        "task": "P2-06.03",
+        "passed": true,
+        "preflight_resumed": reuse_saved,
+        "native_commands": sequence.length(),
+        "debug_tests": debug_count,
+        "release_tests": release_count,
+        "fixed_cases": 2247,
+        "fixed_capture_checks": 1824,
+        "fixed_vm_matches": 2206,
+        "generated_cases": 24576,
+        "generated_capture_checks": 24576,
+        "generated_vm_matches": 22976,
+        "spec_explained_vm_false_positives": 1600,
+        "unexplained_vm_divergences": 0,
+        "complete_c_definitions": 37,
+        "raw_samples": raw_samples,
+        "timing_rounds": rounds.length(),
+        "distinct_memory_pids": 36,
+        "measured_inputs": fingerprints,
+        "unchanged_inputs": fingerprints.length(),
+        "host_cpu": @json.parse(host),
+        "rounds": rounds,
+        "boundary": "Current capture/name/modifier grammar with owning native results; properties/v classes/parser integration continue under .04-.07. Separate families/modes/sizes and two reversed-order rounds, 300 raw samples and 20 warmups per operation. C definitions and all frozen source/fixture/toolchain/executable inputs are rechecked. Retained Validation results differ from transient NameStore/frame peaks; pages are not object counts. Dynamic CPU/RC/allocator and cross-system acceptance continue under P8.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "P2-06.03 acceptance passed: \{debug_count} debug/release tests, 32400 raw samples, 36 memory PIDs, \{fingerprints.length()} unchanged inputs",
+  )
+}

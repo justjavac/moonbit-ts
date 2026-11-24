@@ -1,0 +1,364 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+fn digest(output : String) -> String {
+  for line in output.split("\n") {
+    let value = line.trim().to_owned()
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      return value.to_lower()
+    }
+  }
+  abort("SHA256 output missing")
+}
+
+///|
+fn check_measurement(measurement : Json) -> Unit raise {
+  guard measurement
+    is {
+      "name": String(name),
+      "unit": String("microseconds"),
+      "warmups": Number(20.0, ..),
+      "raw_samples": Array(raw),
+      "statistics": {
+        "count": Number(300.0, ..),
+        "min": Number(minimum, ..),
+        "median": Number(median, ..),
+        "p95": Number(p95, ..),
+        "p99": Number(p99, ..),
+        "max": Number(maximum, ..),
+        ..
+      },
+      ..
+    } else {
+    fail("complete timing observation absent")
+  }
+  assert_true(name is ("validate-core" | "validate-observe-release"))
+  assert_eq(raw.length(), 300)
+  let values : Array[Double] = []
+  for item in raw {
+    guard item is Number(value, ..) else { fail("non-numeric sample") }
+    assert_true(value.is_finite() && value >= 0.0)
+    values.push(value)
+  }
+  values.sort()
+  assert_eq(minimum, values[0])
+  assert_eq(median, values[149] + (values[150] - values[149]) / 2.0)
+  assert_eq(p95, values[284])
+  assert_eq(p99, values[296])
+  assert_eq(maximum, values[299])
+}
+
+///|
+fn memory_value(record : Json, key : String, pid : Double) -> Double raise {
+  guard record is Object(fields) &&
+    fields.get(key)
+    is Some(
+      {
+        "Id": Number(actual_pid, ..),
+        "WorkingSet64": Number(working, ..),
+        "PrivateMemorySize64": Number(private_bytes, ..),
+        "PeakWorkingSet64": Number(peak, ..),
+        ..
+      },
+    ) else {
+    fail("PID memory counters absent")
+  }
+  assert_eq(actual_pid, pid)
+  assert_true(working >= 0.0 && private_bytes >= 0.0 && peak >= working)
+  private_bytes
+}
+
+///|
+/// Independently recompute raw quantiles and inspect current C/source/PID evidence.
+async fn main {
+  guard @env.args()[1:] is [prefix] else {
+    abort("review_regexp_captures <existing-evidence-prefix>")
+  }
+  guard @json.parse(@fs.read_file(prefix + "-acceptance.json").text())
+    is {
+      "task": String("P2-06.03"),
+      "passed": True,
+      "native_commands": Number(22.0, ..),
+      "debug_tests": Number(debug, ..),
+      "release_tests": Number(release, ..),
+      "fixed_cases": Number(2247.0, ..),
+      "generated_cases": Number(24576.0, ..),
+      "unexplained_vm_divergences": Number(0.0, ..),
+      "raw_samples": Number(32400.0, ..),
+      "distinct_memory_pids": Number(36.0, ..),
+      "measured_inputs": Array(inputs),
+      "unchanged_inputs": Number(input_count, ..),
+      "rounds": Array(rounds),
+      ..
+    } else {
+    abort("complete capture acceptance absent")
+  }
+  assert_eq(debug, release)
+  assert_true(debug > 794.0)
+  assert_eq(input_count, inputs.length().to_double())
+  assert_eq(rounds.length(), 54)
+  let combinations : Map[String, Unit] = Map([])
+  let source_lengths : Map[String, Double] = Map([])
+  let checksums : Map[String, Json] = Map([])
+  for item in rounds {
+    guard item
+      is {
+        "round": Number(round, ..),
+        "family": String(family),
+        "mode": String(mode),
+        "groups": Number(groups, ..),
+        "report": {
+          "family": String(actual_family),
+          "mode": String(actual_mode),
+          "groups": Number(actual_groups, ..),
+          "captures": Number(captures, ..),
+          "source_bytes": Number(bytes, ..),
+          "measurements": Array(measurements),
+          ..
+        },
+        ..
+      } else {
+      abort("complete timing round absent")
+    }
+    assert_true(round is (1.0 | 2.0))
+    assert_true(family is ("plain" | "unique" | "duplicate"))
+    assert_true(mode is ("legacy" | "u" | "v"))
+    assert_true(groups is (1.0 | 32.0 | 1024.0))
+    assert_eq(actual_family, family)
+    assert_eq(actual_mode, mode)
+    assert_eq(actual_groups, groups)
+    assert_eq(captures, groups)
+    assert_true(bytes > 0.0)
+    let key = family + ":" + mode + ":" + groups.to_string()
+    let unique = round.to_string() + ":" + key
+    assert_false(combinations.contains(unique))
+    combinations.set(unique, ())
+    match source_lengths.get(key) {
+      None => source_lengths.set(key, bytes)
+      Some(previous) => assert_eq(bytes, previous)
+    }
+    assert_eq(measurements.length(), 2)
+    let names : Map[String, Unit] = Map([])
+    for measurement in measurements {
+      check_measurement(measurement)
+      guard measurement is { "name": String(name), "checksum": checksum, .. } else {
+        abort("timing checksum absent")
+      }
+      assert_false(names.contains(name))
+      names.set(name, ())
+      match checksums.get(key) {
+        None => checksums.set(key, checksum)
+        Some(previous) => assert_eq(checksum, previous)
+      }
+    }
+  }
+  assert_eq(combinations.length(), 54)
+  guard @json.parse(@fs.read_file(prefix + "-memory.json").text())
+    is { "distinct_pids": Number(36.0, ..), "records": Array(memory), .. } else {
+    abort("complete memory report absent")
+  }
+  assert_eq(memory.length(), 36)
+  let pids : Map[Int32, Unit] = Map([])
+  let memory_keys : Map[String, Unit] = Map([])
+  let memory_summary : Array[Json] = []
+  for record in memory {
+    guard record
+      is {
+        "round": Number(round, ..),
+        "family": String(family),
+        "mode": String(mode),
+        "groups": Number(groups, ..),
+        "retained_count": Number(count, ..),
+        "pid": Number(pid, ..),
+        "exit_code": Number(0.0, ..),
+        "ack": {
+          "retained_results": Number(retained_count, ..),
+          "captures_each": Number(captures, ..),
+          "source_bytes": Number(bytes, ..),
+          ..
+        },
+        ..
+      } else {
+      abort("retained/released evidence absent")
+    }
+    assert_true(round is (1.0 | 2.0))
+    assert_true(groups is (1.0 | 1024.0))
+    assert_eq(count, if groups == 1.0 { 16384.0 } else { 64.0 })
+    assert_eq(retained_count, count)
+    assert_eq(captures, groups)
+    assert_false(pids.contains(pid.to_int()))
+    pids.set(pid.to_int(), ())
+    let key = family + ":" + mode + ":" + groups.to_string()
+    assert_eq(source_lengths.get(key), Some(bytes))
+    let unique = round.to_string() + ":" + key
+    assert_false(memory_keys.contains(unique))
+    memory_keys.set(unique, ())
+    let baseline = memory_value(record, "baseline", pid)
+    let retained = memory_value(record, "retained", pid)
+    let after_release = memory_value(record, "after_release", pid)
+    memory_summary.push({
+      "round": round,
+      "family": family,
+      "mode": mode,
+      "groups": groups,
+      "retained_results": count,
+      "private_delta_bytes": retained - baseline,
+      "after_release_private_delta_bytes": after_release - baseline,
+    })
+  }
+  assert_eq(pids.length(), 36)
+  assert_eq(memory_keys.length(), 36)
+  let c_path = "_build/native/release/build/bench/regexp_captures_main/regexp_captures_main.c"
+  let c = @fs.read_file(c_path).text()
+  guard @json.parse(@fs.read_file(prefix + "-c-audit.json").text())
+    is {
+      "exit_code": Number(0.0, ..),
+      "complete_definitions": Number(37.0, ..),
+      "source_sha256_output": String(audited_sha),
+      "definitions": Array(definitions),
+      "grammar_and_partition_self_recursion": False,
+      "complete_memory_definitions": Number(8.0, ..),
+      "original_input_retained_through_post_snapshot_validation": True,
+      ..
+    } else {
+    abort("actual C audit missing")
+  }
+  assert_eq(definitions.length(), 37)
+  for item in definitions {
+    guard item is { "text": String(body), .. } else { abort("C body missing") }
+    assert_true(c.contains(body))
+    assert_true(body.has_suffix("\n}\n"))
+  }
+  let mut c_found = false
+  for item in inputs {
+    guard item
+      is {
+        "path": String(path),
+        "bytes": Number(bytes, ..),
+        "sha256": String(expected),
+        ..
+      } else {
+      abort("frozen input absent")
+    }
+    assert_eq(@fs.read_file(path).binary().length().to_double(), bytes)
+    let output = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+    output.check()
+    assert_eq(digest(output.stdout()), expected, msg=path)
+    if path == c_path {
+      assert_eq(digest(audited_sha), expected)
+      c_found = true
+    }
+  }
+  assert_true(c_found)
+  @fs.write_file(
+    prefix + "-review.json",
+    (
+      {
+        "task": "P2-06.03",
+        "passed": true,
+        "acceptance": prefix + "-acceptance.json",
+        "current_sha256_matches": inputs.length(),
+        "complete_definitions_match_current_c": 37,
+        "measured_c_matches_audit": true,
+        "raw_quantile_checks": 108,
+        "raw_samples": 32400,
+        "timing_combinations": 54,
+        "distinct_memory_pids": pids.length(),
+        "memory_summary": memory_summary,
+        "boundary": "Single-executor review of actual command, raw quantile, current input/C and acknowledged PID evidence. Captures/names/modifier grammar only; no inferred transient live-object, allocation, matching or cross-system completion.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "P2-06.03 review passed: \{inputs.length()} inputs, 37 complete C definitions, 108 raw quantile checks, 36 independent PIDs",
+  )
+}
+
+///|
+fn sample_measurement() -> Json {
+  let raw : Array[Json] = Array::makei(300, index => @json.to_json(index))
+  {
+    "name": "validate-core",
+    "unit": "microseconds",
+    "warmups": 20,
+    "raw_samples": raw,
+    "statistics": {
+      "count": 300,
+      "min": 0,
+      "median": 149.5,
+      "p95": 284,
+      "p99": 296,
+      "max": 299,
+    },
+  }
+}
+
+///|
+test "review rejects changed raw timing and incorrect quantiles" {
+  let valid = sample_measurement()
+  check_measurement(valid)
+  guard valid is Object(fields) && fields.get("raw_samples") is Some(Array(raw)) else {
+    fail("test fixture absent")
+  }
+  raw[0] = @json.to_json(1000)
+  assert_true(
+    try {
+      check_measurement(valid)
+      false
+    } catch {
+      _ => true
+    },
+  )
+  let invalid = sample_measurement()
+  guard invalid is Object(fields) &&
+    fields.get("statistics") is Some(Object(stats)) else {
+    fail("test statistics absent")
+  }
+  stats.set("p99", @json.to_json(297))
+  assert_true(
+    try {
+      check_measurement(invalid)
+      false
+    } catch {
+      _ => true
+    },
+  )
+}
+
+///|
+test "review rejects incorrect sample counts and units" {
+  let invalid = sample_measurement()
+  guard invalid is Object(fields) else { fail("test observation absent") }
+  fields.set("unit", @json.to_json("milliseconds"))
+  assert_true(
+    try {
+      check_measurement(invalid)
+      false
+    } catch {
+      _ => true
+    },
+  )
+  let invalid = sample_measurement()
+  guard invalid is Object(fields) &&
+    fields.get("raw_samples") is Some(Array(raw)) else {
+    fail("test samples absent")
+  }
+  ignore(raw.pop())
+  assert_true(
+    try {
+      check_measurement(invalid)
+      false
+    } catch {
+      _ => true
+    },
+  )
+}

@@ -1,0 +1,187 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+fn complete(source : String, marker : String) -> String raise {
+  let lines = source.split("\n").map(line => line.to_owned()).to_array()
+  let mut seen = 0
+  for index, line in lines {
+    if line.has_prefix("static ") && line.contains(marker) {
+      seen += 1
+      if seen == 1 {
+        continue
+      }
+      let result = StringBuilder()
+      for pos in index..<lines.length() {
+        result.write_string(lines[pos] + "\n")
+        if lines[pos] == "}" {
+          return result.to_string()
+        }
+      }
+    }
+  }
+  fail("complete definition absent: " + marker)
+}
+
+///|
+/// Compile actual capture-state ABI and preserve complete current functions.
+async fn main {
+  guard @env.args()[1:] is [path] else {
+    abort("audit_regexp_captures_c <new-report.json>")
+  }
+  assert_false(@fs.exists(path))
+  let source_path = "_build/native/release/build/bench/regexp_captures_main/regexp_captures_main.c"
+  let source = @fs.read_file(source_path).text()
+  let assertions =
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp11RegExpInput) == 24, "input ABI");
+    #|_Static_assert(sizeof(struct _M0TP49justjavac2ts8internal12regexpbudget6Budget) == 24, "budget ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp10GroupFrame) == 16, "frame ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp6Engine) == 104, "engine ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp9NameStore) == 72, "name store ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp11Alternative) == 16, "alternative ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp9NameEntry) == 16, "entry ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp9Partition) == 12, "partition ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp12NamedCapture) == 12, "capture ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp14NamedReference) == 12, "reference ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp14ExclusiveSplit) == 16, "split ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp16RegExpDiagnostic) == 12, "diagnostic ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6regexp16RegExpValidation) == 56, "result ABI");
+    #|
+  let probe = "_build/p2-06-03-size-probe.c"
+  @fs.write_file(probe, source + "\n" + assertions)
+  let compiler = "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe"
+  let arguments = [
+    "/nologo",
+    "/c",
+    "/O2",
+    "/std:c11",
+    "/utf-8",
+    "/MT",
+    "/IC:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/include",
+    "/IC:/Program Files (x86)/Windows Kits/10/include/10.0.26100.0/ucrt",
+    "/IC:/Program Files (x86)/Windows Kits/10/include/10.0.26100.0/shared",
+    "/IC:/Program Files (x86)/Windows Kits/10/include/10.0.26100.0/um",
+    "/I" + @env.get_env_var("MOON_HOME").unwrap() + "/include",
+    "/Fo_build/p2-06-03-size-probe.obj",
+    probe,
+  ]
+  let output = @shell.Cmd(compiler, arguments).output()
+  let definitions : Array[Json] = []
+  for
+    marker in [
+      "regexp8validate(", "6Engine7grammar(", "6Engine7prepass(", "6Engine16character__class(",
+      "6Engine10quantifier(", "6Engine16greater__decimal(", "6Engine6escape(", "6Engine10fixed__hex(",
+      "6Engine5octal(", "6Engine4read(", "6Engine4peek(", "6Engine9ascii__at(", "6Engine5enter(",
+      "6Engine5leave(", "6Engine6charge(", "6Engine4stop(", "6Engine11group__name(",
+      "6Engine12name__scalar(", "6Engine9modifiers(", "9NameStore3new(", "9NameStore6intern(",
+      "9NameStore11alternative(", "9NameStore13prepare__path(", "9NameStore5split(",
+      "9NameStore6insert(", "9NameStore17register__capture(", "9NameStore9reference(",
+      "9NameStore6finish(",
+    ] {
+    let body = complete(source, marker)
+    if marker is ("6Engine7grammar(" | "9NameStore6insert(") {
+      assert_eq(body.split(marker).to_array().length(), 2)
+    }
+    definitions.push({
+      "marker": marker,
+      "text": body,
+      "direct_malloc": body.contains("moonbit_malloc("),
+    })
+  }
+  let timing = complete(source, "regexp__captures__main4time(")
+  definitions.push({ "marker": "probe time", "text": timing })
+  let lines = source.split("\n").to_array()
+  let mut memory_definitions = 0
+  let mut checked_terminal_input = false
+  for index, line in lines {
+    if !line.has_prefix("static ") ||
+      !line.contains("regexp__captures__main6memory") {
+      continue
+    }
+    let mut defined = false
+    for pos in (index + 1)..<(index + 20).min(lines.length()) {
+      if lines[pos].has_suffix(");") {
+        break
+      }
+      if lines[pos].has_suffix(") {") {
+        defined = true
+        break
+      }
+    }
+    if !defined {
+      continue
+    }
+    let out = StringBuilder()
+    for pos in index..<lines.length() {
+      out.write_string(lines[pos].to_owned() + "\n")
+      if lines[pos] == "}" {
+        break
+      }
+    }
+    let body = out.to_string()
+    assert_true(body.has_suffix("\n}\n"))
+    if body.contains("switch (Moonbit_object_tag(") {
+      let terminal = body.split("case 0: {").to_array()[1]
+        .split("case 1: {")
+        .to_array()[0]
+      assert_true(terminal.contains("regexp11RegExpInput"))
+      assert_true(terminal.contains("8validate("))
+      checked_terminal_input = true
+    }
+    definitions.push({ "marker": line.to_owned(), "text": body })
+    memory_definitions += 1
+  }
+  assert_eq(memory_definitions, 8)
+  assert_true(checked_terminal_input)
+  assert_eq(definitions.length(), 37)
+  let hash = @shell.Cmd("certutil.exe", ["-hashfile", source_path, "SHA256"]).output()
+  hash.check()
+  let command : Array[String] = [compiler, ..arguments]
+  @fs.write_file(
+    path,
+    (
+      {
+        "task": "P2-06.03",
+        "backend": "native",
+        "source": source_path,
+        "source_bytes": @fs.read_file(source_path).binary().length(),
+        "source_sha256_output": hash.stdout(),
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+        "assertions": assertions,
+        "definitions": definitions,
+        "complete_definitions": definitions.length(),
+        "input_bytes": 24,
+        "budget_bytes": 24,
+        "frame_bytes": 16,
+        "engine_bytes": 104,
+        "name_store_bytes": 72,
+        "alternative_bytes": 16,
+        "name_entry_bytes": 16,
+        "partition_bytes": 12,
+        "capture_bytes": 12,
+        "reference_bytes": 12,
+        "split_bytes": 16,
+        "diagnostic_bytes": 12,
+        "result_bytes": 56,
+        "grammar_and_partition_self_recursion": false,
+        "complete_memory_definitions": memory_definitions,
+        "original_input_retained_through_post_snapshot_validation": checked_terminal_input,
+        "boundary": "Actual release C and MSVC ABI assertions; complete bodies retain real errors/allocation/release. Scalars and compact record buffers are owning arrays; sizeof excludes headers/backing capacity. No exact allocation count, matching, bridge or cross-system result is inferred.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  output.check()
+  println(
+    "regexp-captures native ABI frame16 engine104 store72 result56 complete-definitions=\{definitions.length()} memory-definitions=8 original-input-retained-through-q=true",
+  )
+}

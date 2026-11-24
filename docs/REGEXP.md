@@ -43,7 +43,7 @@ Span为SourceText自身视图中的半开UTF-8 byte范围，排除literal delimi
 
 WorkLimit、DepthLimit、CaptureLimit表示资源停止，InvalidCharge/InvalidLeave表示内部契约失败。配置错误在公开入口映射到RegExpInputError::InvalidLimits；语言错误由诊断结果表示。共享预算类型不由facade转出。
 
-以下入口已在.02实施中通过严格native检查和窄测试；完整grammar仍按.03～.07验收：
+以下入口已在.02通过完整native验收；命名规则当前实施与验收见[REGEXP_CAPTURES.md](REGEXP_CAPTURES.md)，完整grammar仍按.04～.07推进：
 
 ```mbt nocheck
 validate(
@@ -54,7 +54,7 @@ validate(
 ) -> RegExpValidation raise RegExpInputError
 ```
 
-三个资源限额由调用者明确提供。公开结果持有input、Valid/Invalid/Limited/Unsupported状态、诊断、实际work、capture count与peak depth；`RegExpValidation::input/status/diagnostics/work/captures/peak_depth`由regexp包拥有，facade转出并提供`validate_regexp`。Unsupported是逐项实施时的能力状态，不能被消费者当成Valid或语法错误；命名组/引用、properties、v classes分别在.03～.05关闭，完整validator验收时移除该临时状态。parser接入.07才提供当前剩余预算并把实际work计入Context::charge。
+三个资源限额由调用者明确提供。公开结果持有input、Valid/Invalid/Limited/Unsupported状态、诊断、实际work、capture count与peak depth；`RegExpValidation::input/status/diagnostics/work/captures/peak_depth`由regexp包拥有，facade转出并提供`validate_regexp`。Unsupported是逐项实施时的能力状态，不能被消费者当成Valid或语法错误；.03源码已关闭命名组/引用的Unsupported路径，properties、v classes分别在.04/.05关闭，完整validator验收时移除该临时状态。parser接入.07才提供当前剩余预算并把实际work计入Context::charge。
 
 每个读取pass、UTF-16 pending unit、栈动作、reference处理、名字与属性比较都收费。前向capture预扫描和完整grammar校验分别计算成本；验证不会展开巨大quantifier、执行pattern或为每个字符分配通用AST节点。输入/栈/记录的实际C表示、容量与动态分配需由原件测量证明。
 
@@ -81,7 +81,7 @@ raw非BMP字符、显式surrogate escape与成对escape区分UTF-16单位/code p
 
 同名group根据22.2.1.1和MightBothParticipate判断，保留disjunction/alternative的整数身份与祖先关系。不同alternative的允许重复和能同时参与的拒绝分别有独立正负期望，处理成本有work上界。
 
-2025 modifier grammar只接受i/m/s，可分别enable/disable。单侧无`-`的空modifier对应普通`(?:...)`；有`-`时两侧不可同时为空。各侧不得重复，同一字母不可同时出现在两侧。`(?i-:...)`和`(?-i:...)`按该固定grammar允许，未知字母、双侧重复和`(?-:...)`拒绝。Frame保存并恢复当前modifier事实，u/v模式不随这些modifier改变。
+2025 modifier grammar只接受i/m/s，可分别enable/disable。单侧无`-`的空modifier对应普通`(?:...)`；有`-`时两侧不可同时为空。各侧不得重复，同一字母不可同时出现在两侧。`(?i-:...)`和`(?-i:...)`按该固定grammar允许，未知字母、双侧重复和`(?-:...)`拒绝。当前入口只验证grammar，i/m/s不改变这里的语法参数；enable/disable位在group头验证，group栈恢复结构上下文，u/v字符模式保持输入值。匹配时的flag环境不由此入口构造。
 
 ### Unicode与v sets
 

@@ -15,6 +15,22 @@ priv struct Engine {
   mut pending_start : Int32
   mut has_names : Bool
   mut peak : Int32
+  mut names : NameStore?
+  mut current_path : Int32
+  mut next_owner : Int32
+}
+
+///|
+fn Engine::name_store(self : Engine) -> NameStore {
+  match self.names {
+    Some(store) => store
+    None => {
+      let store = NameStore::new()
+      self.names = Some(store)
+      self.current_path = 0
+      store
+    }
+  }
 }
 
 ///|
