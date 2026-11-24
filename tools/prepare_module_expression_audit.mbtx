@@ -1,0 +1,92 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+}
+----
+
+///|
+fn replace_all(text : String, old : String, new : String) -> String {
+  let output = StringBuilder()
+  for part in text.split(old); first = true {
+    if !first {
+      output.write_string(new)
+    }
+    output.write_string(part.to_owned())
+    continue false
+  } nobreak {
+    output.to_string()
+  }
+}
+
+///|
+/// Register the new task without changing historical task layout assumptions.
+async fn main {
+  let path = "tools/audit_ast_v2_c.mbtx"
+  let original = @fs.read_file(path).text()
+  assert_false(original.contains("module_expression_layout"))
+  let mut text = replace_all(original, "\r\n", "\n")
+  text = replace_all(text, "| \"p2-05-03\")", "| \"p2-05-03\" | \"p2-05-04\")")
+  text = replace_all(
+    text, "task == \"p2-05-03\"", "task is (\"p2-05-03\" | \"p2-05-04\")",
+  )
+  text = replace_all(
+    text, "let records : Array[Json] = []", "let context_size = if task == \"p2-05-04\" { 248 } else { 232 }\n  let records : Array[Json] = []",
+  )
+  text = replace_all(text, "Context) == 232", "Context) == \\{context_size}")
+  text = replace_all(
+    text, "\"context_bytes\": 232", "\"context_bytes\": context_size",
+  )
+  text = replace_all(
+    text, "\"schema_version\": 19", "\"schema_version\": if task == \"p2-05-04\" { 20 } else { 19 }",
+  )
+  text = text.replace(
+    old="body.contains(\"->$23\") && body.contains(\"->$24\")",
+    new="if task == \"p2-05-04\" { body.contains(\"->$26\") && body.contains(\"->$27\") } else { body.contains(\"->$23\") && body.contains(\"->$24\") }",
+  )
+  let anchor = "\n    if task is (\"p2-05-03\" | \"p2-05-04\") {"
+  guard text.contains(anchor) else {
+    abort("export full-definition audit anchor absent")
+  }
+  assert_eq(text.split(anchor).to_array().length(), 2)
+  let additions =
+    #|    if task == "p2-05-04" && name is ("frontend" | "cli") {
+    #|      for marker in [
+    #|        "_M0FP39justjavac2ts3ast22checked__import__phase(",
+    #|        "_M0MP39justjavac2ts3ast4Tree13import__phase(",
+    #|        "_M0MP39justjavac2ts3ast11ImportPhase2id(",
+    #|        "_M0MP39justjavac2ts3ast16ImportAttributes2id(",
+    #|        "_M0MP39justjavac2ts6parser7Context14module__second(",
+    #|        "_M0MP39justjavac2ts6parser7Context21static__import__phase(",
+    #|        "_M0MP39justjavac2ts6parser7Context20check__import__phase(",
+    #|        "_M0MP39justjavac2ts6parser7Context24module__argument__anchor(",
+    #|        "_M0MP39justjavac2ts6parser7Context26starts__module__attributes(",
+    #|        "_M0MP39justjavac2ts6parser7Context18import__expression(",
+    #|        "_M0MP39justjavac2ts6parser7Context14meta__property(",
+    #|        "_M0MP39justjavac2ts7codegen7Printer18import__expression(",
+    #|        "_M0MP39justjavac2ts7codegen7Printer14meta__property(",
+    #|      ] {
+    #|        let body = function_body(source, marker)
+    #|        if marker.contains("ImportPhase2id(") || marker.contains("ImportAttributes2id(") {
+    #|          assert_false(body.contains("moonbit_malloc("))
+    #|        }
+    #|        excerpts.push({"marker":marker,"has_direct_malloc":body.contains("moonbit_malloc("),"text":body})
+    #|      }
+    #|    }
+  text = text.replace(old=anchor, new="\n" + additions + anchor)
+  let layout_anchor = "\"export_layout\":"
+  guard text.contains(layout_anchor) else {
+    abort("export layout record absent")
+  }
+  text = text.replace(
+    old=layout_anchor,
+    new=(
+      #|"module_expression_layout": if task == "p2-05-04" { {"schema_version":20,"node_kinds":81,"hot_bytes":16,"phase_word":2,"phase_ids":[0,1,2],"attribute_presence_ids":[0,1,2],"context_bytes":context_size,"arguments_bytes":40,"grammar_frame_bytes":grammar_frame_size,"parser_state_bytes":parser_state_size,"parser_checkpoint_bytes":parser_checkpoint_size,"abi_checked":true} } else { Json::null() },
+      #|      "export_layout":
+    ),
+  )
+  @fs.write_file(path, text)
+  println(
+    "Registered module expression full C definitions and task-specific Context ABI",
+  )
+}

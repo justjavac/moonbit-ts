@@ -41,6 +41,7 @@ pub using @ast {
   type TemplateRole,
   type VariableKind,
   type ImportAttributes,
+  type ImportPhase,
   type NodeSlot,
   type AstError,
   ASYNC,
@@ -93,7 +94,13 @@ pub using @ast {type Lang, type SourceType}
 
 ///|
 /// Owning parser results and explicitly versioned grammar profiles.
-pub using @parser {type ResourceManagement, type ParseResult}
+pub using @parser {
+  type ResourceManagement,
+  type SourcePhaseImports,
+  type DeferredImports,
+  type ImportAssertions,
+  type ParseResult,
+}
 
 ///|
 /// Native prototype parse and print entry points.

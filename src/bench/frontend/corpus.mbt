@@ -46,7 +46,17 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
       0x5245534f55524345UL
     } else {
       0UL
-    })
+    }) ^
+    (
+      (match result.source_phase {
+        Disabled => 0UL
+        Tc39V1 => 1UL
+        YukuV1 => 2UL
+      }) <<
+      40
+    ) ^
+    (if result.deferred_imports == Tc39V1 { 1UL << 42 } else { 0UL }) ^
+    (if result.import_assertions == Legacy2021 { 1UL << 43 } else { 0UL })
   for index in 0..<tree.node_count() {
     let id = @ts.NodeId::from_index(index).unwrap()
     let kind = try! tree.kind(id)
@@ -55,6 +65,10 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
     hash = (hash ^ span.start.to_uint64()) * 0x100000001b3UL
     hash = (hash ^ span.end.to_uint64()) * 0x100000001b3UL
     hash = (hash ^ (try! tree.flags(id)).to_uint64()) * 0x100000001b3UL
+    if kind is (ImportDeclaration | ImportExpression) {
+      hash = (hash ^ (try! tree.import_phase(id)).id().to_uint64()) *
+        0x100000001b3UL
+    }
     for child in 0..<(try! tree.child_count(id)) {
       hash = (hash ^ (try! tree.child_at(id, child)).raw().to_uint64()) *
         0x100000001b3UL
@@ -82,14 +96,7 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
         hash = (hash ^ specifiers.start().to_uint64()) * 0x100000001b3UL
         hash = (hash ^ specifiers.length().to_uint64()) * 0x100000001b3UL
         hash = (hash ^ source.raw().to_uint64()) * 0x100000001b3UL
-        match attributes {
-          Absent => hash = (hash ^ 0UL) * 0x100000001b3UL
-          Present(entries) => {
-            hash = (hash ^ 1UL) * 0x100000001b3UL
-            hash = (hash ^ entries.start().to_uint64()) * 0x100000001b3UL
-            hash = (hash ^ entries.length().to_uint64()) * 0x100000001b3UL
-          }
-        }
+        hash = export_attribute_hash(hash, attributes)
       }
       Program(body, lang, source_type) => {
         if lang != result.lang || source_type != result.source_type {
@@ -252,8 +259,8 @@ fn export_attribute_hash(
 ) -> UInt64 {
   match attributes {
     Absent => (hash ^ 0UL) * 0x100000001b3UL
-    Present(entries) => {
-      let hash = (hash ^ 1UL) * 0x100000001b3UL
+    Present(entries) | LegacyAssert(entries) => {
+      let hash = (hash ^ attributes.id().to_uint64()) * 0x100000001b3UL
       let hash = (hash ^ entries.start().to_uint64()) * 0x100000001b3UL
       (hash ^ entries.length().to_uint64()) * 0x100000001b3UL
     }

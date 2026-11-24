@@ -36,11 +36,37 @@ async fn main {
       seen[path] = ()
     }
   }
+  assert_true(task.iter().all(c => c is ('a'..<='z' | '0'..<='9' | '-')))
+  let manifest_path = "docs/evidence/" + task + "-input-paths.json"
+  if !seen.contains(manifest_path) {
+    paths.push(manifest_path)
+  }
+  @fs.write_file(
+    manifest_path,
+    @json.to_json(paths).stringify(indent=2),
+    create_mode=CreateNew,
+  )
   let arguments = [
     "run", "--jobs", "1", "--target", "native", "--release", "tools/snapshot_evidence.mbtx",
-    task, ..paths,
+    task, "--paths-from", manifest_path,
   ]
   let output = @shell.Cmd("moon", arguments).output()
+  let command : Array[String] = ["moon", ..arguments]
+  @fs.write_file(
+    "docs/evidence/" + task + "-snapshot-third-command.json",
+    (
+      {
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  if output.exit_code() != 0 {
+    println(output.stdout())
+    println(output.stderr())
+  }
   output.check()
   println(output.stdout())
   println(

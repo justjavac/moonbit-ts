@@ -1,5 +1,5 @@
 ///|
-/// A presence-preserving standard attributes result returned inline with its end.
+/// A syntax/presence-preserving attributes result returned inline with its end.
 #valtype
 priv struct ParsedAttributes {
   attributes : @ast.ImportAttributes
@@ -7,22 +7,44 @@ priv struct ParsedAttributes {
 }
 
 ///|
-/// Parse only the standard with clause, allowing line breaks before its keyword.
+/// Detect standard with or an exact legacy assert without an intervening newline.
+fn Context::starts_module_attributes(self : Context) -> Bool {
+  self.current.kind == KwWith ||
+  (
+    self.current.kind == KwAssert &&
+    !self.current.newline_before() &&
+    (self.current.flags & @lexer.HAS_ESCAPE) == 0U
+  )
+}
+
+///|
+/// Parse standard with and explicitly versioned legacy assert in shared scratch.
 fn Context::module_attributes(
   self : Context,
   previous_end : Int32,
 ) -> ParsedAttributes raise {
-  if self.current.kind != KwWith {
+  if !self.starts_module_attributes() {
     return { attributes: Absent, end: previous_end, }
   }
   let keyword = self.current
-  if !self.expect(KwWith, "'with'") {
+  let legacy = keyword.kind == KwAssert
+  if legacy && self.import_assertions == Disabled {
+    self.error(UnsupportedModuleExtension, keyword.span)
+  }
+  if !self.expect(keyword.kind, if legacy { "'assert'" } else { "'with'" }) {
     self.advance()
   }
   let empty = @ast.IndexRange::checked(0, 0, 0).unwrap()
   let opening = self.current
   if !self.expect(LeftBrace, "'{'") {
-    return { attributes: Present(empty), end: keyword.span.end, }
+    return {
+      attributes: if legacy {
+        LegacyAssert(empty)
+      } else {
+        Present(empty)
+      },
+      end: keyword.span.end,
+    }
   }
   let base = self.scratch.length()
   let keys = self.parameter_scratch.length()
@@ -102,6 +124,11 @@ fn Context::module_attributes(
   }
   self.validate_import_attribute_keys(keys)
   self.parameter_scratch.truncate(keys)
-  let attributes = @ast.ImportAttributes::Present(self.list(base))
+  let entries = self.list(base)
+  let attributes : @ast.ImportAttributes = if legacy {
+    LegacyAssert(entries)
+  } else {
+    Present(entries)
+  }
   { attributes, end, }
 }

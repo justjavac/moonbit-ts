@@ -87,6 +87,8 @@ async fn main {
     ["root-goals"] => ("p2-05-01", "P2-05.01", "root-goals", [1, 4, 32], 2401)
     ["imports"] => ("p2-05-02", "P2-05.02", "imports", [1, 32, 1024], 121)
     ["exports"] => ("p2-05-03", "P2-05.03", "exports", [1, 32, 1024], 143)
+    ["module-expressions"] =>
+      ("p2-05-04", "P2-05.04", "module-expressions", [1, 32, 1024], 93)
     _ =>
       abort(
         "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",
@@ -190,7 +192,13 @@ async fn main {
     }
   }
   assert_eq(pools.length(), 30)
-  let fixed_nodes = if profile == "exports" { 12 } else { 1 }
+  let fixed_nodes = if profile == "exports" {
+    12
+  } else if profile == "module-expressions" {
+    13
+  } else {
+    1
+  }
   let text = StringBuilder()
   text.write_string(
     "# \{task} 实际 native 语法基准\n\nWindows x64 / MSVC。生成真实 JS 在计时前，profile 由 task 指定；每组 \{nodes_per_group} nodes。每组合池化两进程的 200 个样本，未裁剪，median 偶数中点、p95/p99 nearest rank。单位 microseconds；batch10 包含十次实际 parse/consume/release。\n\n| Groups | Nodes | Tokens | Scenario | Median us | p95 us | p99 us |\n| ---: | ---: | --- | --- | ---: | ---: | ---: |\n",
@@ -277,7 +285,8 @@ async fn main {
       | "p2-04-05"
       | "p2-05-01"
       | "p2-05-02"
-      | "p2-05-03") {
+      | "p2-05-03"
+      | "p2-05-04") {
       suffix
     } else {
       ""
@@ -300,7 +309,7 @@ async fn main {
   }
   assert_eq(
     probes.length(),
-    if profile is ("root-goals" | "imports" | "exports") {
+    if profile is ("root-goals" | "imports" | "exports" | "module-expressions") {
       3
     } else {
       2
@@ -314,7 +323,8 @@ async fn main {
   text.write_string(
     "\nCore 在观察/释放前停表；complete 包含语义字段消费和释放，不能混为同一吞吐。Token 表关闭/打开分别记录。实际 ABI 与静态调用/临时表示见该 task 的 C audit；未宣称无分配 parser。OS allocator 可能保留释放后的页面。完整 JS 与 regexp pattern grammar 待后续门禁，不按本语料推导跨编译器或跨系统比值。\n",
   )
-  let actual_toolchain : Json = if profile is ("imports" | "exports") {
+  let actual_toolchain : Json = if profile
+    is ("imports" | "exports" | "module-expressions") {
     @json.parse(@fs.read_file("docs/evidence/\{task}-toolchain.json").text())
   } else if profile == "root-goals" {
     @json.parse(@fs.read_file("docs/evidence/p2-05-01-toolchain.json").text())
@@ -334,6 +344,11 @@ async fn main {
   if profile == "exports" {
     text.write_string(
       "\n本次exports成功Module语料每组143nodes，加单个default async generator和Program共12nodes；1/32/1024groups为155/4588/146444nodes。每组15named、4star/namespace、8specifiers、6attributes与2显式空with；所有source/optional/presence/ID/roles/raw/spans/tables由完整observer消费。两轮60组统计保留；parse-print-consume-release仅消费输出字节并释放，不额外执行完整AST checksum。工具链来自本次隔离记录；增长、轮次、tails、释放残留须在P8动态分析，不从混合median或静态C推导收敛收益。\n",
+    )
+  }
+  if profile == "module-expressions" {
+    text.write_string(
+      "\n本项使用固定YukuV1 source、TC39V1 defer与Legacy2021 assert组合。每组93nodes与三个固定prefix bindings加Program共13nodes；最大1024groups为95245nodes/528124bytes。包含静态与动态phase、assert/with、import.meta、function/arrow、class field/static block和NoIn参数岛。SourcePhase在现有hot word中，实际ABI与源码在C报告。全部6000未裁剪样本、60per-round统计和六独立进程保留；不同语料/场景/轮次的median不构成优化对照。\n",
     )
   }
   let result : Json = {

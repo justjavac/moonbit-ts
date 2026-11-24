@@ -72,7 +72,9 @@ async fn main {
       "tools/freeze_import_inputs.mbtx", "tools/lock_export_fixtures.mbtx", "tools/probe_exports.mbtx",
       "tools/update_export_schema_tests.mbtx", "tools/verify_export_node_reference.mbtx",
       "tools/prepare_export_audit.mbtx", "tools/capture_export_optional_failure.mbtx",
-      "tools/verify_exports.mbtx", "tools/freeze_export_inputs.mbtx",
+      "tools/verify_exports.mbtx", "tools/freeze_export_inputs.mbtx", "tools/lock_module_proposals.mbtx",
+      "tools/probe_module_expressions.mbtx", "tools/migrate_module_extensions.mbtx",
+      "tools/check_module_expressions.mbtx", "tools/prepare_module_expression_audit.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
@@ -112,6 +114,10 @@ async fn main {
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/lock_export_fixtures.mbtx",
+      "--check",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/lock_module_proposals.mbtx",
       "--check",
     ],
   ]

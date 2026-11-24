@@ -1,5 +1,19 @@
 ///|
-/// Compare complete standard JS import snapshots and the native role distinctions.
+/// Compare an independent phase value without interpreting the input source.
+fn verify_import_phase(
+  tree : @ast.Tree,
+  id : @ast.NodeId,
+  expected : Json,
+) -> Unit raise {
+  match tree.import_phase(id) {
+    Evaluate => assert_true(expected is Null)
+    Source => assert_eq(expected, @json.to_json("source"))
+    Defer => assert_eq(expected, @json.to_json("defer"))
+  }
+}
+
+///|
+/// Compare complete JS import snapshots and the native role/phase distinctions.
 fn verify_import_node(
   result : @parser.ParseResult,
   id : @ast.NodeId,
@@ -12,7 +26,7 @@ fn verify_import_node(
         "type", "start", "end", "specifiers", "source", "attributes", "phase",
       ])
       same_span(expected, tree.span(id), "ImportDeclaration")
-      assert_true(value["phase"] is Null)
+      verify_import_phase(tree, id, value["phase"])
       list_nodes(result, specifiers, value["specifiers"])
       verify_node(result, source, value["source"])
       match attributes {
@@ -20,7 +34,8 @@ fn verify_import_node(
           assert_true(
             value["attributes"] is Array(entries) && entries.is_empty(),
           )
-        Present(entries) => list_nodes(result, entries, value["attributes"])
+        Present(entries) | LegacyAssert(entries) =>
+          list_nodes(result, entries, value["attributes"])
       }
     }
     ImportDefaultSpecifier(binding) | ImportNamespaceSpecifier(binding) => {

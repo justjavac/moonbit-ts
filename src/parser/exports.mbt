@@ -319,7 +319,7 @@ fn Context::export_named_clause(
     end = value.end
     value.attributes
   } else {
-    if self.current.kind == KwWith {
+    if self.starts_module_attributes() {
       self.error(InvalidExportAttributes, self.current.span)
       end = self.module_tail(self.current.span.start)
     }

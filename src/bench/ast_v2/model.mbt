@@ -167,8 +167,8 @@ pub fn fingerprint(tree : @ast.Tree) -> UInt64 {
         specifiers.length().to_uint64() * 131UL +
         (match attributes {
           Absent => 0UL
-          Present(entries) =>
-            1UL +
+          Present(entries) | LegacyAssert(entries) =>
+            attributes.id().to_uint64() +
             entries.start().to_uint64() * 17161UL +
             entries.length().to_uint64() * 2248091UL
         })
@@ -199,6 +199,10 @@ pub fn fingerprint(tree : @ast.Tree) -> UInt64 {
       _ => 0UL
     }
     hash = (hash ^ payload) * 1099511628211UL
+    if kind is (ImportDeclaration | ImportExpression) {
+      hash = (hash ^ (try! tree.import_phase(id)).id().to_uint64()) *
+        1099511628211UL
+    }
     hash = (hash ^ kind.id().to_uint64()) * 1099511628211UL
     hash = (hash ^ (try! tree.flags(id)).to_uint64()) * 1099511628211UL
     hash = (hash ^ span.start.to_uint64()) * 1099511628211UL
@@ -223,8 +227,8 @@ fn export_slot(slot : @ast.NodeSlot) -> UInt64 {
 fn export_attribute_payload(attributes : @ast.ImportAttributes) -> UInt64 {
   match attributes {
     Absent => 0UL
-    Present(entries) =>
-      1UL +
+    Present(entries) | LegacyAssert(entries) =>
+      attributes.id().to_uint64() +
       entries.start().to_uint64() * 131UL +
       entries.length().to_uint64() * 17161UL
   }

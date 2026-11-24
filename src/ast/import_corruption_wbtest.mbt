@@ -36,7 +36,7 @@ test "import storage rejects invalid records presence reserved slots ranges role
         0U,
         InvalidPayload,
       ),
-      (original.p0, 2U, 0U, InvalidPayload),
+      (original.p0, 3U, 0U, InvalidPayload),
       (original.p0, original.p1, 1U, InvalidPayload),
     ] {
     tree.hot[index] = { ..original, p0, p1, p2, }

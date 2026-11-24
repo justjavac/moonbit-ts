@@ -349,21 +349,9 @@ fn Printer::expression(
     }
     AssignmentPattern(left, right) =>
       self.pattern_default(left, right, span.end, parent)
-    ImportExpression(source, options) => {
-      self.write(b"import(")
-      self.expression(source, 2)
-      if options is Some(options) {
-        self.write(if self.compact { b"," } else { b", " })
-        self.expression(options, 2)
-      }
-      self.comments_before(span.end)
-      self.write(b")")
-    }
-    MetaProperty(meta, property) => {
-      self.expression(meta, 0)
-      self.write(b".")
-      self.expression(property, 0)
-    }
+    ImportExpression(source, options) =>
+      self.import_expression(id, source, options, span.end)
+    MetaProperty(meta, property) => self.meta_property(id, meta, property)
     ArrayExpression(elements) => self.array(elements, span.end)
     ArrayPattern(elements) => self.array(elements, span.end)
     ObjectExpression(properties) => self.object(properties, span.end)

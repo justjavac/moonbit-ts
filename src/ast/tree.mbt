@@ -384,7 +384,7 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
       1 +
       (match attributes {
         Absent => 0
-        Present(entries) => entries.length()
+        Present(entries) | LegacyAssert(entries) => entries.length()
       })
     ExportNamedDeclaration(declaration, specifiers, source, attributes) =>
       if declaration is Present(_) {
@@ -394,7 +394,7 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
         (if source is Present(_) { 1 } else { 0 }) +
         (match attributes {
           Absent => 0
-          Present(entries) => entries.length()
+          Present(entries) | LegacyAssert(entries) => entries.length()
         })
       }
     ExportAllDeclaration(exported, _, attributes) =>
@@ -402,7 +402,7 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
       1 +
       (match attributes {
         Absent => 0
-        Present(entries) => entries.length()
+        Present(entries) | LegacyAssert(entries) => entries.length()
       })
     FunctionDeclaration(name, types, parameters, return_type, _)
     | FunctionExpression(name, types, parameters, return_type, _) =>
@@ -692,7 +692,7 @@ pub fn Tree::child_at(
         self.list_at(specifiers, index)
       } else if index == specifiers.length() {
         source
-      } else if attributes is Present(entries) {
+      } else if attributes is (Present(entries) | LegacyAssert(entries)) {
         self.list_at(entries, index - specifiers.length() - 1)
       } else {
         raise InvalidRange

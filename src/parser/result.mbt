@@ -12,6 +12,9 @@ pub struct ParseResult {
   lang : Lang
   source_type : SourceType
   resource_management : ResourceManagement
+  source_phase : SourcePhaseImports
+  deferred_imports : DeferredImports
+  import_assertions : ImportAssertions
   priv diagnostics : Array[@diagnostics.Diagnostic]
   priv tokens : Array[@lexer.Token]
   priv comments : Array[@lexer.Comment]
@@ -29,6 +32,9 @@ pub fn ParseResult::from_tree(
   lang? : Lang,
   source_type? : SourceType,
   resource_management~ : ResourceManagement = Disabled,
+  source_phase~ : SourcePhaseImports = Disabled,
+  deferred_imports~ : DeferredImports = Disabled,
+  import_assertions~ : ImportAssertions = Disabled,
   diagnostics~ : ArrayView[@diagnostics.Diagnostic] = [],
   tokens~ : ArrayView[@lexer.Token] = [],
   comments~ : ArrayView[@lexer.Comment] = [],
@@ -45,6 +51,9 @@ pub fn ParseResult::from_tree(
     lang: root_lang,
     source_type: root_goal,
     resource_management,
+    source_phase,
+    deferred_imports,
+    import_assertions,
     diagnostics: diagnostics.to_owned(),
     tokens: tokens.to_owned(),
     comments: comments.to_owned(),

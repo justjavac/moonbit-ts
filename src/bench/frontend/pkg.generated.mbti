@@ -51,6 +51,8 @@ pub fn head_resource_corpus(Int32) -> Bytes?
 
 pub fn import_corpus(Int32) -> Bytes?
 
+pub fn module_expression_corpus(Int32) -> Bytes?
+
 pub fn object_method_corpus(Int32) -> Bytes?
 
 pub fn operator_corpus(Int32) -> Bytes?
@@ -75,7 +77,7 @@ pub fn template_corpus(Int32) -> Bytes?
 pub struct Retained {
   // private fields
 }
-pub fn Retained::Retained(@source.SourceText, source_type? : @ast.SourceType, resource_management? : @parser.ResourceManagement, comments? : @lexer.CommentPolicy, tokens? : Bool) -> Self
+pub fn Retained::Retained(@source.SourceText, source_type? : @ast.SourceType, resource_management? : @parser.ResourceManagement, source_phase? : @parser.SourcePhaseImports, deferred_imports? : @parser.DeferredImports, import_assertions? : @parser.ImportAssertions, comments? : @lexer.CommentPolicy, tokens? : Bool) -> Self
 pub fn Retained::checksum(Self) -> UInt64?
 pub fn Retained::load(Self) -> Unit
 pub fn Retained::release(Self) -> Unit

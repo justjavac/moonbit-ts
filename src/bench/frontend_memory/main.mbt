@@ -7,8 +7,51 @@ async fn command(expected : Byte) -> Unit {
 ///|
 async fn main {
   let args = @env.args()
-  let (file, comments, tokens, source_type, resource_management) = match
+  let (parse_args, source_phase, deferred_imports, import_assertions) = match
     args[1:] {
+    [
+      file,
+      comments,
+      tokens,
+      goal,
+      resource,
+      source_version,
+      defer_version,
+      assert_version,
+    ] => {
+      let source_phase : @ts.SourcePhaseImports = match source_version {
+        "off" => Disabled
+        "tc39-v1" => Tc39V1
+        "yuku-v1" => YukuV1
+        _ => abort("invalid memory source-phase version")
+      }
+      let deferred_imports : @ts.DeferredImports = match defer_version {
+        "off" => Disabled
+        "tc39-v1" => Tc39V1
+        _ => abort("invalid memory deferred-import version")
+      }
+      let import_assertions : @ts.ImportAssertions = match assert_version {
+        "off" => Disabled
+        "legacy-2021" => Legacy2021
+        _ => abort("invalid memory assertion version")
+      }
+      (
+        [file, comments, tokens, goal, resource],
+        source_phase,
+        deferred_imports,
+        import_assertions,
+      )
+    }
+    remaining =>
+      (
+        remaining.to_owned(),
+        @ts.SourcePhaseImports::Disabled,
+        @ts.DeferredImports::Disabled,
+        @ts.ImportAssertions::Disabled,
+      )
+  }
+  let (file, comments, tokens, source_type, resource_management) = match
+    parse_args[:] {
     [file, comments, tokens] =>
       (
         file,
@@ -52,6 +95,9 @@ async fn main {
     source,
     source_type~,
     resource_management~,
+    source_phase~,
+    deferred_imports~,
+    import_assertions~,
     comments=policy,
     tokens~,
   )

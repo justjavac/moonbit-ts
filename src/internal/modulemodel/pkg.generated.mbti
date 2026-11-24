@@ -1,0 +1,26 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/ts/internal/modulemodel"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn generate() -> Array[Case]
+
+// Errors
+
+// Types and methods
+pub struct Case {
+  family : Int32
+  source : Bytes
+  expected : @json.Json
+  module_only : Bool
+  supported_tc39 : Bool
+  attribute_syntax : String
+}
+pub fn Case::for_goal(Self, is_module~ : Bool) -> @json.Json
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,102 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Freeze current complete module sources, evidence, toolchain and actual executables.
+async fn main {
+  let paths : Array[String] = [
+    "docs/MODULE_EXPRESSIONS.md", "docs/evidence/P2-05.04.md", "README.md", "examples/module-expressions.module.js",
+    "tools/freeze_module_expression_inputs.mbtx", "tools/verify_module_expressions.mbtx",
+    "tools/verify_module_node_reference.mbtx", "docs/evidence/p2-05-04-toolchain.json",
+    "docs/evidence/p2-05-04-before-cli.json", "docs/evidence/p2-05-04-after-cli-final.json",
+    "docs/evidence/p2-05-04-fixed-reference-final.json", "docs/evidence/p2-05-04-node-reference.json",
+    "docs/evidence/p2-05-04-c-audit-final.json", "docs/evidence/p2-05-04-native-verification-final.json",
+    "docs/evidence/p2-05-04-native-debug-final.json", "docs/evidence/p2-05-04-native-release-final.json",
+    "docs/evidence/p2-05-04-readiness.json", "docs/evidence/p2-05-04-measurement-boundaries.md",
+    "docs/evidence/p2-05-04-fixtures.json", "bench/fixtures/p2-05-04-1.js", "bench/fixtures/p2-05-04-32.js",
+    "bench/fixtures/p2-05-04-1024.js", "tools/_build/verify_module_expressions.mbtx/native/release/build/single/single.exe",
+  ]
+  guard @env.get_env_var("MOON_HOME") is Some(directory) else {
+    abort("isolated compiler required")
+  }
+  for
+    relative in [
+      "bin/moon.exe", "bin/moonc.exe", "bin/moonfmt.exe", "bin/moonrun.exe", "include/moonbit.h",
+      "lib/core/moon.mod", "lib/core/internal/os_string/moon.pkg", "lib/core/async/external_loop_integration/moon.pkg",
+    ] {
+    paths.push(directory + "/" + relative)
+  }
+  let source_lock = "third_party/yuku_imports/manifest.json"
+  paths.push(source_lock)
+  guard @json.parse(@fs.read_file(source_lock).text())
+    is { "files": Array(files), .. } else {
+    abort("whole module source lock absent")
+  }
+  for file in files {
+    guard file is { "path": String(path), .. } else {
+      abort("whole source path absent")
+    }
+    paths.push(path)
+  }
+  let proposal_lock = "third_party/module_proposals/manifest.json"
+  paths.push(proposal_lock)
+  guard @json.parse(@fs.read_file(proposal_lock).text())
+    is { "features": Array(features), .. } else {
+    abort("proposal lock absent")
+  }
+  for feature in features {
+    guard feature is { "files": Array(files), .. } else {
+      abort("proposal files absent")
+    }
+    for file in files {
+      guard file is { "path": String(path), .. } else {
+        abort("proposal file path absent")
+      }
+      paths.push(path)
+    }
+  }
+  for
+    arguments in [
+      ["diff", "--name-only", "--", "src", "tools"],
+      ["ls-files", "--others", "--exclude-standard", "--", "src", "tools"],
+    ] {
+    let output = @shell.Cmd("git", arguments).output()
+    output.check()
+    for line in output.stdout().split("\n") {
+      let path = line.trim().to_owned()
+      if path != "" {
+        paths.push(path)
+      }
+    }
+  }
+  let arguments = [
+    "run", "--jobs", "1", "--target", "native", "--release", "tools/freeze_frontend_inputs.mbtx",
+    "p2-05-04-measured", "docs/evidence/p2-05-03-measured-hashes.json", ..paths,
+  ]
+  let output = @shell.Cmd("moon", arguments).output()
+  let command : Array[String] = ["moon", ..arguments]
+  @fs.write_file(
+    "docs/evidence/p2-05-04-freeze-frontend-third-command.json",
+    (
+      {
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  if output.exit_code() != 0 {
+    println(output.stdout())
+    println(output.stderr())
+  }
+  output.check()
+  println(output.stdout())
+}

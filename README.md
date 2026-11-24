@@ -8,9 +8,10 @@
 - Span、NodeId 和 IndexRange 检查边界与溢出；NodeRef 检查文件及版本。
 - 内联 AST 热记录 16 B、span 冷列 8 B、共享 extras；finish 发布后只读，builder 别名不能继续修改。
 - 根包重导出非 internal 公共类型；原生 CLI、测试与错误用例随每个实现任务验证，实际计数见 [PROGRESS](PROGRESS.md)。
-- AST 当前实现81种typed nodes、50个共享operator positions与source-order fields。Schema19在静态import73～77后追加四类export78～81，保留已有IDs和16B热记录/8B span布局；static import使用共享五word extras，named/star export使用六/四word记录，default/specifier直接保存child IDs。Export可选节点用内联NodeSlot区分Absent/child0，attributes保留显式空with。类、字段与方法各使用三个直接热槽，static block直接保存语句range；function/arrow/anonymous method value复用八word extras，ASYNC/GENERATOR在function flags。新增功能的实际验收状态见PROGRESS。
+- AST当前实现81种typed nodes、50个共享operator positions与source-order fields。Schema20保留static import73～77/export78～81和所有旧IDs；phase使用import declaration/expression现有第三热word，热记录16B/span8B、static import五word extras、named/star export六/四word records保持。NodeSlot保留Absent/child0，ImportAttributes保留缺失、显式空with和LegacyAssert。Class字段/方法使用直接热槽，static block使用statement range，function/arrow复用八word records；实际验收见PROGRESS。
 - [静态import与attributes](docs/IMPORTS.md)已接入side-effect、default、named、namespace及组合、raw/cooked字符串和标准`with`。只在Module最外层声明；局部binding和canonical重复属性检查、恢复、预算与printer共享紧凑AST，`Absent`与`Present(empty)`保留显式空属性。验收记录见[P2-05.02](docs/evidence/P2-05.02.md)，示例：[imports.module.js](examples/imports.module.js)。
-- [静态export](docs/EXPORTS.md)已实现并验收named/local、default expression/function/class、star/namespace reexport、字符串导出名、声明组合及标准with属性。Module顶层许可、Reference/Name角色、匿名default身份和分组、恢复/事务/consumer均随738debug/release、176完整C、6000samples/六PID/660测量期不变指纹通过，原件见[P2-05.03](docs/evidence/P2-05.03.md)，示例：[exports.module.js](examples/exports.module.js)。时间波动/动态profiling、跨声明引用绑定、扩展语法继续P8/P4/P2-05.04。
+- [静态export](docs/EXPORTS.md)已实现并验收named/local、default expression/function/class、star/namespace reexport、字符串导出名、声明组合及标准with属性。Module顶层许可、Reference/Name角色、匿名default身份和分组、恢复/事务/consumer均随738debug/release、176完整C、6000samples/六PID/660测量期不变指纹通过，原件见[P2-05.03](docs/evidence/P2-05.03.md)，示例：[exports.module.js](examples/exports.module.js)。时间波动/动态profiling、跨声明引用绑定继续P8/P4；版本化扩展见下项。
+- [模块表达式与扩展](docs/MODULE_EXPRESSIONS.md)已验收dynamic import/import.meta、source/defer的静态/动态阶段、Legacy2021 assert及独立配置。`SourcePhaseImports`支持Disabled/Tc39V1/YukuV1；`DeferredImports`支持Disabled/Tc39V1；`ImportAssertions`支持Disabled/Legacy2021，全部默认关闭。完整目标/frame/回滚、独立30000checks/30000RT、762native debug/release、202完整C记录、6000原始samples/六PID/724测量期指纹已通过，见[P2-05.04](docs/evidence/P2-05.04.md)，示例：[module-expressions.module.js](examples/module-expressions.module.js)。Yuku source options/属性与锁定TC39文本分别配置；当前最大95245nodes/528124bytes的core median off/on67.08795/72.861ms，complete134.9159/138.5357ms，tails/页面残留继续P8。
 - Parser/printer 支持 ordinary primary、Boolean/null/this/BigInt/regexp lexical goals、全部 50 operator positions、conditional/sequence、members/calls/spread/new/optional chain、array/object/template/tagged template、meta/import、await/yield 与对象 methods/accessors/super properties；既有 assignment/template/postfix/collection/operator/regexp 固定与生成检查继续验收。Private/class scope、regexp pattern 与完整 JS/TS grammar 按阶段推进。
 - 词法 schema v3 登记 158 个 token、85 words、七种目标与 Unicode 17.0.0；literals / JSX / 253 XHTML entities、decoded UInt16 按需缓存、bounded checkpoint、完整登记范围差分与 native 基准已接入。
 - G1 快照的手写 lexer / 前端覆盖率为 98.63% / 95.40%；扩展后的完整 parser coverage 在 G2 重新验收，生成表单独核对。具体支持与后续 grammar 责任见 [lexer 能力矩阵](docs/LEXER_CAPABILITIES.md)。
@@ -57,9 +58,10 @@ moon run --release --target native src/cmd/main -- print examples/class-headers.
 moon run --release --target native src/cmd/main -- print examples/class-fields.js --source-type script
 moon run --release --target native src/cmd/main -- print examples/class-methods.js --source-type script
 moon run --release --target native src/cmd/main -- print examples/class-stage.js --source-type script --compact
+moon run --jobs 1 --release --target native src/cmd/main -- print examples/module-expressions.module.js --source-phase yuku-v1 --deferred-imports tc39-v1 --import-assertions legacy-2021
 ```
 
-构建命令会输出实际可执行文件路径。当前验收使用隔离的moon 0.1.20261119 / moonc v0.10.21+dee3bb8d7-nightly（11月18日compiler/core），[实际工具链记录](docs/evidence/p2-05-02-toolchain.json)包含执行版本、SHA256和当前默认安装的差异；[toolchain.lock.json](toolchain.lock.json)保留原始基线。内存算法只使用core，CLI与维护工具使用固定0.22.4的MoonBit async native I/O。
+构建命令会输出实际可执行文件路径。当前验收使用隔离的moon 0.1.20261119 / moonc v0.10.21+dee3bb8d7-nightly（11月18日compiler/core），[实际工具链记录](docs/evidence/p2-05-04-toolchain.json)包含执行版本、SHA256和当前默认安装的差异；[toolchain.lock.json](toolchain.lock.json)保留原始基线。check/test/build/run使用--jobs 1；内存算法只使用core，CLI与维护工具使用固定0.22.4的MoonBit async native I/O。
 
 ## 实施与证据
 

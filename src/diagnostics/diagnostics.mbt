@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 25U
+pub const SCHEMA_VERSION : UInt32 = 26U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -77,6 +77,9 @@ pub(all) enum Code {
   InvalidExportDeclaration
   InvalidExportReference
   InvalidExportAttributes
+  UnsupportedModuleExtension
+  InvalidSourceImportSpecifier
+  InvalidDeferredImportSpecifier
 }
 
 ///|
@@ -154,6 +157,9 @@ pub fn Code::id(self : Code) -> UInt32 {
     InvalidExportDeclaration => 1066U
     InvalidExportReference => 1067U
     InvalidExportAttributes => 1068U
+    UnsupportedModuleExtension => 1069U
+    InvalidSourceImportSpecifier => 1070U
+    InvalidDeferredImportSpecifier => 1071U
   }
 }
 
@@ -224,6 +230,12 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
       "A local export without a from clause must name an identifier reference."
     InvalidExportAttributes =>
       "Export attributes require a from clause and a string module source."
+    UnsupportedModuleExtension =>
+      "This module extension requires an explicit supported version."
+    InvalidSourceImportSpecifier =>
+      "A source import requires exactly one binding and attributes permitted by its version."
+    InvalidDeferredImportSpecifier =>
+      "A deferred import requires exactly one namespace binding."
     DuplicatePrivateName =>
       "A private name can be declared only once, except for a getter/setter pair with matching staticness."
     InvalidStaticArguments =>

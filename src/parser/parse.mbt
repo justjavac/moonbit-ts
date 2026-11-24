@@ -81,11 +81,17 @@ fn empty_tree(
 /// a separately pinned profile and are currently diagnosed.
 /// Syntax failures are diagnostics;
 /// work-budget failures return an empty Program with a structural error.
+/// Source/deferred imports and legacy assert are independently disabled unless
+/// an explicit version is selected; immutable profiles survive every frame and
+/// budget failure. Source Tc39V1 and YukuV1 differ in options/attributes syntax.
 pub fn parse(
   source : @source.SourceText,
   lang~ : Lang,
   source_type~ : SourceType = Module,
   resource_management~ : ResourceManagement = Disabled,
+  source_phase~ : SourcePhaseImports = Disabled,
+  deferred_imports~ : DeferredImports = Disabled,
+  import_assertions~ : ImportAssertions = Disabled,
   comments~ : @lexer.CommentPolicy = Collect,
   tokens~ : Bool = false,
   preserve_parens~ : Bool = true,
@@ -99,6 +105,9 @@ pub fn parse(
       lang~,
       source_type~,
       resource_management~,
+      source_phase~,
+      deferred_imports~,
+      import_assertions~,
       diagnostics=[
         @diagnostics.Diagnostic(UnsupportedLanguage, { start: 0, end: 0, }),
       ],
@@ -110,6 +119,9 @@ pub fn parse(
       lang~,
       source_type~,
       resource_management~,
+      source_phase~,
+      deferred_imports~,
+      import_assertions~,
       diagnostics=[
         @diagnostics.Diagnostic(NodeBudgetExceeded, { start: 0, end: 0, }),
       ],
@@ -121,6 +133,9 @@ pub fn parse(
       lang~,
       source_type~,
       resource_management~,
+      source_phase~,
+      deferred_imports~,
+      import_assertions~,
       diagnostics=[
         @diagnostics.Diagnostic(WorkBudgetExceeded, { start: 0, end: 0, }),
       ],
@@ -156,6 +171,9 @@ pub fn parse(
       lang,
       source_type,
       resource_management,
+      source_phase,
+      deferred_imports,
+      import_assertions,
       preserve_parens,
       max_depth,
       max_steps: max_work - source.length(),
@@ -241,6 +259,9 @@ pub fn parse(
     lang,
     source_type,
     resource_management,
+    source_phase,
+    deferred_imports,
+    import_assertions,
     diagnostics,
     tokens: scanner.tokens().to_owned(),
     comments: scanner.comments().to_owned(),

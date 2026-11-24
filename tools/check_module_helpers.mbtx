@@ -1,0 +1,57 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Typecheck standalone helpers one at a time and preserve real command results.
+async fn main {
+  guard @env.args()[1:] is [path] else {
+    abort("check_module_helpers <new-report.json>")
+  }
+  assert_false(@fs.exists(path))
+  let records : Array[Json] = []
+  for
+    script in [
+      "tools/audit_ast_v2_c.mbtx", "tools/summarize_primary.mbtx", "tools/run_primary_bench.mbtx",
+      "tools/measure_primary_memory.mbtx", "tools/verify_module_node_reference.mbtx",
+      "tools/verify_module_expressions.mbtx", "tools/freeze_module_expression_inputs.mbtx",
+      "tools/freeze_frontend_inputs.mbtx", "tools/snapshot_evidence.mbtx", "tools/run_module_expression_acceptance.mbtx",
+      "tools/capture_native_failure.mbtx", "tools/prepare_module_expression_audit.mbtx",
+      "tools/check_module_helpers.mbtx",
+    ] {
+    let arguments = [
+      "check", "--jobs", "1", "--target", "native", "--deny-warn", script,
+    ]
+    let command : Array[String] = ["moon", ..arguments]
+    println("Checking standalone helper \{script}")
+    let output = @shell.Cmd("moon", arguments).output()
+    records.push({
+      "command": command,
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+    })
+    if output.exit_code() != 0 {
+      @fs.write_file(
+        path,
+        @json.to_json(records).stringify(indent=2),
+        create_mode=CreateNew,
+      )
+      println(output.stdout())
+      println(output.stderr())
+      @env.exit(output.exit_code())
+    }
+  }
+  @fs.write_file(
+    path,
+    @json.to_json(records).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println("Checked \{records.length()} standalone helpers successfully")
+}

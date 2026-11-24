@@ -1,3 +1,5 @@
 # Source and evidence SHA256 records require identical bytes across checkouts.
 # Preserve upstream fixtures and raw measurements without EOL conversion.
 * -text
+# These immutable upstream specifications retain their original whitespace.
+third_party/module_proposals/** -whitespace

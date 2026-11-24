@@ -45,6 +45,8 @@ fn export_attributes(
     Absent
   } else if presence == 1U {
     Present(payload_range(extras, start, length))
+  } else if presence == 2U {
+    LegacyAssert(payload_range(extras, start, length))
   } else {
     raise InvalidPayload
   }
@@ -178,7 +180,7 @@ fn Tree::validate_export(self : Tree, id : NodeId) -> Unit raise AstError {
       if declaration is Present(child) {
         if specifiers.length() != 0 ||
           source is Present(_) ||
-          attributes is Present(_) {
+          attributes is (Present(_) | LegacyAssert(_)) {
           raise InvalidPayload
         }
         let kind = self.kind(child)
@@ -195,7 +197,7 @@ fn Tree::validate_export(self : Tree, id : NodeId) -> Unit raise AstError {
           if kind != StringLiteral && !(recovered && kind == ErrorNode) {
             raise InvalidPayload
           }
-        } else if attributes is Present(_) {
+        } else if attributes is (Present(_) | LegacyAssert(_)) {
           raise InvalidPayload
         }
         for index in 0..<specifiers.length() {
@@ -236,7 +238,7 @@ fn Tree::validate_export_attributes(
   attributes : ImportAttributes,
   recovered : Bool,
 ) -> Unit raise AstError {
-  if attributes is Present(entries) {
+  if attributes is (Present(entries) | LegacyAssert(entries)) {
     for index in 0..<entries.length() {
       let kind = self.kind(self.list_at(entries, index))
       if kind != ImportAttribute && !(recovered && kind == ErrorNode) {
@@ -272,7 +274,7 @@ fn Tree::export_child(
         }
         index -= 1
       }
-      if attributes is Present(entries) {
+      if attributes is (Present(entries) | LegacyAssert(entries)) {
         self.list_at(entries, index)
       } else {
         raise InvalidRange
@@ -288,7 +290,7 @@ fn Tree::export_child(
       if index == 0 {
         return source
       }
-      if attributes is Present(entries) {
+      if attributes is (Present(entries) | LegacyAssert(entries)) {
         self.list_at(entries, index - 1)
       } else {
         raise InvalidRange

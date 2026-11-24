@@ -67,12 +67,14 @@ async fn main {
       (benchmark, cli, "imports", "p2-05-02", "P2-05.02")
     [benchmark, cli, "exports"] =>
       (benchmark, cli, "exports", "p2-05-03", "P2-05.03")
+    [benchmark, cli, "module-expressions"] =>
+      (benchmark, cli, "module-expressions", "p2-05-04", "P2-05.04")
     _ =>
       abort(
         "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads]",
       )
   }
-  let sizes = if mode is ("imports" | "exports") {
+  let sizes = if mode is ("imports" | "exports" | "module-expressions") {
     [1, 32, 1024]
   } else if mode == "primary" {
     [1, 128, 2048]
@@ -122,10 +124,13 @@ async fn main {
     "all-classes" | "root-goals" => 2401
     "imports" => 121
     "exports" => 143
+    "module-expressions" => 93
     "operators" => 167
     _ => 33
   }
   let workload = match mode {
+    "module-expressions" =>
+      "p2-05-04-native-module-expression-and-extension-parser-and-printer-not-full-js"
     "exports" =>
       "p2-05-03-native-static-export-attributes-parser-and-printer-not-full-js"
     "postfix" => "p2-01-05-native-postfix-parser-and-printer-not-full-js"
@@ -237,9 +242,27 @@ async fn main {
           abort("invalid primary benchmark")
         }
         assert_eq(actual_workload, workload)
+        if mode == "module-expressions" {
+          assert_true(
+            result
+            is {
+              "source_phase": String("yuku-v1"),
+              "deferred_imports": String("tc39-v1"),
+              "import_assertions": String("legacy-2021"),
+              ..
+            },
+          )
+        }
         assert_eq(
           nodes,
-          (groups * nodes_per_group + (if mode == "exports" { 12 } else { 1 })).to_double(),
+          (groups * nodes_per_group +
+          (if mode == "exports" {
+            12
+          } else if mode == "module-expressions" {
+            13
+          } else {
+            1
+          })).to_double(),
         )
         assert_eq(measurements.length(), 5)
         for measurement in measurements {
@@ -289,6 +312,11 @@ async fn main {
     ["--source-type", "script"]
   } else if mode is ("heads" | "all-functions") {
     ["--resource-management", "tc39-v1"]
+  } else if mode == "module-expressions" {
+    [
+      "--source-phase", "yuku-v1", "--deferred-imports", "tc39-v1", "--import-assertions",
+      "legacy-2021",
+    ]
   } else {
     []
   }
@@ -307,7 +335,14 @@ async fn main {
   assert_eq(diagnostics.length(), 0)
   assert_eq(
     cli_nodes,
-    (nodes_per_group + (if mode == "exports" { 12 } else { 1 })).to_double(),
+    (nodes_per_group +
+    (if mode == "exports" {
+      12
+    } else if mode == "module-expressions" {
+      13
+    } else {
+      1
+    })).to_double(),
   )
   cli_results.push({
     "arguments": parse_args,
@@ -345,7 +380,9 @@ async fn main {
   let utf8_path = "_build/\{task}-invalid-utf8.js"
   @fs.write_file(
     invalid_path,
-    if mode == "exports" {
+    if mode == "module-expressions" {
+      "import.source(...x);import.defer(a,b,c);import defer x from 'm';import 'm' assert {type:1};debugger;"
+    } else if mode == "exports" {
       "export {class};export * from 1;export {} from 'm' with {type:1};export * from 'm' with {type:'x',type:'y'};debugger;"
     } else if mode == "imports" {
       "import {a as} from 'm';import 'm' with {type:1};import 'm' with {type:'x',type:'y'};debugger;"
@@ -411,7 +448,7 @@ async fn main {
     "raw_timing_samples": 6000,
     "toolchain": @json.parse(
       @fs.read_file(
-        if mode is ("imports" | "exports") {
+        if mode is ("imports" | "exports" | "module-expressions") {
           "docs/evidence/\{task}-toolchain.json"
         } else {
           "toolchain.lock.json"
@@ -423,7 +460,9 @@ async fn main {
     "fixtures": fixtures,
     "records": records,
     "cli_results": cli_results,
-    "boundary": if mode == "exports" {
+    "boundary": if mode == "module-expressions" {
+      "Successful Module/YukuV1-source/TC39V1-defer/Legacy2021-assert corpus. Three unique prefix bindings plus Program add13 nodes, each group adds93 nodes including nine dynamic imports, static phases, both attribute syntaxes, import.meta, function/arrow/class/static-block/NoIn islands. Largest95245 nodes/528124 bytes. Two alternating token rounds, five separate scenarios,6000 untrimmed raw samples. Core stops before observer/release; complete includes observer and release; parse-print-consume-release consumes output bytes without an extra AST checksum. Exact isolated toolchain recorded here. No input execution/resolve or Node product wrapper; dynamic CPU/RC/allocator and cross-system gates remain P8."
+    } else if mode == "exports" {
       "Generated successful Module static exports before timing. Each group has 15 named declarations, four star/namespace declarations, eight specifiers, six ordered attributes and two explicit empty with clauses; a single default async generator adds 11 nodes besides Program. Sizes1/32/1024 yield155/4588/146444 nodes. Two alternating token-policy rounds, five scenarios, 6000 untrimmed samples. Parse-core and print-core observe/release after timing; complete parse and batch10 consume every typed field, optional edge/presence, byte span, raw literal and token/comment table inside timing. Parse-print-consume-release consumes output bytes and releases AST/output, without an additional full AST checksum. No source executes or resolves; toolchain metadata is the verified isolated toolchain. Full JS/TS, dynamic profiles and cross-system acceptance remain later work."
     } else if mode == "imports" {
       "Generated successful native Module imports before timing. Each group has 14 static declarations, 18 specifiers, five ordered attributes and an explicit empty with clause, with unique bindings, raw/cooked Unicode, dynamic imports in a function and import.meta in a class. Source is never resolved or executed. Sizes 1/32/1024, token off/on in two alternating rounds, 6000 untrimmed samples. Parse-core and print-core stop before observation/release; complete and batch10 consume actual fields, presence, raw source and tables and release. Actual isolated toolchain metadata is recorded in this original report; full JS/TS and cross-system ratios remain later work."

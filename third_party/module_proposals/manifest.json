@@ -1,0 +1,167 @@
+{
+  "task": "P2-05.04",
+  "retrieved": "2026-11-24",
+  "default": "All extensions disabled; ECMA-2622025 remains baseline",
+  "features": [
+    {
+      "feature": "source-phase-v1",
+      "repository": "tc39/proposal-source-phase-imports",
+      "commit": "360899f1a810d9d68753ea5e968bad51365ea510",
+      "committed_at": "2026-03-25T16:16:22Z",
+      "files": [
+        {
+          "path": "third_party/module_proposals/source-phase-v1/spec.emu",
+          "upstream_path": "spec.emu",
+          "source_url": "https://raw.githubusercontent.com/tc39/proposal-source-phase-imports/360899f1a810d9d68753ea5e968bad51365ea510/spec.emu",
+          "bytes": 99020,
+          "sha256": "d6b775a1e60f75697da96ec3614495d6ff5affd1877c26756ca3581ceca2ad46",
+          "command": [
+            "gh",
+            "api",
+            "repos/tc39/proposal-source-phase-imports/contents/spec.emu?ref=360899f1a810d9d68753ea5e968bad51365ea510",
+            "--header",
+            "Accept: application/vnd.github.raw+json"
+          ],
+          "exit_code": 0
+        },
+        {
+          "path": "third_party/module_proposals/source-phase-v1/README.md",
+          "upstream_path": "README.md",
+          "source_url": "https://raw.githubusercontent.com/tc39/proposal-source-phase-imports/360899f1a810d9d68753ea5e968bad51365ea510/README.md",
+          "bytes": 8367,
+          "sha256": "e8151c8e6f399eab87a1c23a8be316349b0dd275856473d5dbe007b9c6f97b68",
+          "command": [
+            "gh",
+            "api",
+            "repos/tc39/proposal-source-phase-imports/contents/README.md?ref=360899f1a810d9d68753ea5e968bad51365ea510",
+            "--header",
+            "Accept: application/vnd.github.raw+json"
+          ],
+          "exit_code": 0
+        },
+        {
+          "path": "third_party/module_proposals/source-phase-v1/LICENSE",
+          "upstream_path": "LICENSE",
+          "source_url": "https://raw.githubusercontent.com/tc39/proposal-source-phase-imports/360899f1a810d9d68753ea5e968bad51365ea510/LICENSE",
+          "bytes": 1083,
+          "sha256": "5cafc2e862f87f3db9e5c00eb51dc0029be047ac67b11d865ecc4980d2750e66",
+          "command": [
+            "gh",
+            "api",
+            "repos/tc39/proposal-source-phase-imports/contents/LICENSE?ref=360899f1a810d9d68753ea5e968bad51365ea510",
+            "--header",
+            "Accept: application/vnd.github.raw+json"
+          ],
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "feature": "deferred-v1",
+      "repository": "tc39/proposal-defer-import-eval",
+      "commit": "6fefd29d9698595d4e345fee226c78ecb03e2a25",
+      "committed_at": "2026-11-12T15:50:29Z",
+      "files": [
+        {
+          "path": "third_party/module_proposals/deferred-v1/spec.emu",
+          "upstream_path": "spec.emu",
+          "source_url": "https://raw.githubusercontent.com/tc39/proposal-defer-import-eval/6fefd29d9698595d4e345fee226c78ecb03e2a25/spec.emu",
+          "bytes": 136811,
+          "sha256": "91719ed493a719fd2e9dafc58a5060a5c3461fe2ab61c887a25cbf7dc80c98da",
+          "command": [
+            "gh",
+            "api",
+            "repos/tc39/proposal-defer-import-eval/contents/spec.emu?ref=6fefd29d9698595d4e345fee226c78ecb03e2a25",
+            "--header",
+            "Accept: application/vnd.github.raw+json"
+          ],
+          "exit_code": 0
+        },
+        {
+          "path": "third_party/module_proposals/deferred-v1/README.md",
+          "upstream_path": "README.md",
+          "source_url": "https://raw.githubusercontent.com/tc39/proposal-defer-import-eval/6fefd29d9698595d4e345fee226c78ecb03e2a25/README.md",
+          "bytes": 16056,
+          "sha256": "bd8d5bc5fe2b8a90aa273153ecfe465f10005d484b82754928247f981c233fc7",
+          "command": [
+            "gh",
+            "api",
+            "repos/tc39/proposal-defer-import-eval/contents/README.md?ref=6fefd29d9698595d4e345fee226c78ecb03e2a25",
+            "--header",
+            "Accept: application/vnd.github.raw+json"
+          ],
+          "exit_code": 0
+        },
+        {
+          "path": "third_party/module_proposals/deferred-v1/LICENSE",
+          "upstream_path": "LICENSE",
+          "source_url": "https://raw.githubusercontent.com/tc39/proposal-defer-import-eval/6fefd29d9698595d4e345fee226c78ecb03e2a25/LICENSE",
+          "bytes": 1083,
+          "sha256": "5cafc2e862f87f3db9e5c00eb51dc0029be047ac67b11d865ecc4980d2750e66",
+          "command": [
+            "gh",
+            "api",
+            "repos/tc39/proposal-defer-import-eval/contents/LICENSE?ref=6fefd29d9698595d4e345fee226c78ecb03e2a25",
+            "--header",
+            "Accept: application/vnd.github.raw+json"
+          ],
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "feature": "legacy-assertions-2021",
+      "repository": "tc39/proposal-import-attributes",
+      "commit": "69183bda2ecbac7f7ed71d961d8d8820c56e3c0b",
+      "committed_at": "2021-04-30T17:27:59Z",
+      "files": [
+        {
+          "path": "third_party/module_proposals/legacy-assertions-2021/spec.html",
+          "upstream_path": "spec.html",
+          "source_url": "https://raw.githubusercontent.com/tc39/proposal-import-attributes/69183bda2ecbac7f7ed71d961d8d8820c56e3c0b/spec.html",
+          "bytes": 33956,
+          "sha256": "d0f1daa15f12ddf67c44b896f14841371cfdfe61475c15592e46f63f9288cafa",
+          "command": [
+            "gh",
+            "api",
+            "repos/tc39/proposal-import-attributes/contents/spec.html?ref=69183bda2ecbac7f7ed71d961d8d8820c56e3c0b",
+            "--header",
+            "Accept: application/vnd.github.raw+json"
+          ],
+          "exit_code": 0
+        },
+        {
+          "path": "third_party/module_proposals/legacy-assertions-2021/README.md",
+          "upstream_path": "README.md",
+          "source_url": "https://raw.githubusercontent.com/tc39/proposal-import-attributes/69183bda2ecbac7f7ed71d961d8d8820c56e3c0b/README.md",
+          "bytes": 18274,
+          "sha256": "ef768c447028d70972f27d9de665eff9e8bc4260203800826ed595c9a2aca98f",
+          "command": [
+            "gh",
+            "api",
+            "repos/tc39/proposal-import-attributes/contents/README.md?ref=69183bda2ecbac7f7ed71d961d8d8820c56e3c0b",
+            "--header",
+            "Accept: application/vnd.github.raw+json"
+          ],
+          "exit_code": 0
+        },
+        {
+          "path": "third_party/module_proposals/legacy-assertions-2021/LICENSE",
+          "upstream_path": "LICENSE",
+          "source_url": "https://raw.githubusercontent.com/tc39/proposal-import-attributes/69183bda2ecbac7f7ed71d961d8d8820c56e3c0b/LICENSE",
+          "bytes": 11325,
+          "sha256": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14",
+          "command": [
+            "gh",
+            "api",
+            "repos/tc39/proposal-import-attributes/contents/LICENSE?ref=69183bda2ecbac7f7ed71d961d8d8820c56e3c0b",
+            "--header",
+            "Accept: application/vnd.github.raw+json"
+          ],
+          "exit_code": 0
+        }
+      ]
+    }
+  ],
+  "boundary": "Exact immutable upstream commits and original files. The two current pinned READMEs label Stage3; this records their own text, without claiming global stage or ECMA incorporation. Legacy assertions are explicitly the April2021 syntax rather than current standard with attributes. Grammar facts and native acceptance are validated separately; no npm/Node wrapper or input module execution is introduced."
+}

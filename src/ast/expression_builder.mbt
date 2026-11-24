@@ -457,12 +457,16 @@ pub fn Builder::tagged_template(
 }
 
 ///|
-/// Append dynamic import with a nullable options expression.
+/// Append dynamic import with nullable options and a scalar phase in the hot record.
+///
+/// The parser enforces argument counts for each enabled grammar version; this
+/// constructor validates structural child IDs and keeps Evaluate as default.
 pub fn Builder::import_expression(
   self : Builder,
   source : NodeId,
   options : NodeId?,
   span : @source.Span,
+  phase~ : ImportPhase = Evaluate,
   flags~ : UInt32 = 0U,
 ) -> NodeId raise AstError {
   self.check_room(ImportExpression, flags, span)
@@ -477,7 +481,7 @@ pub fn Builder::import_expression(
       Some(value) => value.raw()
       None => NULL_NODE
     },
-    0U,
+    phase.id(),
     span,
     flags,
   )

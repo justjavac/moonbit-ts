@@ -1,0 +1,326 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+async fn successful(path : String) -> Json {
+  let record = @json.parse(@fs.read_file(path).text())
+  assert_true(record is { "exit_code": Number(0.0, ..), .. }, msg=path)
+  record
+}
+
+///|
+fn test_count(stdout : String) -> Int32 raise {
+  for line in stdout.split("\n") {
+    let line = line.trim().to_owned()
+    if line.has_prefix("Total tests: ") {
+      let count = @string.parse_int(
+        line.split(",").to_array()[0][13:].to_owned(),
+      )
+      assert_eq(line, "Total tests: \{count}, passed: \{count}, failed: 0.")
+      return count
+    }
+  }
+  fail("full native test summary absent")
+}
+
+///|
+/// Verify executed module behavior, full native modes/C units and optional samples.
+async fn main {
+  let (readiness, path) = match @env.args()[1:] {
+    [path] => (false, path)
+    ["--readiness", path] => (true, path)
+    _ => abort("verify_module_expressions [--readiness] <new-report.json>")
+  }
+  assert_false(@fs.exists(path))
+  let base = "docs/evidence/p2-05-04-"
+  let evidence : Array[String] = []
+  let mut native_tests = 0
+  for mode in ["debug", "release"] {
+    let file = base + "native-" + mode + "-final.json"
+    guard successful(file)
+      is { "stdout": String(stdout), "command": Array(command), .. } else {
+      abort("native test record incomplete")
+    }
+    assert_true(command.contains(@json.to_json("native")))
+    assert_eq(command.contains(@json.to_json("--release")), mode == "release")
+    let count = test_count(stdout)
+    assert_true(count >= 762)
+    if native_tests == 0 {
+      native_tests = count
+    } else {
+      assert_eq(native_tests, count)
+    }
+    for
+      marker in [
+        "module-static-config sources=8 policies=576", "module-dynamic sources=14 policies=672",
+        "module-invalid disabled=5 malformed-sources=24 malformed-policies=96", "module-assertions valid=11 invalid-boundaries=6",
+        "module-frames ordinary-policies=96 module-islands=3", "module-frame-errors suspension-homeobject-policies=21 meta-goals=9 new-target-goals=3",
+        "module-owning-metadata profiles=12 stops=48 adoptions=48", "module-transaction whole-sources=4 goals=3 composite-rewinds=12",
+        "module-arrow-keys distinct=12 cross-profile-misses=36", "module-ast variants=18",
+        "module-builder atomic-invalid-couplings=8", "module-storage phase-corruptions=6 restored-trees=6",
+        "module-printer sources=21 semantic-round-trips=168 fixed-points=168", "module-recovery complete-sources=20 policies=480 exact-anchors=960",
+        "module-budgets owning-stops=15", "module-exact-diagnostics cases=9 byte-intervals=9",
+        "module-transaction-fuzz sources=2 bytes=", "independent-module-model families=16 combinations=4000 distinct=1960 exact-checks=30000 semantic-round-trips=30000 strict-accepts=2800 strict-rejections=1200",
+        "module-oracle expected-mutations=5 rejections=5", "module-corpus groups=1024 tokens=false bytes=528124 nodes=95245",
+      ] {
+      assert_true(stdout.contains(marker), msg=marker)
+    }
+    evidence.push(file)
+  }
+  guard @json.parse(
+      @fs.read_file(base + "native-verification-final.json").text(),
+    )
+    is Array(sequence) &&
+    sequence.length() == 19 else {
+    abort("full19 native sequence absent")
+  }
+  for entry in sequence {
+    assert_true(entry is { "exit_code": Number(0.0, ..), .. })
+  }
+  for
+    name in [
+      "after-cli-final-command.json", "fixed-reference-final-command.json", "node-reference-command.json",
+      "c-audit-final-command.json", "toolchain-command.json",
+    ] {
+    ignore(successful(base + name))
+    evidence.push(base + name)
+  }
+  guard @json.parse(@fs.read_file(base + "after-cli-final.json").text())
+    is { "records": Array(after), "whole_sources": Number(6.0, ..), .. } else {
+    abort("complete module CLI report absent")
+  }
+  assert_eq(after.length(), 18)
+  for row in after {
+    guard row
+      is {
+        "complete_source": String(source),
+        "expected_acceptance": expected,
+        "exit_code": Number(code, ..),
+        ..
+      } else {
+      abort("module CLI row absent")
+    }
+    assert_true(source.length() > 0)
+    assert_eq(code == 0.0, expected == @json.to_json(true))
+  }
+  guard @json.parse(@fs.read_file(base + "fixed-reference-final.json").text())
+    is {
+      "complete_sources": Number(6.0, ..),
+      "exact_checks": Number(32.0, ..),
+      "negative_policy_checks": Number(40.0, ..),
+      "semantic_round_trips": Number(64.0, ..),
+      ..
+    } else {
+    abort("whole fixed module oracle incomplete")
+  }
+  guard @json.parse(@fs.read_file(base + "node-reference.json").text())
+    is {
+      "cases": Number(87.0, ..),
+      "matches": Number(87.0, ..),
+      "proposal_support_probes": Array(probes),
+      ..
+    } else {
+    abort("compile-only engine checks incomplete")
+  }
+  assert_eq(probes.length(), 6)
+  guard @json.parse(@fs.read_file(base + "c-audit-final.json").text())
+    is {
+      "records": Array(units),
+      "class_private_layout": { "Context": Number(248.0, ..), .. },
+      "module_expression_layout": {
+        "schema_version": Number(20.0, ..),
+        "arguments_bytes": Number(40.0, ..),
+        "abi_checked": True,
+        ..
+      },
+      ..
+    } else {
+    abort("actual module C layouts incomplete")
+  }
+  assert_eq(units.length(), 3)
+  let mut definitions = 0
+  let mut module_definitions = 0
+  let module_markers = [
+    "_M0FP39justjavac2ts3ast22checked__import__phase(", "_M0MP39justjavac2ts3ast4Tree13import__phase(",
+    "_M0MP39justjavac2ts3ast11ImportPhase2id(", "_M0MP39justjavac2ts3ast16ImportAttributes2id(",
+    "_M0MP39justjavac2ts6parser7Context14module__second(", "_M0MP39justjavac2ts6parser7Context21static__import__phase(",
+    "_M0MP39justjavac2ts6parser7Context20check__import__phase(", "_M0MP39justjavac2ts6parser7Context24module__argument__anchor(",
+    "_M0MP39justjavac2ts6parser7Context26starts__module__attributes(", "_M0MP39justjavac2ts6parser7Context18import__expression(",
+    "_M0MP39justjavac2ts6parser7Context14meta__property(", "_M0MP39justjavac2ts7codegen7Printer18import__expression(",
+    "_M0MP39justjavac2ts7codegen7Printer14meta__property(",
+  ]
+  for unit in units {
+    guard unit
+      is {
+        "name": String(name),
+        "exit_code": Number(0.0, ..),
+        "excerpts": Array(excerpts),
+        "assertions": String(assertions),
+        ..
+      } else {
+      abort("unsuccessful C translation unit")
+    }
+    assert_true(
+      assertions.contains("ImportAttributes ABI") &&
+      assertions.contains("typed projection ABI"),
+    )
+    for excerpt in excerpts {
+      if excerpt
+        is {
+          "marker": String(marker),
+          "text": String(body),
+          "has_direct_malloc": _,
+          ..
+        } {
+        assert_true(
+          body.contains(marker) && body.contains("{") && body.contains("}"),
+        )
+        definitions += 1
+      }
+    }
+    if name is ("frontend" | "cli") {
+      for marker in module_markers {
+        assert_true(
+          excerpts.any(excerpt => {
+            excerpt
+            is {
+              "marker": String(actual),
+              "text": String(body),
+              "has_direct_malloc": _,
+              ..
+            } &&
+            actual == marker &&
+            body.has_prefix("static ") &&
+            body.contains("{") &&
+            body.trim_end().has_suffix("}")
+          }),
+          msg="complete module definition " + name + " " + marker,
+        )
+        module_definitions += 1
+      }
+    }
+  }
+  assert_eq(module_definitions, 26)
+  assert_true(definitions >= 202)
+  let mut samples = 0
+  let mut fingerprints = 0
+  if !readiness {
+    for
+      name in [
+        "timing-command.json", "memory-final-command.json", "measured-inputs-check-command.json",
+        "summary-final-command.json",
+      ] {
+      ignore(successful(base + name))
+      evidence.push(base + name)
+    }
+    guard @json.parse(@fs.read_file(base + "timing.json").text())
+      is {
+        "task": String("P2-05.04"),
+        "profile": String("module-expressions"),
+        "raw_timing_samples": Number(6000.0, ..),
+        "records": Array(rounds),
+        ..
+      } else {
+      abort("module native timing absent")
+    }
+    assert_eq(rounds.length(), 12)
+    for round in rounds {
+      guard round
+        is {
+          "exit_code": Number(0.0, ..),
+          "result": {
+            "source_phase": String("yuku-v1"),
+            "deferred_imports": String("tc39-v1"),
+            "import_assertions": String("legacy-2021"),
+            "measurements": Array(measurements),
+            ..
+          },
+          ..
+        } else {
+        abort("timed grammar profile mismatch")
+      }
+      assert_eq(measurements.length(), 5)
+      for measurement in measurements {
+        guard measurement is { "raw_samples": Array(raw), .. } else {
+          abort("raw timing samples absent")
+        }
+        assert_eq(raw.length(), 100)
+        for sample in raw {
+          assert_true(
+            sample is Number(value, ..) && value.is_finite() && value >= 0.0,
+          )
+        }
+        samples += raw.length()
+      }
+    }
+    let seen : Map[Int32, Unit] = Map([])
+    guard @json.parse(@fs.read_file(base + "memory-final.json").text())
+      is {
+        "nodes": Number(95245.0, ..),
+        "records": Array(memory),
+        "independent_processes": Number(6.0, ..),
+        ..
+      } else {
+      abort("module memory processes absent")
+    }
+    assert_eq(memory.length(), 6)
+    for row in memory {
+      guard row
+        is {
+          "pid": Number(pid, ..),
+          "exit_code": Number(0.0, ..),
+          "arguments": Array(args),
+          ..
+        } else {
+        abort("unsuccessful memory process")
+      }
+      let process_id = pid.to_int()
+      assert_eq(process_id.to_double(), pid)
+      assert_false(seen.contains(process_id))
+      seen[process_id] = ()
+      assert_true(
+        args.contains(@json.to_json("yuku-v1")) &&
+        args.contains(@json.to_json("legacy-2021")),
+      )
+    }
+    guard @json.parse(@fs.read_file(base + "measured-inputs-check.json").text())
+      is { "checked": Number(count, ..), "files": Array(files), .. } else {
+      abort("measured source/artifact fingerprints incomplete")
+    }
+    assert_eq(files.length().to_double(), count)
+    for file in files {
+      assert_true(file is { "unchanged": True, .. })
+    }
+    fingerprints = count.to_int()
+    assert_true(fingerprints >= 660)
+  }
+  @fs.write_file(
+    path,
+    (
+      {
+        "task": "P2-05.04",
+        "backend": "native",
+        "readiness_only": readiness,
+        "native_tests": native_tests,
+        "native_commands": sequence.length(),
+        "complete_c_definitions": definitions,
+        "module_c_definitions": module_definitions,
+        "raw_samples": samples,
+        "measured_fingerprints": fingerprints,
+        "evidence": evidence,
+        "passed": true,
+        "boundary": "Behavior and executed native evidence only; no input module execution/resolve, no static-to-dynamic performance inference, no claim of full JS/TS or unrun cross-system gates.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "module-expression verification tests=\{native_tests} definitions=\{definitions} samples=\{samples} fingerprints=\{fingerprints} readiness=\{readiness}",
+  )
+}

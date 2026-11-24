@@ -37,7 +37,7 @@ pub const OPTIONAL_CALL : UInt32 = 256
 
 pub const RECOVERED : UInt32 = 2
 
-pub const SCHEMA_VERSION : UInt32 = 19
+pub const SCHEMA_VERSION : UInt32 = 20
 
 pub const SYNTHETIC : UInt32 = 1
 
@@ -115,9 +115,9 @@ pub fn Builder::function_expression(Self, NodeId?, IndexRange, NodeId, @source.S
 pub fn Builder::identifier(Self, @source.Span, role? : IdentifierRole, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::if_statement(Self, NodeId, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::import_attribute(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
-pub fn Builder::import_declaration(Self, IndexRange, NodeId, @source.Span, attributes? : ImportAttributes, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::import_declaration(Self, IndexRange, NodeId, @source.Span, attributes? : ImportAttributes, phase? : ImportPhase, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::import_default_specifier(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
-pub fn Builder::import_expression(Self, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::import_expression(Self, NodeId, NodeId?, @source.Span, phase? : ImportPhase, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::import_namespace_specifier(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::import_specifier(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::kind(Self, NodeId) -> NodeKind raise AstError
@@ -186,7 +186,17 @@ pub fn IdentifierRole::id(Self) -> UInt32
 pub(all) enum ImportAttributes {
   Absent
   Present(IndexRange)
+  LegacyAssert(IndexRange)
 }
+pub fn ImportAttributes::id(Self) -> UInt32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ImportPhase {
+  Evaluate
+  Source
+  Defer
+}
+pub fn ImportPhase::id(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
 pub struct IndexRange {
@@ -520,6 +530,7 @@ pub fn Tree::data(Self, NodeId) -> NodeData raise AstError
 pub fn Tree::extras_count(Self) -> Int32
 pub fn Tree::flags(Self, NodeId) -> UInt32 raise AstError
 pub fn Tree::identifier_role(Self, NodeId) -> IdentifierRole raise AstError
+pub fn Tree::import_phase(Self, NodeId) -> ImportPhase raise AstError
 pub fn Tree::kind(Self, NodeId) -> NodeKind raise AstError
 pub fn Tree::lang(Self) -> Lang raise AstError
 pub fn Tree::list_at(Self, IndexRange, Int32) -> NodeId raise AstError

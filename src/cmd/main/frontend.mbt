@@ -11,6 +11,9 @@ priv struct Options {
   lang : @ts.Lang
   source_type : @ts.SourceType
   resource_management : @ts.ResourceManagement
+  source_phase : @ts.SourcePhaseImports
+  deferred_imports : @ts.DeferredImports
+  import_assertions : @ts.ImportAssertions
   comments : @ts.CommentPolicy
   tokens : Bool
   compact : Bool
@@ -53,6 +56,9 @@ fn options(printing : Bool, args : ArrayView[String]) -> Options raise CliError 
   }
   let mut comments : @ts.CommentPolicy = Collect
   let mut resource_management : @ts.ResourceManagement = Disabled
+  let mut source_phase : @ts.SourcePhaseImports = Disabled
+  let mut deferred_imports : @ts.DeferredImports = Disabled
+  let mut import_assertions : @ts.ImportAssertions = Disabled
   let mut tokens = false
   let mut compact = false
   for index = 1; index < args.length(); {
@@ -66,7 +72,13 @@ fn options(printing : Bool, args : ArrayView[String]) -> Options raise CliError 
         compact = true
         continue index + 1
       }
-      "--lang" | "--source-type" | "--comments" | "--resource-management" => {
+      "--lang"
+      | "--source-type"
+      | "--comments"
+      | "--resource-management"
+      | "--source-phase"
+      | "--deferred-imports"
+      | "--import-assertions" => {
         let option = args[index]
         if index + 1 >= args.length() {
           raise Usage("Missing value for \{option}.")
@@ -96,6 +108,25 @@ fn options(printing : Bool, args : ArrayView[String]) -> Options raise CliError 
               "tc39-v1" => Tc39V1
               _ => raise Usage("Unknown resource-management version \{value}.")
             }
+          "--source-phase" =>
+            source_phase = match value {
+              "off" => Disabled
+              "tc39-v1" => Tc39V1
+              "yuku-v1" => YukuV1
+              _ => raise Usage("Unknown source-phase version \{value}.")
+            }
+          "--deferred-imports" =>
+            deferred_imports = match value {
+              "off" => Disabled
+              "tc39-v1" => Tc39V1
+              _ => raise Usage("Unknown deferred-imports version \{value}.")
+            }
+          "--import-assertions" =>
+            import_assertions = match value {
+              "off" => Disabled
+              "legacy-2021" => Legacy2021
+              _ => raise Usage("Unknown import-assertions version \{value}.")
+            }
           _ =>
             comments = match value {
               "collect" => Collect
@@ -112,7 +143,18 @@ fn options(printing : Bool, args : ArrayView[String]) -> Options raise CliError 
     Some(lang) => lang
     None => raise Usage("Unknown file extension; specify --lang.")
   }
-  { file, lang, source_type, resource_management, comments, tokens, compact, }
+  {
+    file,
+    lang,
+    source_type,
+    resource_management,
+    source_phase,
+    deferred_imports,
+    import_assertions,
+    comments,
+    tokens,
+    compact,
+  }
 }
 
 ///|
@@ -167,6 +209,9 @@ async fn run_frontend(printing : Bool, arguments : ArrayView[String]) -> Unit {
     lang=options.lang,
     source_type=options.source_type,
     resource_management=options.resource_management,
+    source_phase=options.source_phase,
+    deferred_imports=options.deferred_imports,
+    import_assertions=options.import_assertions,
     comments=options.comments,
     tokens=options.tokens,
   )
@@ -183,6 +228,21 @@ async fn run_frontend(printing : Bool, arguments : ArrayView[String]) -> Unit {
         "tc39-v1"
       },
       "source_bytes": source.length(),
+      "source_phase": match result.source_phase {
+        Disabled => "off"
+        Tc39V1 => "tc39-v1"
+        YukuV1 => "yuku-v1"
+      },
+      "deferred_imports": if result.deferred_imports == Disabled {
+        "off"
+      } else {
+        "tc39-v1"
+      },
+      "import_assertions": if result.import_assertions == Disabled {
+        "off"
+      } else {
+        "legacy-2021"
+      },
       "nodes": result.tree.node_count(),
       "extras": result.tree.extras_count(),
       "tokens": result.tokens().length(),

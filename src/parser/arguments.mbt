@@ -8,6 +8,7 @@ priv struct Arguments {
   first : @ast.NodeId?
   second : @ast.NodeId?
   has_spread : Bool
+  trailing_comma : Bool
 }
 
 ///|
@@ -15,6 +16,7 @@ priv struct Arguments {
 fn Context::arguments(
   self : Context,
   retain_list~ : Bool = true,
+  module_call~ : Bool = false,
 ) -> Arguments raise {
   let open = self.current
   self.advance()
@@ -24,7 +26,11 @@ fn Context::arguments(
   let mut first : @ast.NodeId? = None
   let mut second : @ast.NodeId? = None
   let mut has_spread = false
+  let mut trailing_comma = false
   for ;; {
+    if module_call && self.module_argument_anchor() {
+      break
+    }
     if self.current.kind
       is (RightParen | RightBracket | RightBrace | Semicolon | Eof) {
       break
@@ -32,8 +38,12 @@ fn Context::arguments(
     let before = self.current.span.start
     let spread = self.current.kind == Ellipsis
     if spread {
+      end = self.current.span.end
       self.advance()
       has_spread = true
+      if module_call && self.module_argument_anchor() {
+        break
+      }
     }
     let argument = self.expression(2)
     let id = if spread {
@@ -53,6 +63,7 @@ fn Context::arguments(
     end = argument.end
     if self.current.kind == Comma {
       self.advance()
+      trailing_comma = self.current.kind == RightParen
       continue
     }
     break
@@ -64,7 +75,7 @@ fn Context::arguments(
   } else {
     ignore(self.expect(RightParen, "')'"))
   }
-  { nodes, count, end, first, second, has_spread, }
+  { nodes, count, end, first, second, has_spread, trailing_comma, }
 }
 
 ///|

@@ -1,0 +1,108 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+}
+----
+
+///|
+fn replace_all(text : String, old : String, new : String) -> String {
+  let output = StringBuilder()
+  for part in text.split(old); first = true {
+    if !first {
+      output.write_string(new)
+    }
+    output.write_string(part.to_owned())
+    continue false
+  } nobreak {
+    output.to_string()
+  }
+}
+
+///|
+/// Migrate only shared attribute plumbing and explicit current-schema assertions.
+async fn main {
+  let mut files = 0
+  for
+    path in [
+      "src/ast/export_fields.mbt", "src/ast/export_builder.mbt", "src/ast/tree.mbt",
+      "src/codegen/exports.mbt",
+    ] {
+    let before = @fs.read_file(path).text().replace(old="\r\n", new="\n")
+    let mut after = replace_all(before, "\r\n", "\n")
+    after = replace_all(
+      after, "attributes is Present(entries)", "attributes is (Present(entries) | LegacyAssert(entries))",
+    )
+    after = replace_all(
+      after, "attributes is Present(_)", "attributes is (Present(_) | LegacyAssert(_))",
+    )
+    after = replace_all(
+      after, "Present(entries) => entries.length()", "Present(entries) | LegacyAssert(entries) => entries.length()",
+    )
+    if path == "src/ast/export_builder.mbt" {
+      after = replace_all(
+        after, "    1U\n  } else {\n    0U\n  }", "    attributes.id()\n  } else {\n    0U\n  }",
+      )
+    }
+    if after != before {
+      @fs.write_file(path, after)
+      files += 1
+    }
+  }
+  for name in ["statement_context", "expression_scratch", "facts", "no_in"] {
+    let path = "src/parser/\{name}_wbtest.mbt"
+    let before = @fs.read_file(path).text()
+    let after = replace_all(
+      before, "resource_management: Disabled,", "resource_management: Disabled,\nsource_phase: Disabled,\ndeferred_imports: Disabled,\nimport_assertions: Disabled,",
+    )
+    assert_true(after != before, msg=path)
+    @fs.write_file(path, after)
+    files += 1
+  }
+  for
+    name in [
+      "arrows", "class_fields", "classes", "class_methods", "clauses", "class_static",
+      "functions", "control", "object_methods", "imports", "exports", "patterns",
+      "postfix", "resources", "statements", "suspension",
+    ] {
+    let path = "src/ast/\{name}_test.mbt"
+    let before = @fs.read_file(path).text()
+    let after = replace_all(
+      before, "@ast.SCHEMA_VERSION, 19U", "@ast.SCHEMA_VERSION, 20U",
+    )
+    assert_true(after != before, msg=path)
+    @fs.write_file(path, after)
+    files += 1
+  }
+  for
+    path in [
+      "src/diagnostics/diagnostics_test.mbt", "src/diagnostics/imports_test.mbt",
+    ] {
+    let before = @fs.read_file(path).text()
+    let after = replace_all(
+      before, "@diagnostics.SCHEMA_VERSION, 25U", "@diagnostics.SCHEMA_VERSION, 26U",
+    )
+    assert_true(after != before, msg=path)
+    @fs.write_file(path, after)
+    files += 1
+  }
+  for
+    path in [
+      "src/internal/exprcheck/round_trips.mbt", "src/internal/exprcheck/reference.mbt",
+      "src/internal/exprcheck/generated_reference.mbt",
+    ] {
+    if @fs.exists(path) {
+      let before = @fs.read_file(path).text()
+      let after = replace_all(
+        before, "@ast.SCHEMA_VERSION, 19U", "@ast.SCHEMA_VERSION, 20U",
+      )
+      if after != before {
+        @fs.write_file(path, after)
+        files += 1
+      }
+    }
+  }
+  println(
+    "Migrated \{files} module attribute/config/schema files; stable IDs retained",
+  )
+}

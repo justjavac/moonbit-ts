@@ -10,21 +10,36 @@ import {
 }
 
 // Values
-pub fn parse(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceType, resource_management? : ResourceManagement, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_work? : Int32, max_depth? : Int32) -> ParseResult
+pub fn parse(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceType, resource_management? : ResourceManagement, source_phase? : SourcePhaseImports, deferred_imports? : DeferredImports, import_assertions? : ImportAssertions, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_work? : Int32, max_depth? : Int32) -> ParseResult
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum DeferredImports {
+  Disabled
+  Tc39V1
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ImportAssertions {
+  Disabled
+  Legacy2021
+}
+
 pub struct ParseResult {
   tree : @ast.Tree
   lang : @ast.Lang
   source_type : @ast.SourceType
   resource_management : ResourceManagement
+  source_phase : SourcePhaseImports
+  deferred_imports : DeferredImports
+  import_assertions : ImportAssertions
   // private fields
 }
 pub fn ParseResult::comments(Self) -> ArrayView[@lexer.Comment]
 pub fn ParseResult::diagnostics(Self) -> ArrayView[@diagnostics.Diagnostic]
-pub fn ParseResult::from_tree(@ast.Tree, lang? : @ast.Lang, source_type? : @ast.SourceType, resource_management? : ResourceManagement, diagnostics? : ArrayView[@diagnostics.Diagnostic], tokens? : ArrayView[@lexer.Token], comments? : ArrayView[@lexer.Comment]) -> Self raise @ast.AstError
+pub fn ParseResult::from_tree(@ast.Tree, lang? : @ast.Lang, source_type? : @ast.SourceType, resource_management? : ResourceManagement, source_phase? : SourcePhaseImports, deferred_imports? : DeferredImports, import_assertions? : ImportAssertions, diagnostics? : ArrayView[@diagnostics.Diagnostic], tokens? : ArrayView[@lexer.Token], comments? : ArrayView[@lexer.Comment]) -> Self raise @ast.AstError
 pub fn ParseResult::has_errors(Self) -> Bool
 pub fn ParseResult::source(Self) -> @source.SourceText
 pub fn ParseResult::tokens(Self) -> ArrayView[@lexer.Token]
@@ -33,6 +48,13 @@ pub fn ParseResult::tokens(Self) -> ArrayView[@lexer.Token]
 pub(all) enum ResourceManagement {
   Disabled
   Tc39V1
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SourcePhaseImports {
+  Disabled
+  Tc39V1
+  YukuV1
 }
 
 // Type aliases

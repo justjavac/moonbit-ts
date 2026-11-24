@@ -65,6 +65,11 @@ fn Printer::import_declaration(
     raise InvalidPayload
   }
   self.write(b"import ")
+  match self.tree.import_phase(id) {
+    Evaluate => ()
+    Source => self.write(b"source ")
+    Defer => self.write(b"defer ")
+  }
   let mut first = 0
   if specifiers.length() > 0 {
     let head = self.tree.list_at(specifiers, 0)

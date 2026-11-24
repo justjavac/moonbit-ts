@@ -22,7 +22,7 @@ test "clause and jump schema appends stable IDs and excludes clauses from statem
     )
   }
   assert_eq(@ast.NodeKind::ForOfStatement.id(), 47U)
-  assert_eq(@ast.SCHEMA_VERSION, 19U)
+  assert_eq(@ast.SCHEMA_VERSION, 20U)
   assert_eq(@ast.NODE_KIND_COUNT, 81)
 }
 

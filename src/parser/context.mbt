@@ -142,6 +142,9 @@ priv struct Context {
   lang : Lang
   source_type : SourceType
   resource_management : ResourceManagement
+  source_phase : SourcePhaseImports
+  deferred_imports : DeferredImports
+  import_assertions : ImportAssertions
   preserve_parens : Bool
   max_depth : Int32
   max_steps : Int32

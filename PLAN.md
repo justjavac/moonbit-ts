@@ -3,7 +3,7 @@
 > 日期：2026-11-21。交付范围：以 MoonBit 编写、通过 `moon build --target native` 构建的原生库与命令行工具。
 > 本文是总体设计与性能目标；实施已开始，当前能力和实际验收以 PROGRESS.md 及 docs/evidence 为准。
 
-实施入口：[IMPLEMENTATION.md](IMPLEMENTATION.md)；实际进度：[PROGRESS.md](PROGRESS.md)。P0/P1、Windows G0/G1与P2前31/47子项、P2-01/P2-02/P2-03/P2-04父项已验收；static imports/exports/attributes的738双模式测试、176完整C、6000samples/六PID/660测量期不变指纹见P2-05.03证据与EXPORTS。下一P2-05.04动态import/meta/扩展合同，实施前核对见MODULE_EXPRESSIONS_DRAFT。后续阶段进入前继续细化，完整P0～P8 goal active。
+实施入口：[IMPLEMENTATION.md](IMPLEMENTATION.md)；实际进度：[PROGRESS.md](PROGRESS.md)。P0/P1、Windows G0/G1与P2前32/47子项及P2-01/P2-02/P2-03/P2-04父项已验收；dynamic import/meta、独立版本化source/defer/assert的762双模式测试、202完整C记录、6000samples/六PID/724测量期不变指纹见P2-05.04证据与MODULE_EXPRESSIONS。下一P2-05.05模块综合验收，设计输入见MODULE_TESTING_DRAFT；后续阶段进入前继续细化，完整P0～P8 goal active。
 
 ## 1. 结论与项目定位
 

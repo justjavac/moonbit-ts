@@ -47,7 +47,7 @@ test "export storage rejects corrupt records presence ranges roles coupled field
       record in [
         { ..saved, p0: 0xffffffffU, },
         { ..saved, p0: tree.extras.length().reinterpret_as_uint(), },
-        { ..saved, p1: 2U, },
+        { ..saved, p1: 3U, },
         { ..saved, p2: 1U, },
       ] {
       tree.hot[index] = record

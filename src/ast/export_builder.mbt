@@ -4,7 +4,7 @@ fn Builder::check_export_attributes(
   attributes : ImportAttributes,
   recovered : Bool,
 ) -> Unit raise AstError {
-  if attributes is Present(entries) {
+  if attributes is (Present(entries) | LegacyAssert(entries)) {
     self.check_list(entries)
     for index in 0..<entries.length() {
       let kind = self.kind(self.list_at(entries, index))
@@ -89,7 +89,7 @@ pub fn Builder::export_named_declaration(
     self.check_child(child)
     if specifiers.length() != 0 ||
       source is Present(_) ||
-      attributes is Present(_) {
+      attributes is (Present(_) | LegacyAssert(_)) {
       raise InvalidPayload
     }
     let kind = self.kind(child)
@@ -109,7 +109,7 @@ pub fn Builder::export_named_declaration(
       if kind != StringLiteral && !(recovered && kind == ErrorNode) {
         raise InvalidPayload
       }
-    } else if attributes is Present(_) {
+    } else if attributes is (Present(_) | LegacyAssert(_)) {
       raise InvalidPayload
     }
     for index in 0..<specifiers.length() {
@@ -133,10 +133,10 @@ pub fn Builder::export_named_declaration(
   self.check_export_attributes(attributes, recovered)
   let mut attribute_start = 0U
   let mut attribute_length = 0U
-  let presence = if attributes is Present(entries) {
+  let presence = if attributes is (Present(entries) | LegacyAssert(entries)) {
     attribute_start = entries.start().reinterpret_as_uint()
     attribute_length = entries.length().reinterpret_as_uint()
-    1U
+    attributes.id()
   } else {
     0U
   }
@@ -180,10 +180,10 @@ pub fn Builder::export_all_declaration(
   self.check_export_attributes(attributes, recovered)
   let mut attribute_start = 0U
   let mut attribute_length = 0U
-  let presence = if attributes is Present(entries) {
+  let presence = if attributes is (Present(entries) | LegacyAssert(entries)) {
     attribute_start = entries.start().reinterpret_as_uint()
     attribute_length = entries.length().reinterpret_as_uint()
-    1U
+    attributes.id()
   } else {
     0U
   }

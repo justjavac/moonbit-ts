@@ -1,6 +1,6 @@
 ///|
 /// Version of the compact native node/field schema.
-pub const SCHEMA_VERSION : UInt32 = 19U
+pub const SCHEMA_VERSION : UInt32 = 20U
 
 ///|
 /// Number of stable node kinds in the current native schema.

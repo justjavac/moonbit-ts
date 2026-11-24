@@ -103,8 +103,10 @@ pub fn Builder::import_attribute(
 /// Append a static import using one five-word shared extras record.
 ///
 /// Fields are specifier start/length, source ID, attribute start/length. The
-/// second hot word records standard with-clause presence; the third is zero.
-/// Absent and Present(empty) differ. Clause order, child kinds/roles, flags,
+/// second hot word records absent/with/assert; the third records import phase.
+/// Absent and explicit empty clauses differ. Source has one default binding;
+/// Defer has one namespace binding; explicit RECOVERED nodes retain bad clauses.
+/// Clause order, child kinds/roles, flags,
 /// ranges and capacity are checked before any buffer changes. Top-level Module
 /// placement and source-value semantics belong to the parser and printer.
 pub fn Builder::import_declaration(
@@ -113,6 +115,7 @@ pub fn Builder::import_declaration(
   source : NodeId,
   span : @source.Span,
   attributes~ : ImportAttributes = Absent,
+  phase~ : ImportPhase = Evaluate,
   flags~ : UInt32 = 0U,
 ) -> NodeId raise AstError {
   self.check_room(ImportDeclaration, flags, span)
@@ -145,9 +148,22 @@ pub fn Builder::import_declaration(
       _ => raise InvalidPayload
     }
   }
+  if !recovered &&
+    phase != Evaluate &&
+    (
+      specifiers.length() != 1 ||
+      self.kind(self.list_at(specifiers, 0)) !=
+      (if phase == Source {
+        ImportDefaultSpecifier
+      } else {
+        ImportNamespaceSpecifier
+      })
+    ) {
+    raise InvalidPayload
+  }
   let mut attribute_start = 0U
   let mut attribute_length = 0U
-  let presence = if attributes is Present(entries) {
+  let presence = if attributes is (Present(entries) | LegacyAssert(entries)) {
     self.check_list(entries)
     for index in 0..<entries.length() {
       let kind = self.kind(self.list_at(entries, index))
@@ -157,7 +173,7 @@ pub fn Builder::import_declaration(
     }
     attribute_start = entries.start().reinterpret_as_uint()
     attribute_length = entries.length().reinterpret_as_uint()
-    1U
+    attributes.id()
   } else {
     0U
   }
@@ -170,5 +186,5 @@ pub fn Builder::import_declaration(
   self.extras.push(source.raw())
   self.extras.push(attribute_start)
   self.extras.push(attribute_length)
-  self.append(ImportDeclaration, first, presence, 0U, span, flags)
+  self.append(ImportDeclaration, first, presence, phase.id(), span, flags)
 }

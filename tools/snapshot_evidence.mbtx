@@ -12,9 +12,25 @@ import {
 /// Save successful verification and source fingerprints without replacing history.
 #cfg(target="native")
 async fn main {
-  let args = @env.args()
-  guard args[1:] is [task, .. paths] && paths.length() > 0 else {
-    abort("snapshot_evidence <task-id> <source-or-evidence-path>...")
+  let (task, paths) = match @env.args()[1:] {
+    [task, "--paths-from", manifest] => {
+      guard @json.parse(@fs.read_file(manifest).text()) is Array(entries) &&
+        entries.length() > 0 else {
+        abort("nonempty source path manifest required")
+      }
+      let paths = entries.map(entry => {
+        guard entry is String(path) && path.length() > 0 else {
+          abort("source path must be a nonempty string")
+        }
+        path
+      })
+      (task, paths)
+    }
+    [task, .. paths] if paths.length() > 0 => (task, paths.to_owned())
+    _ =>
+      abort(
+        "snapshot_evidence <task-id> [--paths-from <path-list.json> | <source-or-evidence-path>...]",
+      )
   }
   assert_true(task.iter().all(c => c is ('a'..<='z' | '0'..<='9' | '-')))
   let base = "docs/evidence/\{task}"

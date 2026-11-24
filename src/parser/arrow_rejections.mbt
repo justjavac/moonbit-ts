@@ -51,7 +51,17 @@ fn Context::arrow_key(self : Context, allow_in : Bool) -> ArrowKey {
     (if self.super_property { 1U << 14 } else { 0U }) |
     (if self.super_call { 1U << 15 } else { 0U }) |
     (if self.resource_management == Tc39V1 { 1U << 16 } else { 0U }) |
-    (self.class_initializer.id() << 17),
+    (self.class_initializer.id() << 17) |
+    (
+      (match self.source_phase {
+        Disabled => 0U
+        Tc39V1 => 1U
+        YukuV1 => 2U
+      }) <<
+      19
+    ) |
+    (if self.deferred_imports == Tc39V1 { 1U << 21 } else { 0U }) |
+    (if self.import_assertions == Legacy2021 { 1U << 22 } else { 0U }),
   }
 }
 

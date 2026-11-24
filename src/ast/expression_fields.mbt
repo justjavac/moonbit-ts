@@ -145,8 +145,10 @@ fn project_expression(
     }
     TaggedTemplateExpression =>
       NodeData::TaggedTemplateExpression(NodeId(node.p0), NodeId(node.p1))
-    ImportExpression =>
+    ImportExpression => {
+      ignore(checked_import_phase(node.p2))
       NodeData::ImportExpression(NodeId(node.p0), optional_node(node.p1))
+    }
     MetaProperty => NodeData::MetaProperty(NodeId(node.p0), NodeId(node.p1))
     PrivateIdentifier => NodeData::PrivateIdentifier(text)
     PropertyDefinition => {
@@ -268,13 +270,13 @@ fn Tree::validate_payload(
         raise InvalidPayload
       }
     TaggedTemplateExpression
-    | ImportExpression
     | MetaProperty
     | WhileStatement
     | DoWhileStatement
     | CatchClause
     | WithStatement
     | LabeledStatement => if node.p2 != 0U { raise InvalidPayload }
+    ImportExpression => ignore(checked_import_phase(node.p2))
     _ => ()
   }
   match self.data(id) {

@@ -14,6 +14,9 @@ fn same_semantic_node(
   let b = after.tree
   assert_eq(a.kind(left), b.kind(right))
   assert_eq(a.flags(left), b.flags(right))
+  if a.kind(left) is (ImportDeclaration | ImportExpression) {
+    assert_eq(a.import_phase(left), b.import_phase(right))
+  }
   match (a.data(left), b.data(right)) {
     (Identifier(_), Identifier(_)) => {
       assert_eq(a.identifier_role(left), b.identifier_role(right))
@@ -153,7 +156,8 @@ fn same_semantic_node(
     (ImportDeclaration(_, _, left), ImportDeclaration(_, _, right)) =>
       match (left, right) {
         (Absent, Absent) => ()
-        (Present(a), Present(b)) => assert_eq(a.length(), b.length())
+        (Present(a), Present(b)) | (LegacyAssert(a), LegacyAssert(b)) =>
+          assert_eq(a.length(), b.length())
         _ => fail("import attributes presence changed during printing")
       }
     (ImportDefaultSpecifier(_), ImportDefaultSpecifier(_))
@@ -169,7 +173,8 @@ fn same_semantic_node(
       assert_eq(x.length(), y.length())
       match (attrs_a, attrs_b) {
         (Absent, Absent) => ()
-        (Present(x), Present(y)) => assert_eq(x.length(), y.length())
+        (Present(x), Present(y)) | (LegacyAssert(x), LegacyAssert(y)) =>
+          assert_eq(x.length(), y.length())
         _ => fail("export attributes presence changed")
       }
     }
@@ -177,7 +182,8 @@ fn same_semantic_node(
       assert_eq(a is Present(_), b is Present(_))
       match (attrs_a, attrs_b) {
         (Absent, Absent) => ()
-        (Present(x), Present(y)) => assert_eq(x.length(), y.length())
+        (Present(x), Present(y)) | (LegacyAssert(x), LegacyAssert(y)) =>
+          assert_eq(x.length(), y.length())
         _ => fail("star export attributes presence changed")
       }
     }
@@ -239,7 +245,7 @@ pub fn verify_round_trip(
   before : @parser.ParseResult,
   after : @parser.ParseResult,
 ) -> Unit raise {
-  assert_eq(@ast.SCHEMA_VERSION, 19U)
+  assert_eq(@ast.SCHEMA_VERSION, 20U)
   assert_eq(@ast.NODE_KIND_COUNT, 81)
   assert_false(before.has_errors())
   assert_false(after.has_errors())
@@ -248,6 +254,9 @@ pub fn verify_round_trip(
   assert_eq(before.lang, after.lang)
   assert_eq(before.source_type, after.source_type)
   assert_eq(before.resource_management, after.resource_management)
+  assert_eq(before.source_phase, after.source_phase)
+  assert_eq(before.deferred_imports, after.deferred_imports)
+  assert_eq(before.import_assertions, after.import_assertions)
   same_semantic_node(before, before.tree.root(), after, after.tree.root())
   assert_eq(before.comments().length(), after.comments().length())
   for index in 0..<before.comments().length() {

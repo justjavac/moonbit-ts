@@ -18,7 +18,7 @@ fn export_attributes(
 ) -> Unit raise {
   match attributes {
     Absent => assert_true(expected is Array(items) && items.is_empty())
-    Present(items) => list_nodes(result, items, expected)
+    Present(items) | LegacyAssert(items) => list_nodes(result, items, expected)
   }
 }
 

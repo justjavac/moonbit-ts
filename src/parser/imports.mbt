@@ -139,6 +139,9 @@ fn Context::import_declaration(self : Context, allowed : Bool) -> Parsed raise {
     self.error(InvalidModuleContext, keyword.span)
   }
   self.advance()
+  let phase_marker = self.current
+  let phase = self.static_import_phase()
+  let mut additional_source_clause = false
   let base = self.scratch.length()
   let names = self.parameter_scratch.length()
   let side_effect = self.current.kind == StringLiteral
@@ -162,11 +165,13 @@ fn Context::import_declaration(self : Context, allowed : Bool) -> Parsed raise {
           ),
         )
         if self.current.kind == Comma {
+          additional_source_clause = phase == Source
           self.advance()
           if !(self.current.kind is (Star | LeftBrace)) {
             self.error(InvalidImportSpecifier, self.current.span)
           }
         } else if self.current.kind is (Star | LeftBrace) {
+          additional_source_clause = phase == Source
           ignore(self.expect(Comma, "','"))
         }
       }
@@ -188,6 +193,13 @@ fn Context::import_declaration(self : Context, allowed : Bool) -> Parsed raise {
   self.parameter_scratch.truncate(names)
   let source = self.module_source()
   let attributes = self.module_attributes(source.end)
+  self.check_import_phase(
+    phase,
+    specifiers,
+    attributes.attributes,
+    phase_marker,
+    additional_source_clause,
+  )
   let end = self.semicolon(attributes.end)
   let flags = if self.diagnostics.length() == before {
     0U
@@ -199,6 +211,7 @@ fn Context::import_declaration(self : Context, allowed : Bool) -> Parsed raise {
     source.id,
     { start: keyword.span.start, end, },
     attributes=attributes.attributes,
+    phase~,
     flags~,
   )
   self.leave()

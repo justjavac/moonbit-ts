@@ -4,6 +4,9 @@ pub struct Retained {
   priv source : @ts.SourceText
   priv source_type : @ts.SourceType
   priv resource_management : @ts.ResourceManagement
+  priv source_phase : @ts.SourcePhaseImports
+  priv deferred_imports : @ts.DeferredImports
+  priv import_assertions : @ts.ImportAssertions
   priv comments : @ts.CommentPolicy
   priv tokens : Bool
   priv mut result : @ts.ParseResult?
@@ -15,10 +18,23 @@ pub fn Retained::Retained(
   source : @ts.SourceText,
   source_type~ : @ts.SourceType = Module,
   resource_management~ : @ts.ResourceManagement = Disabled,
+  source_phase~ : @ts.SourcePhaseImports = Disabled,
+  deferred_imports~ : @ts.DeferredImports = Disabled,
+  import_assertions~ : @ts.ImportAssertions = Disabled,
   comments~ : @ts.CommentPolicy = Collect,
   tokens~ : Bool = false,
 ) -> Retained {
-  { source, source_type, resource_management, comments, tokens, result: None, }
+  {
+    source,
+    source_type,
+    resource_management,
+    source_phase,
+    deferred_imports,
+    import_assertions,
+    comments,
+    tokens,
+    result: None,
+  }
 }
 
 ///|
@@ -30,6 +46,9 @@ pub fn Retained::load(self : Retained) -> Unit {
       lang=JavaScript,
       source_type=self.source_type,
       resource_management=self.resource_management,
+      source_phase=self.source_phase,
+      deferred_imports=self.deferred_imports,
+      import_assertions=self.import_assertions,
       comments=self.comments,
       tokens=self.tokens,
     ),

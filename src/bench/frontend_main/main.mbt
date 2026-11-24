@@ -14,6 +14,9 @@ struct Report {
   workload : String
   source_type : String
   resource_management : String
+  source_phase : String
+  deferred_imports : String
+  import_assertions : String
   groups : Int32
   source_bytes : Int32
   nodes : Int32
@@ -58,6 +61,7 @@ fn main raise {
     ["root-goals", .. args] => ("root-goals", args)
     ["imports", .. args] => ("imports", args)
     ["exports", .. args] => ("exports", args)
+    ["module-expressions", .. args] => ("module-expressions", args)
     _ => ("p0", args)
   }
   if args is ["fixture", count] {
@@ -90,6 +94,8 @@ fn main raise {
       "all-classes" | "root-goals" => @frontend.class_corpus(groups).unwrap()
       "imports" => @frontend.import_corpus(groups).unwrap()
       "exports" => @frontend.export_corpus(groups).unwrap()
+      "module-expressions" =>
+        @frontend.module_expression_corpus(groups).unwrap()
       _ => @frontend.corpus(groups).unwrap()
     }
     let source = @ts.SourceText(
@@ -113,6 +119,17 @@ fn main raise {
       lang=JavaScript,
       source_type~,
       resource_management~,
+      source_phase=if mode == "module-expressions" { YukuV1 } else { Disabled },
+      deferred_imports=if mode == "module-expressions" {
+        Tc39V1
+      } else {
+        Disabled
+      },
+      import_assertions=if mode == "module-expressions" {
+        Legacy2021
+      } else {
+        Disabled
+      },
     )
     assert_false(parsed.has_errors())
     parsed.tree.validate()
@@ -173,6 +190,7 @@ fn main raise {
     "all-classes" | "root-goals" => @frontend.class_corpus(groups).unwrap()
     "imports" => @frontend.import_corpus(groups).unwrap()
     "exports" => @frontend.export_corpus(groups).unwrap()
+    "module-expressions" => @frontend.module_expression_corpus(groups).unwrap()
     _ => @frontend.corpus(groups).unwrap()
   }
   let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
@@ -189,6 +207,17 @@ fn main raise {
       source_type~,
       comments=policy,
       tokens~,
+      source_phase=if mode == "module-expressions" { YukuV1 } else { Disabled },
+      deferred_imports=if mode == "module-expressions" {
+        Tc39V1
+      } else {
+        Disabled
+      },
+      import_assertions=if mode == "module-expressions" {
+        Legacy2021
+      } else {
+        Disabled
+      },
       resource_management=if mode is ("heads" | "all-functions") {
         Tc39V1
       } else {
@@ -227,9 +256,16 @@ fn main raise {
     "all-classes" | "root-goals" => 2401
     "imports" => 121
     "exports" => 143
+    "module-expressions" => 93
     _ => 23
   }
-  let fixed_nodes = if mode == "exports" { 12 } else { 1 }
+  let fixed_nodes = if mode == "exports" {
+    12
+  } else if mode == "module-expressions" {
+    13
+  } else {
+    1
+  }
   assert_eq(baseline.tree.node_count(), groups * nodes_per_group + fixed_nodes)
   let baseline_output = @ts.print(baseline.tree, comments=baseline.comments())
   let core = @support.measure("parse-core", parse, @frontend.checksum, samples~).unwrap()
@@ -326,6 +362,8 @@ fn main raise {
         "p2-05-02-native-static-import-attributes-parser-and-printer-not-full-js"
       "exports" =>
         "p2-05-03-native-static-export-attributes-parser-and-printer-not-full-js"
+      "module-expressions" =>
+        "p2-05-04-native-module-expression-and-extension-parser-and-printer-not-full-js"
       "expressions" =>
         "p2-01-10-native-ordinary-expression-parser-and-printer-not-full-js"
       _ => "actual-p0-js-parser-and-byte-printer-not-full-language"
@@ -341,6 +379,21 @@ fn main raise {
       "off"
     },
     groups,
+    source_phase: if mode == "module-expressions" {
+      "yuku-v1"
+    } else {
+      "off"
+    },
+    deferred_imports: if mode == "module-expressions" {
+      "tc39-v1"
+    } else {
+      "off"
+    },
+    import_assertions: if mode == "module-expressions" {
+      "legacy-2021"
+    } else {
+      "off"
+    },
     source_bytes: source.length(),
     nodes: baseline.tree.node_count(),
     extras: baseline.tree.extras_count(),

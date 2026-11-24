@@ -102,7 +102,7 @@ fn Printer::export_statement(
       if declaration is Present(child) {
         if specifiers.length() != 0 ||
           source is Present(_) ||
-          attributes is Present(_) {
+          attributes is (Present(_) | LegacyAssert(_)) {
           raise InvalidPayload
         }
         if !(self.tree.kind(child)
@@ -112,7 +112,7 @@ fn Printer::export_statement(
         self.statement(child)
         self.comments_before(end)
       } else {
-        if source is Absent && attributes is Present(_) {
+        if source is Absent && attributes is (Present(_) | LegacyAssert(_)) {
           raise InvalidPayload
         }
         self.write(b"{")

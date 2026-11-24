@@ -1,0 +1,109 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Record complete native inputs before and after the versioned module extensions.
+async fn main {
+  guard @env.args()[1:] is [stage, executable, report_path] &&
+    stage is ("before" | "after") else {
+    abort(
+      "probe_module_expressions before|after <native-cli> <new-report.json>",
+    )
+  }
+  assert_false(@fs.exists(report_path))
+  let head = @shell.Cmd("git", ["rev-parse", "HEAD"]).output()
+  head.check()
+  let hash = @shell.Cmd("certutil.exe", ["-hashfile", executable, "SHA256"]).output()
+  hash.check()
+  let records : Array[Json] = []
+  let cases = [
+    ("import-source-from-binding.module.js", true, true),
+    ("import-defer-normal.module.js", true, true),
+    ("import-defer-original.module.js", true, true),
+    ("import-defer-default-binding.module.js", false, false),
+    ("import-phase-call-options.module.js", false, true),
+    ("import-assertion-line-terminator-invalid.module.js", false, false),
+  ]
+  for (file, tc39_accepts, yuku_accepts) in cases {
+    let path = "third_party/yuku_imports/upstream/test/parser/misc/js/" + file
+    let complete_source = @fs.read_file(path).text()
+    for
+      profile in (if stage == "before" {
+        ["off"]
+      } else {
+        ["off", "tc39-v1", "yuku-v1"]
+      }) {
+      let arguments = ["parse", path, "--source-type", "module", "--summary"]
+      if profile != "off" {
+        arguments.append([
+          "--source-phase", profile, "--deferred-imports", "tc39-v1", "--import-assertions",
+          "legacy-2021",
+        ])
+      }
+      let output = @shell.Cmd(executable, arguments).output()
+      assert_true(output.exit_code() == 0 || output.exit_code() == 1)
+      let expected = if profile == "off" {
+        file == "import-defer-normal.module.js"
+      } else if profile == "tc39-v1" {
+        tc39_accepts
+      } else {
+        yuku_accepts
+      }
+      let record : Json = {
+        "file": path,
+        "complete_source": complete_source,
+        "profile": profile,
+        "expected_acceptance": expected,
+        "arguments": arguments,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+        "result": @json.parse(output.stdout()),
+      }
+      records.push(record)
+    }
+  }
+  @fs.write_file(
+    report_path,
+    (
+      {
+        "task": "P2-05.04",
+        "stage": stage,
+        "backend": "native",
+        "source_head": head.stdout().trim().to_owned(),
+        "native_cli": executable,
+        "native_cli_sha256_output": hash.stdout(),
+        "whole_sources": cases.length(),
+        "records": records,
+        "boundary": "Complete locked upstream inputs, never sliced, executed or resolved. Source-phase options are a pinned Yuku difference; strict TC39 and Yuku profiles are separate. Before results are observations, not claimed acceptance.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  if stage == "after" {
+    for record in records {
+      guard record
+        is {
+          "expected_acceptance": expected,
+          "exit_code": Number(code, ..),
+          ..
+        } else {
+        abort("native result absent")
+      }
+      assert_eq(
+        code == 0.0,
+        expected == @json.to_json(true),
+        msg=record.stringify(),
+      )
+    }
+  }
+  println(
+    "Recorded \{cases.length()} complete native module sources and \{records.length()} profile observations",
+  )
+}

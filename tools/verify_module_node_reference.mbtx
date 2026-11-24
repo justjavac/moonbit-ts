@@ -1,0 +1,142 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Compare complete ordinary/meta inputs with compile-only VM goals, never evaluate.
+async fn main {
+  guard @env.args()[1:] is [cli, path] else {
+    abort("verify_module_node_reference <native-cli> <new-report.json>")
+  }
+  assert_false(@fs.exists(path))
+  let version = @shell.Cmd("node", ["--version"]).output()
+  version.check()
+  let sources : Array[(String, Bool, Bool, Bool)] = [
+    ("import('m');", true, true, true),
+    ("import('m',);", true, true, true),
+    ("import('m',0);", true, true, true),
+    ("import('m',{with:{type:'json'}});", true, true, true),
+    ("import((a,b),opts);", true, true, true),
+    ("import.meta;", true, false, false),
+    ("import.meta.foo;", true, false, false),
+    ("import.meta();", true, false, false),
+    ("await import('m');", true, false, false),
+    ("const f=()=>import('m');", true, true, true),
+    ("const f=async()=>await import('m');", true, true, true),
+    ("function* f(){yield import('m');}", true, true, true),
+    ("async function* f(){yield await import('m');}", true, true, true),
+    ("function f(){return ()=>import.meta;}", true, false, false),
+    ("class C{field=import.meta;static{import.meta;}}", true, false, false),
+    (
+      "class C{field=import(new.target);static{import(new.target);}}", true, true,
+      true,
+    ),
+    (
+      "function f(a=import(new.target)){return ()=>import(new.target);}", true, true,
+      true,
+    ),
+    ("for(import(left in right);;){}", true, true, true),
+    ("new.target;", false, false, true),
+    ("return import('m');", false, false, true),
+    ("import();", false, false, false),
+    ("import(...args);", false, false, false),
+    ("import(a,b,c);", false, false, false),
+    ("import('m',...opts);", false, false, false),
+    ("import.m\\u0065ta;", false, false, false),
+    ("new import('m');", false, false, false),
+    ("import.other;", false, false, false),
+    ("async function f(a=import(await x)){}", false, false, false),
+    ("function* f(a=import(yield x)){}", false, false, false),
+  ]
+  let results : Array[Json] = []
+  let mut matches = 0
+  for
+    index, (source, module_accepts, script_accepts, commonjs_accepts) in sources {
+    let input_path = "_build/p2-05-04-engine-\{index}.js"
+    @fs.write_file(input_path, source)
+    for
+      (goal, expected) in [
+        ("module", module_accepts),
+        ("script", script_accepts),
+        ("commonjs", commonjs_accepts),
+      ] {
+      let expression = match goal {
+        "module" =>
+          "new (require('node:vm').SourceTextModule)(require('node:fs').readFileSync(process.argv[1],'utf8'));"
+        "script" =>
+          "new (require('node:vm').Script)(require('node:fs').readFileSync(process.argv[1],'utf8'));"
+        _ =>
+          "require('node:vm').compileFunction(require('node:fs').readFileSync(process.argv[1],'utf8'),[]);"
+      }
+      let engine_arguments = [
+        "--experimental-vm-modules", "-e", expression, input_path,
+      ]
+      let engine = @shell.Cmd("node", engine_arguments).output()
+      let native_arguments = [
+        "parse", input_path, "--source-type", goal, "--summary",
+      ]
+      let native = @shell.Cmd(cli, native_arguments).output()
+      let matched = (native.exit_code() == 0) == expected &&
+        (engine.exit_code() == 0) == expected
+      if matched {
+        matches += 1
+      }
+      results.push({
+        "source": source,
+        "goal": goal,
+        "expected_acceptance": expected,
+        "matched": matched,
+        "native_arguments": native_arguments,
+        "native_exit_code": native.exit_code(),
+        "native_stdout": native.stdout(),
+        "native_stderr": native.stderr(),
+        "engine_arguments": engine_arguments,
+        "engine_exit_code": engine.exit_code(),
+        "engine_stdout": engine.stdout(),
+        "engine_stderr": engine.stderr(),
+      })
+    }
+  }
+  let probes : Array[Json] = []
+  for
+    index, source in [
+      "import.source('m');", "import.source('m',opts);", "import.defer('m',opts);",
+      "import source data from 'm';", "import defer * as ns from 'm';", "import 'm' assert {type:'json'};",
+    ] {
+    let input_path = "_build/p2-05-04-engine-proposal-\{index}.mjs"
+    @fs.write_file(input_path, source)
+    let output = @shell.Cmd("node", ["--check", input_path]).output()
+    probes.push({
+      "source": source,
+      "engine_accepted": output.exit_code() == 0,
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+    })
+  }
+  @fs.write_file(
+    path,
+    (
+      {
+        "task": "P2-05.04",
+        "reference": "Node compile-only VM Script/Module/CommonJS body",
+        "version": version.stdout(),
+        "cases": results.length(),
+        "matches": matches,
+        "records": results,
+        "proposal_support_probes": probes,
+        "boundary": "VM construction/compileFunction and --check only. No evaluated input, linking, module resolve or Node API in the native product. Proposal probes record observed engine support without redefining locked TC39/Yuku/legacy grammar.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  assert_eq(matches, results.length())
+  println(
+    "module-independent-engine complete-sources=29 goals=3 matched=\{matches} proposal-support-probes=6",
+  )
+}

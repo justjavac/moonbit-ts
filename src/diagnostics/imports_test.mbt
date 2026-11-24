@@ -15,6 +15,6 @@ test "native module diagnostics append stable identities and meaningful messages
       20,
     )
   }
-  assert_eq(@diagnostics.SCHEMA_VERSION, 25U)
+  assert_eq(@diagnostics.SCHEMA_VERSION, 26U)
   println("static-import-diagnostics stable-identities=6")
 }

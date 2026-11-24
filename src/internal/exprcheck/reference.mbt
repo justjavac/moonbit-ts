@@ -179,7 +179,7 @@ fn verify_node(
         Some(options) => verify_node(result, options, value["options"])
         None => assert_true(value["options"] is Null)
       }
-      assert_true(value["phase"] is Null)
+      verify_import_phase(tree, id, value["phase"])
     }
     TaggedTemplateExpression(tag, quasi) => {
       let value = fields(expected, ["type", "start", "end", "tag", "quasi"])

@@ -1,7 +1,8 @@
 ///|
-/// Presence of a static import's standard with clause, retained as an inline value.
+/// Presence and syntax of a static import/reexport attribute clause, inline.
 ///
-/// Absent differs from Present(empty): the latter records an explicit with {}.
+/// Absent differs from Present(empty) and LegacyAssert(empty). The latter two
+/// retain explicit with {} and assert {}; printing never changes their syntax.
 /// A range indexes the owning tree's shared extras; it owns no separate array.
 /// This valtype avoids constructing a generic optional range in hot projections.
 #valtype
@@ -9,6 +10,17 @@
 pub(all) enum ImportAttributes {
   Absent
   Present(IndexRange)
+  LegacyAssert(IndexRange)
+}
+
+///|
+/// Stable clause encoding: 0 absent, 1 standard with, 2 legacy assert.
+pub fn ImportAttributes::id(self : ImportAttributes) -> UInt32 {
+  match self {
+    Absent => 0U
+    Present(_) => 1U
+    LegacyAssert(_) => 2U
+  }
 }
 
 ///|
@@ -18,13 +30,14 @@ fn project_import(
   kind : NodeKind,
   node : HotNode,
 ) -> NodeData raise AstError {
-  if node.p2 != 0U {
+  if kind != ImportDeclaration && node.p2 != 0U {
     raise InvalidPayload
   }
   match kind {
     ImportDeclaration => {
+      ignore(checked_import_phase(node.p2))
       let first = node.p0.reinterpret_as_int()
-      if node.p1 > 1U ||
+      if node.p1 > 2U ||
         first < 0 ||
         first > extras.length() ||
         5 > extras.length() - first {
@@ -32,14 +45,12 @@ fn project_import(
       }
       let specifiers = payload_range(extras, extras[first], extras[first + 1])
       let source = NodeId(extras[first + 2])
-      let attributes : ImportAttributes = if node.p1 == 0U {
-        if extras[first + 3] != 0U || extras[first + 4] != 0U {
-          raise InvalidPayload
-        }
-        Absent
-      } else {
-        Present(payload_range(extras, extras[first + 3], extras[first + 4]))
-      }
+      let attributes = export_attributes(
+        extras,
+        node.p1,
+        extras[first + 3],
+        extras[first + 4],
+      )
       NodeData::ImportDeclaration(specifiers, source, attributes)
     }
     ImportDefaultSpecifier | ImportNamespaceSpecifier => {
@@ -134,7 +145,22 @@ fn Tree::validate_import(self : Tree, id : NodeId) -> Unit raise AstError {
           _ => raise InvalidPayload
         }
       }
-      if attributes is Present(entries) {
+      if !recovered {
+        let phase = self.import_phase(id)
+        if phase != Evaluate &&
+          (
+            specifiers.length() != 1 ||
+            self.kind(self.list_at(specifiers, 0)) !=
+            (if phase == Source {
+              ImportDefaultSpecifier
+            } else {
+              ImportNamespaceSpecifier
+            })
+          ) {
+          raise InvalidPayload
+        }
+      }
+      if attributes is (Present(entries) | LegacyAssert(entries)) {
         for index in 0..<entries.length() {
           let kind = self.kind(self.list_at(entries, index))
           if kind != ImportAttribute && !(recovered && kind == ErrorNode) {

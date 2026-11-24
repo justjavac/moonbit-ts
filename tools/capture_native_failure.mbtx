@@ -1,0 +1,42 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Preserve an executed failed sequence before resuming its successful prefix.
+async fn main {
+  guard @env.args()[1:] is [path] else {
+    abort("capture_native_failure <new-sequence.json>")
+  }
+  let original = @fs.read_file("_build/native-verification.json")
+  guard @json.parse(original.text()) is Array(entries) && entries.length() > 0 else {
+    abort("missing executed native sequence")
+  }
+  for index, entry in entries {
+    guard entry
+      is {
+        "command": Array(_),
+        "exit_code": Number(code, ..),
+        "stdout": String(_),
+        "stderr": String(_),
+        ..
+      } else {
+      abort("incomplete executed command")
+    }
+    if index == entries.length() - 1 {
+      assert_true(code != 0.0, msg="last command must be the actual failure")
+    } else {
+      assert_eq(code, 0.0, msg="successful prefix required")
+    }
+  }
+  @fs.write_file(path, original.binary(), create_mode=CreateNew)
+  assert_eq(@fs.read_file(path).binary(), original.binary())
+  println(
+    "Preserved \{entries.length()} executed commands including the final failure: \{path}",
+  )
+}

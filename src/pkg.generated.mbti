@@ -40,7 +40,7 @@ pub const VERSION : String = "0.1.0"
 
 pub fn decode_rune(BytesView, Int32) -> @source.Rune
 
-pub fn parse(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceType, resource_management? : @parser.ResourceManagement, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_work? : Int32, max_depth? : Int32) -> @parser.ParseResult
+pub fn parse(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceType, resource_management? : @parser.ResourceManagement, source_phase? : @parser.SourcePhaseImports, deferred_imports? : @parser.DeferredImports, import_assertions? : @parser.ImportAssertions, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_work? : Int32, max_depth? : Int32) -> @parser.ParseResult
 
 pub fn print(@ast.Tree, comments? : ArrayView[@lexer.Comment], compact? : Bool, max_output? : Int32, max_depth? : Int32) -> Bytes raise @ast.AstError
 
@@ -73,6 +73,8 @@ pub using @lexer {type CookedStore}
 
 pub using @lexer {type CookedText}
 
+pub using @parser {type DeferredImports}
+
 pub using @diagnostics {type Diagnostic}
 
 pub using @source {type FileId}
@@ -83,7 +85,11 @@ pub using @lexer {type IdentifierError}
 
 pub using @ast {type IdentifierRole}
 
+pub using @parser {type ImportAssertions}
+
 pub using @ast {type ImportAttributes}
+
+pub using @ast {type ImportPhase}
 
 pub using @ast {type IndexRange}
 
@@ -134,6 +140,8 @@ pub using @source {type Rune}
 pub using @lexer {type Scanner}
 
 pub using @diagnostics {type Severity}
+
+pub using @parser {type SourcePhaseImports}
 
 pub using @source {type SourceText}
 
