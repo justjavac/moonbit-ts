@@ -100,6 +100,10 @@ async fn main {
       (executable, "p2-05-03", "P2-05.03", 1024, 146444)
     [executable, "module-expressions"] =>
       (executable, "p2-05-04", "P2-05.04", 1024, 95245)
+    [executable, "modules"] =>
+      (executable, "p2-05-05-core", "P2-05.05", 1024, 121863)
+    [executable, "module-proposals"] =>
+      (executable, "p2-05-05-proposals", "P2-05.05", 1024, 157703)
     _ =>
       abort(
         "measure_primary_memory <native-frontend-memory> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",
@@ -121,6 +125,12 @@ async fn main {
           [
             fixture, "collect", tokens, "module", "off", "yuku-v1", "tc39-v1", "legacy-2021",
           ]
+        } else if task == "p2-05-05-proposals" {
+          [
+            fixture, "collect", tokens, "module", "off", "tc39-v1", "tc39-v1", "legacy-2021",
+          ]
+        } else if task == "p2-05-05-core" {
+          [fixture, "collect", tokens, "module", "off", "off", "off", "off"]
         } else if task is ("p2-02-05" | "p2-02-06") {
           [fixture, "collect", tokens, "script"]
         } else if task is ("p2-03-06" | "p2-03-07") {

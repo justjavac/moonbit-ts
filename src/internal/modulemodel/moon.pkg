@@ -1,6 +1,8 @@
 import {
   "moonbitlang/core/buffer",
   "moonbitlang/core/json",
+  "justjavac/ts/internal/importmodel",
+  "justjavac/ts/internal/exportmodel",
 }
 
 import {

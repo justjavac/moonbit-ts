@@ -506,6 +506,7 @@ fn Scanner::rescan(self : Scanner, token : Token, goal : LexicalGoal) -> Bool {
     } else {
       token.span.start
     },
+    replay~,
   )
   let flags = if replay {
     self.comments.truncate(self.last_comments)

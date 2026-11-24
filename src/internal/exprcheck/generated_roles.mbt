@@ -105,6 +105,15 @@ pub fn verify_generated_snapshot(
   expected : Json,
 ) -> Unit raise {
   verify_statement_snapshot(result, expected)
+  verify_generated_roles(result, expected)
+}
+
+///|
+/// Compare only independently inferred roles, so role mutation tests are isolated.
+pub fn verify_generated_roles(
+  result : @parser.ParseResult,
+  expected : Json,
+) -> Unit raise {
   guard expected is { "program": program, .. } else {
     fail("missing model program")
   }

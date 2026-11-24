@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
-> 更新：2026-11-24。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前32项及P2-01/P2-02/P2-03/P2-04父项。P2-05.04 dynamic import/meta/source/defer/assert已通过完整native验收；下一P2-05.05，设计输入见docs/MODULE_TESTING_DRAFT.md。实际状态以PROGRESS任务表为准；P3～P8进入前继续拆工作包。
+> 更新：2026-11-25。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
+> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前33项及P2-01～P2-05父项。P2-05.05完整模块综合native/C/两套性能及两期SHA验收通过；下一P2-06.01，设计输入见docs/REGEXP_DESIGN_DRAFT.md和ADR-0008 Proposed。实际状态以PROGRESS任务表为准；P3～P8进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 

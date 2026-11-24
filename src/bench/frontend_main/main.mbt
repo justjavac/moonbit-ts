@@ -62,6 +62,8 @@ fn main raise {
     ["imports", .. args] => ("imports", args)
     ["exports", .. args] => ("exports", args)
     ["module-expressions", .. args] => ("module-expressions", args)
+    ["modules", .. args] => ("modules", args)
+    ["module-proposals", .. args] => ("module-proposals", args)
     _ => ("p0", args)
   }
   if args is ["fixture", count] {
@@ -96,6 +98,9 @@ fn main raise {
       "exports" => @frontend.export_corpus(groups).unwrap()
       "module-expressions" =>
         @frontend.module_expression_corpus(groups).unwrap()
+      "modules" => @frontend.module_mixed_corpus(groups).unwrap()
+      "module-proposals" =>
+        @frontend.module_mixed_corpus(groups, proposals=true).unwrap()
       _ => @frontend.corpus(groups).unwrap()
     }
     let source = @ts.SourceText(
@@ -119,13 +124,19 @@ fn main raise {
       lang=JavaScript,
       source_type~,
       resource_management~,
-      source_phase=if mode == "module-expressions" { YukuV1 } else { Disabled },
-      deferred_imports=if mode == "module-expressions" {
+      source_phase=if mode == "module-proposals" {
+        Tc39V1
+      } else if mode == "module-expressions" {
+        YukuV1
+      } else {
+        Disabled
+      },
+      deferred_imports=if mode is ("module-expressions" | "module-proposals") {
         Tc39V1
       } else {
         Disabled
       },
-      import_assertions=if mode == "module-expressions" {
+      import_assertions=if mode is ("module-expressions" | "module-proposals") {
         Legacy2021
       } else {
         Disabled
@@ -191,6 +202,9 @@ fn main raise {
     "imports" => @frontend.import_corpus(groups).unwrap()
     "exports" => @frontend.export_corpus(groups).unwrap()
     "module-expressions" => @frontend.module_expression_corpus(groups).unwrap()
+    "modules" => @frontend.module_mixed_corpus(groups).unwrap()
+    "module-proposals" =>
+      @frontend.module_mixed_corpus(groups, proposals=true).unwrap()
     _ => @frontend.corpus(groups).unwrap()
   }
   let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
@@ -207,13 +221,19 @@ fn main raise {
       source_type~,
       comments=policy,
       tokens~,
-      source_phase=if mode == "module-expressions" { YukuV1 } else { Disabled },
-      deferred_imports=if mode == "module-expressions" {
+      source_phase=if mode == "module-proposals" {
+        Tc39V1
+      } else if mode == "module-expressions" {
+        YukuV1
+      } else {
+        Disabled
+      },
+      deferred_imports=if mode is ("module-expressions" | "module-proposals") {
         Tc39V1
       } else {
         Disabled
       },
-      import_assertions=if mode == "module-expressions" {
+      import_assertions=if mode is ("module-expressions" | "module-proposals") {
         Legacy2021
       } else {
         Disabled
@@ -257,12 +277,16 @@ fn main raise {
     "imports" => 121
     "exports" => 143
     "module-expressions" => 93
+    "modules" => 119
+    "module-proposals" => 154
     _ => 23
   }
   let fixed_nodes = if mode == "exports" {
     12
   } else if mode == "module-expressions" {
     13
+  } else if mode is ("modules" | "module-proposals") {
+    7
   } else {
     1
   }
@@ -364,6 +388,9 @@ fn main raise {
         "p2-05-03-native-static-export-attributes-parser-and-printer-not-full-js"
       "module-expressions" =>
         "p2-05-04-native-module-expression-and-extension-parser-and-printer-not-full-js"
+      "modules" => "p2-05-05-native-mixed-module-core-parser-and-printer"
+      "module-proposals" =>
+        "p2-05-05-native-mixed-module-proposal-parser-and-printer"
       "expressions" =>
         "p2-01-10-native-ordinary-expression-parser-and-printer-not-full-js"
       _ => "actual-p0-js-parser-and-byte-printer-not-full-language"
@@ -379,17 +406,19 @@ fn main raise {
       "off"
     },
     groups,
-    source_phase: if mode == "module-expressions" {
+    source_phase: if mode == "module-proposals" {
+      "tc39-v1"
+    } else if mode == "module-expressions" {
       "yuku-v1"
     } else {
       "off"
     },
-    deferred_imports: if mode == "module-expressions" {
+    deferred_imports: if mode is ("module-expressions" | "module-proposals") {
       "tc39-v1"
     } else {
       "off"
     },
-    import_assertions: if mode == "module-expressions" {
+    import_assertions: if mode is ("module-expressions" | "module-proposals") {
       "legacy-2021"
     } else {
       "off"

@@ -69,12 +69,21 @@ async fn main {
       (benchmark, cli, "exports", "p2-05-03", "P2-05.03")
     [benchmark, cli, "module-expressions"] =>
       (benchmark, cli, "module-expressions", "p2-05-04", "P2-05.04")
+    [benchmark, cli, "modules"] =>
+      (benchmark, cli, "modules", "p2-05-05-core", "P2-05.05")
+    [benchmark, cli, "module-proposals"] =>
+      (benchmark, cli, "module-proposals", "p2-05-05-proposals", "P2-05.05")
     _ =>
       abort(
         "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads]",
       )
   }
-  let sizes = if mode is ("imports" | "exports" | "module-expressions") {
+  let sizes = if mode
+    is ("imports"
+    | "exports"
+    | "module-expressions"
+    | "modules"
+    | "module-proposals") {
     [1, 32, 1024]
   } else if mode == "primary" {
     [1, 128, 2048]
@@ -125,10 +134,15 @@ async fn main {
     "imports" => 121
     "exports" => 143
     "module-expressions" => 93
+    "modules" => 119
+    "module-proposals" => 154
     "operators" => 167
     _ => 33
   }
   let workload = match mode {
+    "modules" => "p2-05-05-native-mixed-module-core-parser-and-printer"
+    "module-proposals" =>
+      "p2-05-05-native-mixed-module-proposal-parser-and-printer"
     "module-expressions" =>
       "p2-05-04-native-module-expression-and-extension-parser-and-printer-not-full-js"
     "exports" =>
@@ -253,6 +267,26 @@ async fn main {
             },
           )
         }
+        if mode is ("modules" | "module-proposals") {
+          guard result
+            is {
+              "source_phase": source_version,
+              "deferred_imports": defer_version,
+              "import_assertions": assertion_version,
+              ..
+            } else {
+            abort("mixed module benchmark profile metadata absent")
+          }
+          assert_eq(
+            source_version,
+            @json.to_json(if mode == "modules" { "off" } else { "tc39-v1" }),
+          )
+          assert_eq(defer_version, source_version)
+          assert_eq(
+            assertion_version,
+            @json.to_json(if mode == "modules" { "off" } else { "legacy-2021" }),
+          )
+        }
         assert_eq(
           nodes,
           (groups * nodes_per_group +
@@ -260,6 +294,8 @@ async fn main {
             12
           } else if mode == "module-expressions" {
             13
+          } else if mode is ("modules" | "module-proposals") {
+            7
           } else {
             1
           })).to_double(),
@@ -317,6 +353,13 @@ async fn main {
       "--source-phase", "yuku-v1", "--deferred-imports", "tc39-v1", "--import-assertions",
       "legacy-2021",
     ]
+  } else if mode == "module-proposals" {
+    [
+      "--source-type", "module", "--source-phase", "tc39-v1", "--deferred-imports",
+      "tc39-v1", "--import-assertions", "legacy-2021",
+    ]
+  } else if mode == "modules" {
+    ["--source-type", "module"]
   } else {
     []
   }
@@ -340,6 +383,8 @@ async fn main {
       12
     } else if mode == "module-expressions" {
       13
+    } else if mode is ("modules" | "module-proposals") {
+      7
     } else {
       1
     })).to_double(),
@@ -382,6 +427,8 @@ async fn main {
     invalid_path,
     if mode == "module-expressions" {
       "import.source(...x);import.defer(a,b,c);import defer x from 'm';import 'm' assert {type:1};debugger;"
+    } else if mode is ("modules" | "module-proposals") {
+      "import value from 'm';export {value};function f(){import();}class C{static{export * from 'm';}}import 'm' with {type:1};debugger;"
     } else if mode == "exports" {
       "export {class};export * from 1;export {} from 'm' with {type:1};export * from 'm' with {type:'x',type:'y'};debugger;"
     } else if mode == "imports" {
@@ -448,7 +495,9 @@ async fn main {
     "raw_timing_samples": 6000,
     "toolchain": @json.parse(
       @fs.read_file(
-        if mode is ("imports" | "exports" | "module-expressions") {
+        if mode is ("modules" | "module-proposals") {
+          "docs/evidence/p2-05-05-toolchain.json"
+        } else if mode is ("imports" | "exports" | "module-expressions") {
           "docs/evidence/\{task}-toolchain.json"
         } else {
           "toolchain.lock.json"
@@ -460,7 +509,9 @@ async fn main {
     "fixtures": fixtures,
     "records": records,
     "cli_results": cli_results,
-    "boundary": if mode == "module-expressions" {
+    "boundary": if mode is ("modules" | "module-proposals") {
+      "Complete successful mixed Module corpus, one default function per file. Core119 nodes/group; proposal suffix adds35, fixed prefix/Program7. Standard and TC39-source/TC39-defer/Legacy-assert inputs remain separate records. Includes all static import forms, local/remote/star/namespace/declaration/default exports, dynamic/meta, async/generator/function/arrow/class/super/static/NoIn islands. Each profile has6000 untrimmed samples and complete raw boundaries. Source is generated before timing; no input execution, linking, resolve or native/JS transport. Dynamic CPU/RC/allocator and cross-system gates remain P8."
+    } else if mode == "module-expressions" {
       "Successful Module/YukuV1-source/TC39V1-defer/Legacy2021-assert corpus. Three unique prefix bindings plus Program add13 nodes, each group adds93 nodes including nine dynamic imports, static phases, both attribute syntaxes, import.meta, function/arrow/class/static-block/NoIn islands. Largest95245 nodes/528124 bytes. Two alternating token rounds, five separate scenarios,6000 untrimmed raw samples. Core stops before observer/release; complete includes observer and release; parse-print-consume-release consumes output bytes without an extra AST checksum. Exact isolated toolchain recorded here. No input execution/resolve or Node product wrapper; dynamic CPU/RC/allocator and cross-system gates remain P8."
     } else if mode == "exports" {
       "Generated successful Module static exports before timing. Each group has 15 named declarations, four star/namespace declarations, eight specifiers, six ordered attributes and two explicit empty with clauses; a single default async generator adds 11 nodes besides Program. Sizes1/32/1024 yield155/4588/146444 nodes. Two alternating token-policy rounds, five scenarios, 6000 untrimmed samples. Parse-core and print-core observe/release after timing; complete parse and batch10 consume every typed field, optional edge/presence, byte span, raw literal and token/comment table inside timing. Parse-print-consume-release consumes output bytes and releases AST/output, without an additional full AST checksum. No source executes or resolves; toolchain metadata is the verified isolated toolchain. Full JS/TS, dynamic profiles and cross-system acceptance remain later work."

@@ -152,7 +152,7 @@ fn Context::checkpoint(self : Context) -> ParserCheckpoint raise {
   if active.length() >= self.max_depth {
     raise ParseStop::WorkLimit
   }
-  let lexer = self.scanner.checkpoint() catch {
+  let lexer = self.scanner.checkpoint_current(self.current) catch {
     @lexer.CheckpointError::LimitExceeded => raise ParseStop::WorkLimit
     error => raise error
   }

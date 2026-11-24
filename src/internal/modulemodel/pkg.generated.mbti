@@ -8,6 +8,8 @@ import {
 // Values
 pub fn generate() -> Array[Case]
 
+pub fn generate_mixed(UInt64) -> Array[MixedCase] raise
+
 // Errors
 
 // Types and methods
@@ -20,6 +22,18 @@ pub struct Case {
   attribute_syntax : String
 }
 pub fn Case::for_goal(Self, is_module~ : Bool) -> @json.Json
+
+pub struct MixedCase {
+  source : Bytes
+  expected : @json.Json
+  profile : Int32
+  import_family : Int32
+  export_family : Int32
+  variant : Int32
+  clauses : Array[String]
+  parts : Array[@json.Json]
+}
+pub fn MixedCase::snapshot(Self, collect? : Bool) -> @json.Json
 
 // Type aliases
 

@@ -1,0 +1,149 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Freeze full prior/current inputs through a JSON path manifest, keeping argv bounded.
+async fn main {
+  guard @env.args()[1:] is [task, ready] else {
+    abort("freeze_module_inputs <measurement-slug> <passed-readiness.json>")
+  }
+  assert_true(task.has_prefix("p2-05-05-measured") && task.length() <= 32)
+  assert_true(task.iter().all(c => c is ('a'..<='z' | '0'..<='9' | '-')))
+  guard @json.parse(@fs.read_file(ready).text()) is { "passed": True, .. } else {
+    abort("executed module readiness required before freezing")
+  }
+  let paths : Array[String] = []
+  let seen : Map[String, Unit] = Map([])
+  fn add(path : String) -> Unit {
+    if !seen.contains(path) {
+      seen[path] = ()
+      paths.push(path)
+    }
+  }
+  guard @json.parse(
+      @fs.read_file("docs/evidence/p2-05-04-measured-hashes.json").text(),
+    )
+    is Array(inherited) else {
+    abort("prior full input manifest absent")
+  }
+  for record in inherited {
+    guard record is { "path": String(path), .. } else {
+      abort("prior input path absent")
+    }
+    if !path.has_prefix("bench/fixtures/") {
+      add(path)
+    }
+  }
+  for
+    path in [
+      ".gitattributes", "PLAN.md", "IMPLEMENTATION.md", "PROGRESS.md", "README.md",
+      "docs/MODULE_TESTING.md", "docs/evidence/P2-05.05.md", "docs/evidence/p2-05-05-measurement-boundaries.md",
+      "third_party/module_registry.json", "docs/evidence/p2-05-05-registry-lock.json",
+      "docs/evidence/p2-05-05-registry-sequence.json", "docs/evidence/p2-05-05-acceptance-source.json",
+      "docs/evidence/p2-05-05-acceptance-source-second.json", "docs/evidence/p2-05-05-oracle-input-transition.json",
+      "docs/evidence/p2-05-05-native-verification-final.json", "docs/evidence/p2-05-05-native-debug-final.json",
+      "docs/evidence/p2-05-05-native-release-final.json", "docs/evidence/p2-05-05-toolchain.json",
+      "docs/evidence/p2-05-05-fixed-reference-final-second.json", "docs/evidence/p2-05-05-engine-inputs.json",
+      "docs/evidence/p2-05-05-node-reference.json", "docs/evidence/p2-05-05-c-audit-final-third.json",
+      "docs/evidence/p2-05-05-core-fixtures.json", "docs/evidence/p2-05-05-proposals-fixtures.json",
+      "docs/evidence/p2-05-05-helper-check-final.json", "examples/module-integration.module.js",
+      "tools/freeze_module_inputs.mbtx", "tools/run_module_acceptance.mbtx", "tools/verify_module_integration.mbtx",
+    ] {
+    add(path)
+  }
+  add(ready)
+  if task == "p2-05-05-measured-second" {
+    for path in [
+      "docs/evidence/p2-05-05-acceptance-source-core.json", "docs/evidence/p2-05-05-core-identity-transition.json",
+      "docs/evidence/p2-05-05-resume-identity-difference.json", "docs/evidence/p2-05-05-resume-inspection-command.json",
+      "docs/evidence/p2-05-05-node-reference-second.json", "docs/evidence/p2-05-05-node-reference-second-command.json",
+      "docs/evidence/p2-05-05-measured-hashes.json", "docs/evidence/p2-05-05-measured-input-paths.json",
+      "docs/evidence/p2-05-05-core-inputs-check-command.json", "docs/evidence/p2-05-05-core-measured-inputs-check.json",
+      "docs/evidence/p2-05-05-core-timing.json", "docs/evidence/p2-05-05-core-timing-command.json",
+      "docs/evidence/p2-05-05-core-memory-final.json", "docs/evidence/p2-05-05-core-memory-final-command.json",
+      "docs/evidence/p2-05-05-helper-update-check.json", "docs/evidence/p2-05-05-helper-update-check-command.json",
+    ] {
+      add(path)
+    }
+  }
+  guard @env.get_env_var("MOON_HOME") is Some(directory) else {
+    abort("isolated compiler required")
+  }
+  for
+    relative in [
+      "bin/moon.exe", "bin/moonc.exe", "bin/moonfmt.exe", "bin/moonrun.exe", "include/moonbit.h",
+      "lib/core/moon.mod", "lib/core/internal/os_string/moon.pkg", "lib/core/async/external_loop_integration/moon.pkg",
+    ] {
+    add(directory + "/" + relative)
+  }
+  for mode in ["core", "proposals"] {
+    for groups in [1, 32, 1024] {
+      add("bench/fixtures/p2-05-05-\{mode}-\{groups}.js")
+    }
+  }
+  guard @json.parse(
+      @fs.read_file("docs/evidence/p2-05-05-engine-inputs.json").text(),
+    )
+    is { "records": Array(inputs), .. } else {
+    abort("complete engine input manifest absent")
+  }
+  for input in inputs {
+    guard input is { "path": String(path), .. } else {
+      abort("whole engine source path absent")
+    }
+    add(path)
+  }
+  for
+    arguments in [
+      ["ls-files", "--", "src", "tools"],
+      ["ls-files", "--others", "--exclude-standard", "--", "src", "tools"],
+    ] {
+    let output = @shell.Cmd("git", arguments).output()
+    output.check()
+    for line in output.stdout().split("\n") {
+      let path = line.trim().to_owned()
+      if path != "" {
+        add(path)
+      }
+    }
+  }
+  let manifest = "docs/evidence/" + task + "-input-paths.json"
+  add(manifest)
+  @fs.write_file(
+    manifest,
+    @json.to_json(paths).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  let arguments = [
+    "run", "--jobs", "1", "--target", "native", "--release", "tools/snapshot_evidence.mbtx",
+    task, "--paths-from", manifest,
+  ]
+  let output = @shell.Cmd("moon", arguments).output()
+  let command : Array[String] = ["moon", ..arguments]
+  let report : Json = {
+    "command": command,
+    "exit_code": output.exit_code(),
+    "stdout": output.stdout(),
+    "stderr": output.stderr(),
+  }
+  @fs.write_file(
+    "docs/evidence/" + task + "-snapshot-command.json",
+    report.stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  if output.exit_code() != 0 {
+    println(output.stdout())
+    println(output.stderr())
+  }
+  output.check()
+  println(
+    "Frozen \{paths.length()} complete current module inputs with bounded argv",
+  )
+}

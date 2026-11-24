@@ -4,6 +4,7 @@
 priv struct CheckpointMark {
   nonce : UInt64
   cursor : Int32
+  rescan_start : Int32
 }
 
 ///|
@@ -79,7 +80,10 @@ fn Scanner::save_state(self : Scanner) -> ScannerState {
 
 ///|
 /// Begin a bounded nested transaction; allocate the marker buffer only on first use.
-pub fn Scanner::checkpoint(self : Scanner) -> Checkpoint raise CheckpointError {
+fn Scanner::begin_checkpoint(
+  self : Scanner,
+  rescan_start : Int32,
+) -> Checkpoint raise CheckpointError {
   if self.max_checkpoints <= 0 || self.checkpoint_nonce == 0xffffffffffffffffUL {
     raise LimitExceeded
   }
@@ -101,8 +105,54 @@ pub fn Scanner::checkpoint(self : Scanner) -> Checkpoint raise CheckpointError {
     depth: active.length(),
     state: self.save_state(),
   }
-  active.push({ nonce: checkpoint.nonce, cursor: self.cursor, })
+  active.push({ nonce: checkpoint.nonce, cursor: self.cursor, rescan_start, })
   checkpoint
+}
+
+///|
+/// Begin an ordinary immutable-prefix checkpoint.
+pub fn Scanner::checkpoint(self : Scanner) -> Checkpoint raise CheckpointError {
+  self.begin_checkpoint(-1)
+}
+
+///|
+/// Retain a consumed slash or closing brace across a non-trivia contextual rescan.
+///
+/// The latest regular-goal Slash/SlashEquals/RightBrace and its original table
+/// slot are restored from the existing inline ScannerState on rewind. Earlier
+/// trivia/diagnostics stay immutable. Pending, stale or non-punctuator values
+/// use the ordinary checkpoint contract; trivia replay still invalidates the
+/// overwritten prefix. No token/comment/diagnostic table is copied.
+///
+/// ```mbt check
+/// test {
+///   let source = @source.SourceText(
+///     b"/x/;",
+///     file_id=@source.FileId::from_index(0).unwrap(),
+///   )
+///   let scanner = @lexer.Scanner(source, tokens=true)
+///   let slash = scanner.next()
+///   let checkpoint = scanner.checkpoint_current(slash)
+///   ignore(scanner.rescan_regexp(slash))
+///   scanner.rewind(checkpoint)
+///   assert_eq(scanner.tokens(), [slash][:])
+/// }
+/// ```
+pub fn Scanner::checkpoint_current(
+  self : Scanner,
+  current : Token,
+) -> Checkpoint raise CheckpointError {
+  let rescan_start = if !self.has_peek &&
+    self.last_goal is (Div | RegExp | TemplateTail | RegExpOrTemplateTail) &&
+    current.kind is (Slash | SlashEquals | RightBrace) &&
+    current == self.peek_token &&
+    self.cursor == current.span.end &&
+    self.diagnostics.length() == self.last_diagnostics {
+    current.span.start
+  } else {
+    -1
+  }
+  self.begin_checkpoint(rescan_start)
 }
 
 ///|
@@ -170,8 +220,12 @@ pub fn Scanner::rewind(
 ) -> Unit raise CheckpointError {
   let active = self.checkpoint_stack(checkpoint)
   let state = checkpoint.state
+  let restore_current = active[checkpoint.depth].rescan_start >= 0
   active.truncate(checkpoint.depth)
   self.tokens.truncate(state.tokens)
+  if restore_current && self.collect_tokens {
+    self.tokens[state.tokens - 1] = state.peek_token
+  }
   self.comments.truncate(state.comments)
   self.diagnostics.truncate(state.diagnostics)
   self.diagnostics.release_unused(placeholder=rescan_placeholder)
@@ -193,10 +247,20 @@ pub fn Scanner::rewind(
 
 ///|
 /// Invalidate active snapshots whose prefix was overwritten by contextual rescan.
-fn Scanner::invalidate_checkpoints(self : Scanner, start : Int32) -> Unit {
+fn Scanner::invalidate_checkpoints(
+  self : Scanner,
+  start : Int32,
+  replay~ : Bool = false,
+) -> Unit {
   if self.active_checkpoints is Some(active) {
-    while active.length() > 0 && active[active.length() - 1].cursor > start {
-      active.truncate(active.length() - 1)
+    let mut index = active.length()
+    let mut invalid = index
+    while index > 0 && active[index - 1].cursor > start {
+      index -= 1
+      if replay || active[index].rescan_start != start {
+        invalid = index
+      }
     }
+    active.truncate(invalid)
   }
 }

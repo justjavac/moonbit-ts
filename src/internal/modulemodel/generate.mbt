@@ -5,6 +5,8 @@ fn compose(
   literal : Name,
   mode : Int32,
   gap : String,
+  class_name~ : String = "C",
+  dynamic_phase~ : String = "source",
 ) -> Case {
   let output : Composer = { bytes: @buffer.Buffer(), gap, }
   let start = output.offset()
@@ -113,7 +115,7 @@ fn compose(
     let argument = if family == 10 {
       output.meta(false)
     } else if family == 11 {
-      output.call("source", literal, mode, 0)
+      output.call(dynamic_phase, literal, mode, 0)
     } else {
       output.arrow("defer", name, literal, mode, 3)
     }
@@ -144,14 +146,14 @@ fn compose(
     }
   } else if family == 14 {
     output.write("class" + gap)
-    let identifier = output.name(Identifier("C", "C"))
+    let identifier = output.name(Identifier(class_name, class_name))
     output.write(gap)
     let opening = output.offset()
     output.write("{" + gap)
     let field_start = output.offset()
     let key = output.name(name)
     output.write(gap + "=" + gap)
-    let value = output.call("source", literal, mode, 2)
+    let value = output.call(dynamic_phase, literal, mode, 2)
     output.write(";")
     let field : Json = {
       "type": "PropertyDefinition",
@@ -181,7 +183,7 @@ fn compose(
     }
   } else if family == 15 {
     output.write("for" + gap + "(" + gap)
-    let init = output.call("source", literal, mode, 1)
+    let init = output.call(dynamic_phase, literal, mode, 1)
     output.write(";" + gap + ";" + gap + ")" + gap)
     let opening = output.offset()
     output.write("{" + gap + "}")
@@ -206,7 +208,7 @@ fn compose(
       7 => output.call("source", literal, mode, 0)
       8 => output.call("defer", literal, mode, 0)
       9 => output.meta(false)
-      _ => output.arrow("source", name, literal, mode, 0)
+      _ => output.arrow(dynamic_phase, name, literal, mode, 0)
     }
     output.write(";")
     {

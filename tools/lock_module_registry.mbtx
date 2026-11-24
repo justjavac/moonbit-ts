@@ -1,0 +1,250 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn fingerprint(path : String) -> Json {
+  let windows = @env.get_env_var("OS") == Some("Windows_NT")
+  let program = if windows { "certutil.exe" } else { "shasum" }
+  let arguments = if windows {
+    ["-hashfile", path, "SHA256"]
+  } else {
+    ["-a", "256", path]
+  }
+  let output = @shell.Cmd(program, arguments).output()
+  output.check()
+  let mut digest : String? = None
+  for line in output.stdout().split("\n") {
+    let value = line.trim().to_owned()
+    let candidate = if !windows && value.length() >= 64 {
+      value[:64].to_owned()
+    } else {
+      value
+    }
+    if candidate.length() == 64 &&
+      candidate.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      assert_true(digest is None)
+      digest = Some(candidate.to_lower())
+    }
+  }
+  let command : Array[String] = [program, ..arguments]
+  {
+    "path": path,
+    "bytes": @fs.read_file(path).binary().length(),
+    "sha256": digest.unwrap(),
+    "command": command,
+    "exit_code": output.exit_code(),
+    "stdout": output.stdout(),
+    "stderr": output.stderr(),
+  }
+}
+
+///|
+fn category(source : String, accepted : Json) -> String {
+  if source.has_suffix("/redeclare-import.module.js") {
+    "P4 dependency"
+  } else if source.has_suffix("/import-export-in-script.js") ||
+    source.has_suffix("/import-export-nested.module.js") {
+    "P3 dependency"
+  } else if source.has_suffix("/import-defer-original.module.js") ||
+    source.has_suffix("/import-defer-default-binding.module.js") ||
+    source.has_suffix("/import-source-from-binding.module.js") ||
+    source.has_suffix("/import-phase-call-options.module.js") ||
+    source.has_suffix("/import-assertion-line-terminator-invalid.module.js") {
+    "versioned proposal"
+  } else if accepted is False {
+    "standard negative"
+  } else {
+    "standard positive"
+  }
+}
+
+///|
+/// Reconcile complete immutable sources without changing old registrations.
+async fn main {
+  guard @env.args()[1:] is [mode, report_path] && mode is ("create" | "check") else {
+    abort("lock_module_registry create|check <new-report.json>")
+  }
+  assert_false(@fs.exists(report_path))
+  let registry_path = "third_party/module_registry.json"
+  let files : Array[Json] = []
+  let origins : Map[String, Int32] = Map([])
+  let local_origins : Map[String, String] = Map([])
+  let sources : Map[String, Int32] = Map([])
+  let cases : Array[Json] = []
+  let receipts : Array[Json] = []
+  let mut registrations = 0
+  for
+    manifest_path in [
+      "third_party/yuku_imports/manifest.json", "third_party/yuku_exports/manifest.json",
+    ] {
+    let manifest = @json.parse(@fs.read_file(manifest_path).text())
+    guard manifest
+      is {
+        "commit": String(commit),
+        "license": String("MIT"),
+        "files": Array(locked),
+        "cases": Array(registered),
+        "deferred": Array(deferred),
+        ..
+      } else {
+      abort("module source manifest incomplete")
+    }
+    assert_eq(commit, "f215d1f25322751162ec46219dfde5c7314396c4")
+    for file in locked {
+      guard file
+        is {
+          "path": String(path),
+          "upstream_path": String(upstream),
+          "bytes": size,
+          "sha256": sha256,
+          ..
+        } else {
+        abort("original file identity absent")
+      }
+      let receipt = fingerprint(path)
+      guard receipt is Object(actual) else { abort("file receipt absent") }
+      assert_eq(actual["bytes"], size)
+      assert_eq(actual["sha256"], sha256)
+      receipts.push(receipt)
+      let identity = commit + ":" + upstream
+      local_origins[path] = identity
+      match origins.get(identity) {
+        Some(index) => {
+          guard files[index]
+            is { "copies": Array(copies), "bytes": bytes, "sha256": hash, .. } else {
+            abort("deduplicated file absent")
+          }
+          assert_eq(bytes, size)
+          assert_eq(hash, sha256)
+          guard copies[0] is String(first) else {
+            abort("original copy absent")
+          }
+          assert_eq(@fs.read_file(path).binary(), @fs.read_file(first).binary())
+          copies.push(@json.to_json(path))
+        }
+        None => {
+          origins[identity] = files.length()
+          files.push({
+            "identity": identity,
+            "commit": commit,
+            "upstream_path": upstream,
+            "bytes": size,
+            "sha256": sha256,
+            "copies": [path],
+          })
+        }
+      }
+    }
+    for registration in [..registered, ..deferred] {
+      guard registration
+        is {
+          "source": String(source),
+          "snapshot": String(snapshot),
+          "upstream_accepted": accepted,
+          ..
+        } else {
+        abort("complete source registration absent")
+      }
+      let identity = local_origins[source]
+      let snapshot_identity = local_origins[snapshot]
+      let origin : Json = {
+        "manifest": manifest_path,
+        "registration": registration,
+      }
+      match sources.get(identity) {
+        Some(index) => {
+          guard cases[index]
+            is {
+              "registrations": Array(previous),
+              "snapshot_identity": old_snapshot,
+              "category": old_category,
+              ..
+            } else {
+            abort("source registration absent")
+          }
+          assert_eq(old_snapshot, @json.to_json(snapshot_identity))
+          assert_eq(old_category, @json.to_json(category(source, accepted)))
+          previous.push(origin)
+        }
+        None => {
+          sources[identity] = cases.length()
+          cases.push({
+            "identity": identity,
+            "snapshot_identity": snapshot_identity,
+            "source": source,
+            "snapshot": snapshot,
+            "category": category(source, accepted),
+            "registrations": [origin],
+          })
+        }
+      }
+      registrations += 1
+    }
+  }
+  let proposal_path = "third_party/module_proposals/manifest.json"
+  guard @json.parse(@fs.read_file(proposal_path).text())
+    is { "features": Array(features), .. } else {
+    abort("proposal manifest absent")
+  }
+  assert_eq(features.length(), 3)
+  for feature in features {
+    guard feature is { "commit": String(commit), "files": Array(locked), .. } else {
+      abort("proposal identity incomplete")
+    }
+    assert_eq(commit.length(), 40)
+    for file in locked {
+      guard file is { "path": String(path), "bytes": size, "sha256": hash, .. } else {
+        abort("proposal file incomplete")
+      }
+      let receipt = fingerprint(path)
+      guard receipt is Object(actual) else { abort("proposal receipt absent") }
+      assert_eq(actual["bytes"], size)
+      assert_eq(actual["sha256"], hash)
+      receipts.push(receipt)
+    }
+  }
+  let registry : Json = {
+    "schema": 1,
+    "task": "P2-05.05",
+    "commit": "f215d1f25322751162ec46219dfde5c7314396c4",
+    "registrations": registrations,
+    "complete_sources": cases.length(),
+    "unique_upstream_files": files.length(),
+    "cases": cases,
+    "files": files,
+    "proposal_manifest": proposal_path,
+    "proposal_features": features,
+    "boundary": "Full original bytes and snapshots, deduplicated only by immutable commit/upstream path; all old registrations and P3/P4 dependencies remain. Syntax and semantic acceptance are verified separately. No executed input or module resolve.",
+  }
+  if mode == "create" {
+    @fs.write_file(
+      registry_path,
+      registry.stringify(indent=2),
+      create_mode=CreateNew,
+    )
+  } else {
+    assert_eq(@json.parse(@fs.read_file(registry_path).text()), registry)
+  }
+  let report : Json = {
+    "task": "P2-05.05",
+    "mode": mode,
+    "registry": registry_path,
+    "complete_sources": cases.length(),
+    "registrations": registrations,
+    "unique_upstream_files": files.length(),
+    "verified_original_copies": receipts.length(),
+    "receipts": receipts,
+    "passed": true,
+  }
+  @fs.write_file(report_path, report.stringify(indent=2), create_mode=CreateNew)
+  println(
+    "module-registry complete-sources=\{cases.length()} registrations=\{registrations} unique-files=\{files.length()} verified-copies=\{receipts.length()}",
+  )
+}

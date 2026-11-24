@@ -1,0 +1,135 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Compare whole module integration inputs with independent compile-only VM goals.
+async fn main {
+  guard @env.args()[1:] is [cli, inputs, path] else {
+    abort(
+      "verify_module_integration_reference <native-cli> <inputs.json> <new-report.json>",
+    )
+  }
+  assert_false(@fs.exists(path))
+  guard @json.parse(@fs.read_file(inputs).text())
+    is {
+      "standard_complete_sources": Number(143.0, ..),
+      "proposal_complete_sources": Number(10.0, ..),
+      "records": Array(cases),
+      ..
+    } else {
+    abort("complete independent engine inputs absent")
+  }
+  let version = @shell.Cmd("node", ["--version"]).output()
+  version.check()
+  let rows : Array[Json] = []
+  let probes : Array[Json] = []
+  let mut matches = 0
+  for registration in cases {
+    guard registration
+      is {
+        "path": String(input),
+        "complete_source": String(source),
+        "profile": Number(profile, ..),
+        "standard_reference": standard,
+        ..
+      } else {
+      abort("complete input identity absent")
+    }
+    assert_eq(@fs.read_file(input).text(), source)
+    for goal in ["module", "script", "commonjs"] {
+      let expression = match goal {
+        "module" =>
+          "new (require('node:vm').SourceTextModule)(require('node:fs').readFileSync(process.argv[1],'utf8'));"
+        "script" =>
+          "new (require('node:vm').Script)(require('node:fs').readFileSync(process.argv[1],'utf8'));"
+        _ =>
+          "require('node:vm').compileFunction(require('node:fs').readFileSync(process.argv[1],'utf8'),[]);"
+      }
+      let engine_arguments = [
+        "--experimental-vm-modules", "-e", expression, input,
+      ]
+      let engine = @shell.Cmd("node", engine_arguments).output()
+      let native_arguments = [
+        "parse", input, "--source-type", goal, "--summary",
+      ]
+      if profile != 0.0 {
+        native_arguments.append([
+          "--source-phase",
+          if profile == 1.0 {
+            "tc39-v1"
+          } else {
+            "yuku-v1"
+          },
+          "--deferred-imports",
+          "tc39-v1",
+          "--import-assertions",
+          "legacy-2021",
+        ])
+      }
+      let native = @shell.Cmd(cli, native_arguments).output()
+      guard registration is Object(fields) else {
+        abort("expected goals absent")
+      }
+      let expected = fields[goal] is True
+      let matched = (native.exit_code() == 0) == expected &&
+        (engine.exit_code() == 0) == expected
+      let row : Json = {
+        "registration": registration,
+        "goal": goal,
+        "expected_native_acceptance": expected,
+        "matched": if standard is True {
+          @json.to_json(matched)
+        } else {
+          @json.null
+        },
+        "native_arguments": native_arguments,
+        "native_exit_code": native.exit_code(),
+        "native_stdout": native.stdout(),
+        "native_stderr": native.stderr(),
+        "engine_arguments": engine_arguments,
+        "engine_exit_code": engine.exit_code(),
+        "engine_stdout": engine.stdout(),
+        "engine_stderr": engine.stderr(),
+      }
+      if standard is True {
+        rows.push(row)
+        if matched {
+          matches += 1
+        }
+      } else {
+        probes.push(row)
+        assert_eq(
+          native.exit_code() == 0,
+          expected,
+          msg="native proposal probe " + input,
+        )
+      }
+    }
+  }
+  let report : Json = {
+    "task": "P2-05.05",
+    "reference": "Node compile-only VM Module/Script/CommonJS body",
+    "version": version.stdout(),
+    "version_exit_code": version.exit_code(),
+    "standard_complete_sources": 143,
+    "standard_goal_checks": rows.length(),
+    "matches": matches,
+    "records": rows,
+    "proposal_support_probes": probes,
+    "boundary": "VM construction/compileFunction only. All143 standard sources are complete, including every import/export family pair and negative context inputs. Ten complete proposal programs have separate observed support in three goals; they do not redefine locked grammar. No evaluated input, linking or module resolution and no Node API in the product.",
+  }
+  @fs.write_file(path, report.stringify(indent=2), create_mode=CreateNew)
+  assert_eq(rows.length(), 429)
+  assert_eq(probes.length(), 30)
+  assert_eq(matches, rows.length())
+  println(
+    "mixed-module-independent-engine complete-standard-sources=143 goals=3 matched=\{matches} proposal-support-probes=30",
+  )
+}

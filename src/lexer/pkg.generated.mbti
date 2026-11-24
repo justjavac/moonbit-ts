@@ -226,6 +226,7 @@ pub struct Scanner {
 }
 pub fn Scanner::Scanner(@source.SourceText, comments? : CommentPolicy, tokens? : Bool, html_comments? : Bool, max_checkpoints? : Int32, bulk? : BulkPolicy, token_capacity? : Int32, comment_capacity? : Int32) -> Self
 pub fn Scanner::checkpoint(Self) -> Checkpoint raise CheckpointError
+pub fn Scanner::checkpoint_current(Self, Token) -> Checkpoint raise CheckpointError
 pub fn Scanner::comment_capacity(Self) -> Int32
 pub fn Scanner::comments(Self) -> ArrayView[Comment]
 pub fn Scanner::commit(Self, Checkpoint) -> Unit raise CheckpointError

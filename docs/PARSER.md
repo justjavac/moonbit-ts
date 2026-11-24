@@ -1,6 +1,6 @@
 # Native JS parser 实施合同
 
-本文件落实 JS parser 的设计与生成合同。P2-01/P2-02、patterns 与普通函数/复杂参数已验收；P2-03.03 接入普通/async arrows、单次 cover、同步事务与有界拒绝缓存，合同见 [ARROWS](ARROWS.md)。当前 schema 10 / 64 kinds 保留旧 IDs、16 B hot / 8 B Span 与共享 extras，追加 ArrowFunctionExpression；diagnostics schema 17。完整 JS grammar 按 IMPLEMENTATION 的 47 个 P2 子项继续实施，regexp pattern grammar 归 P2-06，实际状态由 PROGRESS 和证据记录。
+本文件落实JS parser的设计与生成合同。P2-01/P2-02/P2-03/P2-04已验收，root goals、static imports/exports及dynamic/meta/版本化扩展在P2-05.01～.04通过；P2-05.05正在接受完整模块综合验收。当前schema20/81kinds保留旧IDs、16B hot/8B Span与共享extras；diagnostics schema26。各语法合同见ARROWS、CLASSES、SOURCE_GOALS、IMPORTS、EXPORTS、MODULE_EXPRESSIONS与MODULE_TESTING；完整JS/regexp和后续P3～P8依IMPLEMENTATION的47个P2子项及PROGRESS继续，不将局部通过视为G2完成。
 
 ## 规则来源与语法归属
 

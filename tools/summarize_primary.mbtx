@@ -89,6 +89,9 @@ async fn main {
     ["exports"] => ("p2-05-03", "P2-05.03", "exports", [1, 32, 1024], 143)
     ["module-expressions"] =>
       ("p2-05-04", "P2-05.04", "module-expressions", [1, 32, 1024], 93)
+    ["modules"] => ("p2-05-05-core", "P2-05.05", "modules", [1, 32, 1024], 119)
+    ["module-proposals"] =>
+      ("p2-05-05-proposals", "P2-05.05", "module-proposals", [1, 32, 1024], 154)
     _ =>
       abort(
         "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",
@@ -196,6 +199,8 @@ async fn main {
     12
   } else if profile == "module-expressions" {
     13
+  } else if profile is ("modules" | "module-proposals") {
+    7
   } else {
     1
   }
@@ -274,9 +279,15 @@ async fn main {
       "private_after_release_delta": after,
     })
   }
-  let c_path = "docs/evidence/\{task}-c-audit" +
+  let c_path = (if profile is ("modules" | "module-proposals") {
+      "docs/evidence/p2-05-05-c-audit"
+    } else {
+      "docs/evidence/\{task}-c-audit"
+    }) +
     (if profile == "exports" {
       "-final2"
+    } else if profile is ("modules" | "module-proposals") {
+      "-final-third"
     } else if task
       is ("p2-04-01"
       | "p2-04-02"
@@ -309,7 +320,13 @@ async fn main {
   }
   assert_eq(
     probes.length(),
-    if profile is ("root-goals" | "imports" | "exports" | "module-expressions") {
+    if profile
+      is ("root-goals"
+      | "imports"
+      | "exports"
+      | "module-expressions"
+      | "modules"
+      | "module-proposals") {
       3
     } else {
       2
@@ -323,8 +340,9 @@ async fn main {
   text.write_string(
     "\nCore 在观察/释放前停表；complete 包含语义字段消费和释放，不能混为同一吞吐。Token 表关闭/打开分别记录。实际 ABI 与静态调用/临时表示见该 task 的 C audit；未宣称无分配 parser。OS allocator 可能保留释放后的页面。完整 JS 与 regexp pattern grammar 待后续门禁，不按本语料推导跨编译器或跨系统比值。\n",
   )
-  let actual_toolchain : Json = if profile
-    is ("imports" | "exports" | "module-expressions") {
+  let actual_toolchain : Json = if profile is ("modules" | "module-proposals") {
+    @json.parse(@fs.read_file("docs/evidence/p2-05-05-toolchain.json").text())
+  } else if profile is ("imports" | "exports" | "module-expressions") {
     @json.parse(@fs.read_file("docs/evidence/\{task}-toolchain.json").text())
   } else if profile == "root-goals" {
     @json.parse(@fs.read_file("docs/evidence/p2-05-01-toolchain.json").text())
@@ -349,6 +367,11 @@ async fn main {
   if profile == "module-expressions" {
     text.write_string(
       "\n本项使用固定YukuV1 source、TC39V1 defer与Legacy2021 assert组合。每组93nodes与三个固定prefix bindings加Program共13nodes；最大1024groups为95245nodes/528124bytes。包含静态与动态phase、assert/with、import.meta、function/arrow、class field/static block和NoIn参数岛。SourcePhase在现有hot word中，实际ABI与源码在C报告。全部6000未裁剪样本、60per-round统计和六独立进程保留；不同语料/场景/轮次的median不构成优化对照。\n",
+    )
+  }
+  if profile is ("modules" | "module-proposals") {
+    text.write_string(
+      "\n本项综合Module语料每文件一个default function，prefix与Program共7nodes。标准core每组119nodes；独立提案语料追加35nodes。1/32/1024规模及两token策略分别记录，两个profile不混池或推导提案开销比；每profile6000原始samples、60per-round统计与六独立内存进程。全部句法、可选子边、属性/phase、raw spans和角色由完整observer消费，打印消费释放场景仍只消费输出，不额外执行AST checksum。完整regexp/JS联调、跨系统与动态性能收敛继续后续门禁。\n",
     )
   }
   let result : Json = {

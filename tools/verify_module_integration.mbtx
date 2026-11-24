@@ -1,0 +1,379 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+async fn successful(path : String) -> Json {
+  let result = @json.parse(@fs.read_file(path).text())
+  assert_true(result is { "exit_code": Number(0.0, ..), .. }, msg=path)
+  result
+}
+
+///|
+fn full_test_count(stdout : String) -> Int32 raise {
+  for line in stdout.split("\n") {
+    let line = line.trim().to_owned()
+    if line.has_prefix("Total tests: ") {
+      let count = @string.parse_int(
+        line.split(",").to_array()[0][13:].to_owned(),
+      )
+      assert_eq(line, "Total tests: \{count}, passed: \{count}, failed: 0.")
+      return count
+    }
+  }
+  fail("complete native test summary absent")
+}
+
+///|
+fn complete_definition(value : Json) -> Bool {
+  value is { "text": String(text), .. } &&
+  text.has_prefix("static ") &&
+  text.trim_end().to_owned().has_suffix("}")
+}
+
+///|
+async fn checked_fingerprints(manifest : String, proof : String) -> Int32 {
+  guard @json.parse(@fs.read_file(manifest).text()) is Array(inputs) else {
+    abort("measured fingerprints absent")
+  }
+  guard @json.parse(@fs.read_file(proof).text())
+    is { "manifest": String(saved_manifest), "checked": Number(count, ..), "files": Array(verified), .. } else {
+    abort("measurement-period fingerprint recheck absent")
+  }
+  assert_eq(saved_manifest, manifest)
+  assert_eq(count, inputs.length().to_double())
+  assert_eq(verified.length(), inputs.length())
+  for index, entry in verified {
+    guard entry is { "path": String(path), "bytes": Number(size, ..), "sha256": String(hash), "unchanged": True, .. } else {
+      abort("measurement-period input changed")
+    }
+    guard inputs[index] is { "path": String(expected_path), "bytes": Number(expected_size, ..), "sha256": String(expected_hash), .. } else {
+      abort("measurement-period expected identity absent")
+    }
+    assert_eq(path, expected_path)
+    assert_eq(size, expected_size)
+    assert_eq(hash.to_lower(), expected_hash.to_lower())
+  }
+  inputs.length()
+}
+
+///|
+async fn unchanged_native_inputs(first : String, second : String) -> Int32 {
+  guard @json.parse(@fs.read_file(first).text()) is Array(previous) else {
+    abort("first measurement epoch absent")
+  }
+  guard @json.parse(@fs.read_file(second).text()) is Array(current) else {
+    abort("second measurement epoch absent")
+  }
+  let latest : Map[String, Json] = Map([])
+  for entry in current {
+    guard entry is { "path": String(path), .. } else {
+      abort("current measured path absent")
+    }
+    assert_false(latest.contains(path))
+    latest[path] = entry
+  }
+  let mut checked = 0
+  for entry in previous {
+    guard entry is { "path": String(path), "bytes": Number(size, ..), "sha256": String(hash), .. } else {
+      abort("first measured identity absent")
+    }
+    if path.has_prefix("src/") || path.has_prefix("schema/") ||
+      path.has_prefix("third_party/") || path.has_prefix("bench/fixtures/p2-05-05-") ||
+      path.has_prefix("_build/native/release/build/") || path.contains("/p2-05-01-toolchain/") ||
+      path == "moon.mod" || path == "toolchain.lock.json" {
+      guard latest.get(path) is Some({ "bytes": Number(current_size, ..), "sha256": String(current_hash), .. }) else {
+        abort("native measurement input missing from second epoch: " + path)
+      }
+      assert_eq(current_size, size, msg=path)
+      assert_eq(current_hash.to_lower(), hash.to_lower(), msg=path)
+      checked += 1
+    }
+  }
+  assert_true(checked > 0)
+  checked
+}
+
+///|
+/// Accept only the actual .05 native suites, complete sources, C and measured data.
+async fn main {
+  let (readiness, path, measured) = match @env.args()[1:] {
+    ["--readiness", path] => (true, path, "")
+    [path, measured] => (false, path, measured)
+    _ =>
+      abort(
+        "verify_module_integration --readiness <new-report.json> | <new-report.json> <measured-hashes.json>",
+      )
+  }
+  assert_false(@fs.exists(path))
+  let base = "docs/evidence/p2-05-05-"
+  let evidence : Array[String] = []
+  let mut tests = 0
+  for mode in ["debug", "release"] {
+    let input = base + "native-" + mode + "-final.json"
+    guard successful(input)
+      is { "command": Array(command), "stdout": String(stdout), .. } else {
+      abort("full native mode command absent")
+    }
+    assert_true(command.contains(@json.to_json("native")))
+    assert_eq(command.contains(@json.to_json("--release")), mode == "release")
+    let count = full_test_count(stdout)
+    assert_true(count >= 776)
+    if tests == 0 {
+      tests = count
+    } else {
+      assert_eq(tests, count)
+    }
+    for
+      marker in [
+        "mixed-module-model combinations=1890 distinct=1890 import-families=9 export-families=14 profiles=3 exact-checks=15120 semantic-round-trips=15120 negative-goal-policies=30240",
+        "mixed-module-slots present-node-zero-checks=", "mixed-oracle expected-mutations=7 rejections=7",
+        "mixed-module-exact-recovery complete-sources=9 policies=72 diagnostic-byte-intervals=72 anchors=216",
+        "mixed-module-island-recovery complete-sources=14 goals=3 policies=336 exact-anchors=672",
+        "mixed-module-owning language-goal-policies=144 adoptions=144 old-results=144 budget-stops=54",
+        "mixed-module-composite-checkpoints complete-sources=3 goals=3 source-profiles=3 rewinds=54",
+        "mixed-module-transaction-fuzz complete-sources=2 bytes=", "consumed-rescan-composite sources=3 goals=3 rewinds=18",
+        "current-token-checkpoints sources=3 collector-policies=12 restored-token-slots=12",
+        "current-token-checkpoint ancestor-invalidations=2 descendant-invalidations=1",
+        "current-token-checkpoint checked-owner=1 checked-depth=1 stale-fallback=1",
+        "current-token-checkpoint trivia-replay-invalidations=1", "mixed-module-corpus proposals=false groups=1024 tokens=false bytes=722108 nodes=121863",
+        "mixed-module-corpus proposals=true groups=1024 tokens=true bytes=1018036 nodes=157703",
+      ] {
+      assert_true(stdout.contains(marker), msg=marker)
+    }
+    evidence.push(input)
+  }
+  guard @json.parse(
+      @fs.read_file(base + "native-verification-final.json").text(),
+    )
+    is Array(sequence) &&
+    sequence.length() == 20 else {
+    abort("full20 native sequence absent")
+  }
+  for entry in sequence {
+    assert_true(entry is { "exit_code": Number(0.0, ..), .. })
+  }
+  guard @json.parse(@fs.read_file(base + "helper-check-final.json").text())
+    is Array(helpers) &&
+    helpers.length() >= 12 else {
+    abort("all changed standalone helpers must be typechecked")
+  }
+  for entry in helpers {
+    assert_true(entry is { "exit_code": Number(0.0, ..), .. })
+  }
+  guard @json.parse(@fs.read_file(base + "helper-update-check.json").text()) is Array(updated_helpers) && updated_helpers.length() == 4 else {
+    abort("four changed postprocessing helpers must be rechecked")
+  }
+  for entry in updated_helpers {
+    assert_true(entry is { "exit_code": Number(0.0, ..), .. })
+  }
+  ignore(successful(base + "helper-update-check-command.json"))
+  evidence.push(base + "helper-update-check-command.json")
+  for
+    name in [
+      "toolchain-command.json", "fixed-reference-final-second-command.json", "engine-inputs-command.json",
+      "node-reference-second-command.json", "c-audit-final-third-command.json", "core-fixtures-command.json",
+      "proposals-fixtures-command.json", "example-command.json", "helper-check-final-command.json",
+    ] {
+    ignore(successful(base + name))
+    evidence.push(base + name)
+  }
+  guard @json.parse(@fs.read_file(base + "registry-lock.json").text())
+    is {
+      "complete_sources": Number(16.0, ..),
+      "registrations": Number(22.0, ..),
+      "verified_original_copies": Number(57.0, ..),
+      "passed": True,
+      ..
+    } else {
+    abort("complete deduplicated registry hash proof absent")
+  }
+  guard @json.parse(@fs.read_file(base + "registry-sequence.json").text())
+    is { "mode": String("check"), "passed": True, .. } else {
+    abort("current registry must be reverified")
+  }
+  guard @json.parse(@fs.read_file(base + "fixed-reference-final-second.json").text())
+    is {
+      "complete_sources": Number(16.0, ..),
+      "policy_observations": Number(1152.0, ..),
+      "exact_checks": Number(176.0, ..),
+      "negative_policy_checks": Number(760.0, ..),
+      "dependency_policy_observations": Number(216.0, ..),
+      "semantic_round_trips": Number(176.0, ..),
+      "passed": True,
+      ..
+    } else {
+    abort("whole fixed source oracle incomplete")
+  }
+  guard @json.parse(@fs.read_file(base + "node-reference-second.json").text())
+    is {
+      "standard_goal_checks": Number(429.0, ..),
+      "matches": Number(429.0, ..),
+      "proposal_support_probes": Array(probes),
+      ..
+    } else {
+    abort("compile-only independent module goals incomplete")
+  }
+  assert_eq(probes.length(), 30)
+  guard @json.parse(@fs.read_file(base + "c-audit-final-third.json").text())
+    is {
+      "task": String("p2-05-05"),
+      "records": Array(units),
+      "sizeof": {
+        "HotNode": Number(16.0, ..),
+        "Span": Number(8.0, ..),
+        "NodeData": Number(48.0, ..),
+        ..
+      },
+      "class_private_layout": { "Context": Number(248.0, ..), .. },
+      "current_checkpoint": {
+        "marker_bytes": Number(16.0, ..),
+        "state_bytes": Number(80.0, ..),
+        "checkpoint_bytes": Number(104.0, ..),
+        ..
+      },
+      "mixed_corpus": {
+        "core_group_nodes": Number(119.0, ..),
+        "proposal_group_nodes": Number(154.0, ..),
+        "fixed_nodes": Number(7.0, ..),
+        "actual_definition_saved": True,
+        ..
+      },
+      ..
+    } else {
+    abort("actual current C/ABI proof absent")
+  }
+  assert_eq(units.length(), 3)
+  let mut definitions = 0
+  let mut added = 0
+  for unit in units {
+    guard unit
+      is { "exit_code": Number(0.0, ..), "excerpts": Array(excerpts), .. } else {
+      abort("C unit failed")
+    }
+    for excerpt in excerpts {
+      if complete_definition(excerpt) {
+        definitions += 1
+        guard excerpt is { "marker": String(marker), .. } else {
+          abort("C definition identity absent")
+        }
+        if marker
+          is ("checkpoint__current("
+          | "invalidate__checkpoints_2einner("
+          | "module__mixed__corpus_2einner(") {
+          added += 1
+        }
+      }
+    }
+  }
+  assert_true(definitions >= 205)
+  assert_eq(added, 3)
+  let mut raw = 0
+  let mut processes = 0
+  let pids : Map[Int32, Unit] = Map([])
+  let mut first_epoch_checked = 0
+  let mut second_epoch_checked = 0
+  let mut native_inputs_unchanged = 0
+  if !readiness {
+    for mode in ["core", "proposals"] {
+      let mode_base = base + mode + "-"
+      let summary_command = if mode == "core" { "summary-final-second-command.json" } else { "summary-final-command.json" }
+      for name in ["timing-command.json", "memory-final-command.json", summary_command] {
+        ignore(successful(mode_base + name))
+        evidence.push(mode_base + name)
+      }
+      guard @json.parse(@fs.read_file(mode_base + "timing.json").text())
+        is {
+          "task": String("P2-05.05"),
+          "raw_timing_samples": Number(6000.0, ..),
+          "records": Array(rounds),
+          ..
+        } else {
+        abort("complete raw native timing absent")
+      }
+      assert_eq(rounds.length(), 12)
+      for round in rounds {
+        guard round
+          is {
+            "exit_code": Number(0.0, ..),
+            "result": { "measurements": Array(measurements), .. },
+            ..
+          } else {
+          abort("timing process failed")
+        }
+        assert_eq(measurements.length(), 5)
+        for measurement in measurements {
+          guard measurement
+            is {
+              "unit": String("microseconds"),
+              "raw_samples": Array(samples),
+              ..
+            } else {
+            abort("untrimmed timing samples absent")
+          }
+          assert_eq(samples.length(), 100)
+          raw += samples.length()
+        }
+      }
+      guard @json.parse(@fs.read_file(mode_base + "memory-final.json").text())
+        is { "task": String("P2-05.05"), "records": Array(memory), .. } else {
+        abort("independent native memory absent")
+      }
+      assert_eq(memory.length(), 6)
+      for row in memory {
+        guard row
+          is { "pid": Number(pid, ..), "exit_code": Number(0.0, ..), .. } else {
+          abort("memory process incomplete")
+        }
+        assert_false(pids.contains(pid.to_int()))
+        pids[pid.to_int()] = ()
+        processes += 1
+      }
+      guard @json.parse(@fs.read_file(mode_base + "summary-final.json").text())
+        is {
+          "task": String("P2-05.05"),
+          "per_round_timing": Array(per_round),
+          "c_audit_path": String("docs/evidence/p2-05-05-c-audit-final-third.json"),
+          ..
+        } else {
+        abort("per-round statistics absent")
+      }
+      assert_eq(per_round.length(), 60)
+    }
+    ignore(successful(base + "core-inputs-check-command.json"))
+    first_epoch_checked = checked_fingerprints(base + "measured-hashes.json", base + "core-measured-inputs-check.json")
+    second_epoch_checked = checked_fingerprints(measured, base + "measured-inputs-check.json")
+    native_inputs_unchanged = unchanged_native_inputs(base + "measured-hashes.json", measured)
+    assert_eq(raw, 12000)
+    assert_eq(processes, 12)
+  }
+  let report : Json = {
+    "task": "P2-05.05",
+    "backend": "native",
+    "readiness_only": readiness,
+    "native_tests": tests,
+    "native_commands": sequence.length(),
+    "complete_c_definitions": definitions,
+    "added_c_definitions": added,
+    "raw_samples": raw,
+    "independent_memory_processes": processes,
+    "measured_manifest": measured,
+    "core_measured_manifest": if readiness { "" } else { base + "measured-hashes.json" },
+    "core_epoch_inputs_checked": first_epoch_checked,
+    "second_epoch_inputs_checked": second_epoch_checked,
+    "native_inputs_unchanged_between_epochs": native_inputs_unchanged,
+    "evidence": evidence,
+    "passed": true,
+    "boundary": "Executed complete native/whole-source/generated/recovery/transaction/compile-only/C evidence; both performance profiles measured separately. P3/P4 dependent sources are observed, not counted complete. No source execution, module resolve, native/JS bridge, inferred zero allocations or unrun cross-system/full-JS/TS acceptance.",
+  }
+  @fs.write_file(path, report.stringify(indent=2), create_mode=CreateNew)
+  println(
+    "P2-05.05 actual module acceptance readiness=\{readiness} tests=\{tests} complete-C=\{definitions} raw-samples=\{raw} independent-memory-processes=\{processes}",
+  )
+}

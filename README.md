@@ -33,6 +33,7 @@
 - [Statement oracle](docs/STATEMENT_TESTING.md) 已通过 12 个固定 Yuku pairs、19,008 个独立生成 AST/span/role 检查和 9,504 次打印往返；恢复/预算/字节变异另验证 768/3,174/6,048 次有界组合。
 - [Function oracle](docs/FUNCTION_TESTING.md) 已核对36个完整正负源的接受结果、38次成功reference AST、48,096次独立生成检查和24,048次逐字段打印往返；5,208次事务变异与参数存储复用通过。588双模式测试、6,000raw samples/六memory PID/双C ABI/235指纹复验通过，P2-03父项完成；负例恢复差异和综合语料的非线性性能增长继续按PROGRESS跟踪。
 - [资源管理扩展](docs/RESOURCE_MANAGEMENT.md) 固定 TC39 draft 字节/SHA256，默认关闭；显式 `resource_management=Tc39V1` / `--resource-management tc39-v1` 支持 using/await-using、完整 heads/for-await 和共享 AST/printer。Script 顶层、单条语句位置、名称/initializer/Await/lookahead 按固定规则检查；释放转换与类型协议继续由后续阶段实现。示例：[heads_resources.js](examples/heads_resources.js)。
+- [模块综合验收](docs/MODULE_TESTING.md)已完成16完整固定源、1890独立mixed Program、15120精确检查/15120语义往返、恢复/预算/事务及432个child0检查。776双模式native tests、205完整C、12000原始samples/十二独立PID和两期1240/1256 SHA复验通过，812个生产/语料/native/toolchain输入跨期相同。新增`Scanner::checkpoint_current`在上下文重扫后恢复原token槽，保持16B marker且不复制表。标准722108bytes/121863nodes的off core两轮22.81105/22.8124ms、complete51.0469/50.9177ms；独立提案1018036bytes/157703nodes分别29.74395/30.0208ms、65.60395/66.0334ms。当前语料数据与未通过的regexp/JS/TS/跨系统责任见[P2-05.05](docs/evidence/P2-05.05.md)，示例：[module-integration.module.js](examples/module-integration.module.js)。
 - 原生 CLI 支持 parse / print、--help / --version；成功 0、语法错误 1、参数或 I/O 错误 2。
 - native 文件 / 计时 / 子进程探针已验证；基准驱动保存原始样本，支持构建、完整释放、批量和新进程调用。
 
@@ -59,9 +60,10 @@ moon run --release --target native src/cmd/main -- print examples/class-fields.j
 moon run --release --target native src/cmd/main -- print examples/class-methods.js --source-type script
 moon run --release --target native src/cmd/main -- print examples/class-stage.js --source-type script --compact
 moon run --jobs 1 --release --target native src/cmd/main -- print examples/module-expressions.module.js --source-phase yuku-v1 --deferred-imports tc39-v1 --import-assertions legacy-2021
+moon run --jobs 1 --release --target native src/cmd/main -- print examples/module-integration.module.js
 ```
 
-构建命令会输出实际可执行文件路径。当前验收使用隔离的moon 0.1.20261119 / moonc v0.10.21+dee3bb8d7-nightly（11月18日compiler/core），[实际工具链记录](docs/evidence/p2-05-04-toolchain.json)包含执行版本、SHA256和当前默认安装的差异；[toolchain.lock.json](toolchain.lock.json)保留原始基线。check/test/build/run使用--jobs 1；内存算法只使用core，CLI与维护工具使用固定0.22.4的MoonBit async native I/O。
+构建命令会输出实际可执行文件路径。当前验收使用隔离的moon 0.1.20261119 / moonc v0.10.21+dee3bb8d7-nightly（11月18日compiler/core），[实际工具链记录](docs/evidence/p2-05-05-toolchain.json)包含执行版本、SHA256和当前默认安装的差异；[toolchain.lock.json](toolchain.lock.json)保留原始基线。check/test/build/run使用--jobs 1；内存算法只使用core，CLI与维护工具使用固定0.22.4的MoonBit async native I/O。
 
 ## 实施与证据
 

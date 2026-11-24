@@ -27,11 +27,13 @@ P1-03 的 peek 以 Bool 和内联 Token 字段缓存结果。首次 peek 完成�
 
 ## Checkpoint 与表的生命周期
 
-Checkpoint 是 owning inline value，保留 scanner / source；ScannerState 只保存固定大小状态与三张表的有效长度。Scanner 首次 checkpoint 才创建 active marker buffer，marker 只含唯一 nonce / raw cursor，没有回指 owner，避免引用计数环。max_checkpoints 默认 128，非正数禁用；nonce 单调递增且不因 rewind 回滚，避免 stack depth 复用造成 ABA。
+Checkpoint 是 owning inline value，保留 scanner / source；ScannerState 只保存固定大小状态与三张表的有效长度。Scanner 首次 checkpoint 才创建 active marker buffer，marker包含唯一nonce、physical cursor和rescan_start标记，没有回指owner，避免引用计数环。max_checkpoints默认128，非正数禁用；nonce单调递增且不因rewind回滚，避免stack depth复用造成ABA。
 
 rewind 消费指定 handle 及所有 younger handles，恢复全部词法状态并 truncate tables；discarded diagnostics 使用共享空占位释放其 payload，不扫描、不解码、不复制表。commit 必须是当前最新 handle，只结束事务而保留结果。ForeignScanner / Expired / NotLatest / LimitExceeded 都是 checked 错误，失败不改变有效状态。
 
 rescan 的 raw frontier 为常规 token start，重放 trivia 时为 last_start；frontier 之后的 checkpoint 失效，更早的不可变 prefix 保留。调用者在 speculative scan / mode change 前保存状态，不能在已扫描 token 被重写后恢复包含旧 token 的表前缀。嵌套 template / JSX parser 使用显式 lexical goals，checkpoint 不增加隐含 nesting stack。
+
+Parser已消费当前Div punctuator时，使用`Scanner::checkpoint_current(current)`建立显式复合事务。仅最新、已消费、无token-level诊断的regular-goal Slash/SlashEquals/RightBrace登记可恢复raw start；rewind从已有ScannerState.peek_token恢复这唯一的token槽，之前trivia和诊断前缀仍不可变。不复制任何表，不额外扫描。普通checkpoint、pending/stale token的fallback及trivia replay仍按上述失效规则执行；失效祖先一定同时丢弃其descendants。该入口保留原始Token值、goal、table/frontier、owner/depth/nonce规则，并与parser/AST预检一同使用。
 
 保存的 Token 值、owning source views、CookedText / units 不依赖表槽位，回滚后仍有效。tokens / comments / diagnostics 返回 live table view；需要 immutable snapshot 时先 to_owned。固定 SourceText generation 与 options 由 owner 绑定，不在 rewind 时替换。
 
