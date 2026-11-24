@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
 > 更新：2026-11-24。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前29项及P2-01/P2-02/P2-03/P2-04父项，下一P2-05.02，输入见docs/IMPORTS.md。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
+> 本文定义执行步骤；P0/P1 与 Windows G0/G1 已验收，P2 已拆47个必需子项并完成前30项及P2-01/P2-02/P2-03/P2-04父项，下一P2-05.03，输入见docs/EXPORTS.md。实际状态以 PROGRESS 的任务表为准；P3～P8 进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -376,7 +376,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前29项及P2-01/P2-02/P2-03/P2-04父项DONE，下一P2-05.02 static imports/attributes，输入见IMPORTS.md。Class headers/fields/methods/static/private局部声明与完整固定/生成/恢复/native验收见docs/CLASSES.md、CLASS_FIELDS.md、CLASS_METHODS.md、CLASS_STATIC.md、CLASS_TESTING.md及P2-04.05证据；公共Lang/SourceType、Program与checked adoption合同及实际C/6000samples/六PID/509测量期指纹见SOURCE_GOALS.md与P2-05.01证据。Imports/exports/regexp/full JS及后续JS/TS/project/typechecking/emit/cross-system按PROGRESS继续。
+P0原型、Windows G0/G1与P1全项已验收；P2已拆47子项，前30项及P2-01/P2-02/P2-03/P2-04父项DONE，下一P2-05.03 exports/reexports/attributes，输入见EXPORTS.md。Class headers/fields/methods/static/private局部声明与完整固定/生成/恢复/native验收见docs/CLASSES.md、CLASS_FIELDS.md、CLASS_METHODS.md、CLASS_STATIC.md、CLASS_TESTING.md及P2-04.05证据；公共Lang/SourceType/Program/adoption见SOURCE_GOALS.md与P2-05.01。Static imports/attributes的713debug/release、17commands、133完整C定义、6000samples/六PID/585测量期unchanged输入及最终机器审核见IMPORTS.md与P2-05.02证据。Exports/regexp/full JS及后续JS/TS/project/typechecking/emit/cross-system按PROGRESS继续。
 
 
 

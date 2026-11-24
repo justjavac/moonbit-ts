@@ -94,6 +94,8 @@ async fn main {
       (executable, "p2-04-05", "P2-04.05", 32, 76833)
     [executable, "root-goals"] =>
       (executable, "p2-05-01", "P2-05.01", 32, 76833)
+    [executable, "imports"] =>
+      (executable, "p2-05-02", "P2-05.02", 1024, 123905)
     _ =>
       abort(
         "measure_primary_memory <native-frontend-memory> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",

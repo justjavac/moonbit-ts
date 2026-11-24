@@ -40,6 +40,7 @@ pub using @ast {
   type MethodKind,
   type TemplateRole,
   type VariableKind,
+  type ImportAttributes,
   type AstError,
   ASYNC,
   GENERATOR,

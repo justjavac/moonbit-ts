@@ -85,6 +85,7 @@ async fn main {
       ("p2-04-04", "P2-04.04", "class-static", [1, 16, 128], 735)
     ["all-classes"] => ("p2-04-05", "P2-04.05", "all-classes", [1, 4, 32], 2401)
     ["root-goals"] => ("p2-05-01", "P2-05.01", "root-goals", [1, 4, 32], 2401)
+    ["imports"] => ("p2-05-02", "P2-05.02", "imports", [1, 32, 1024], 121)
     _ =>
       abort(
         "summarize_primary [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] [revision]",
@@ -132,7 +133,7 @@ async fn main {
     } else {
       -1
     }
-    if profile == "root-goals" {
+    if profile is ("root-goals" | "imports") {
       assert_true(round == 0 || round == 1)
     }
     guard record
@@ -270,7 +271,8 @@ async fn main {
       | "p2-04-03"
       | "p2-04-04"
       | "p2-04-05"
-      | "p2-05-01") {
+      | "p2-05-01"
+      | "p2-05-02") {
       suffix
     } else {
       ""
@@ -291,7 +293,14 @@ async fn main {
     } else {
     abort("missing real C ABI")
   }
-  assert_eq(probes.length(), if profile == "root-goals" { 3 } else { 2 })
+  assert_eq(
+    probes.length(),
+    if profile is ("root-goals" | "imports") {
+      3
+    } else {
+      2
+    },
+  )
   for probe in probes {
     guard probe is { "exit_code": Number(0.0, ..), .. } else {
       abort("C probe failed")
@@ -300,7 +309,9 @@ async fn main {
   text.write_string(
     "\nCore 在观察/释放前停表；complete 包含语义字段消费和释放，不能混为同一吞吐。Token 表关闭/打开分别记录。实际 ABI 与静态调用/临时表示见该 task 的 C audit；未宣称无分配 parser。OS allocator 可能保留释放后的页面。完整 JS 与 regexp pattern grammar 待后续门禁，不按本语料推导跨编译器或跨系统比值。\n",
   )
-  let actual_toolchain : Json = if profile == "root-goals" {
+  let actual_toolchain : Json = if profile == "imports" {
+    @json.parse(@fs.read_file("docs/evidence/p2-05-02-toolchain.json").text())
+  } else if profile == "root-goals" {
     @json.parse(@fs.read_file("docs/evidence/p2-05-01-toolchain.json").text())
   } else {
     @json.null
@@ -308,6 +319,11 @@ async fn main {
   if profile == "root-goals" {
     text.write_string(
       "\n本次root-goals复用成功class组合，1/4/32 groups对应2402/9605/76833 nodes，最大269662 bytes，实际Module/off。6000原始samples和六PID完成后509冻结输入逐项unchanged；此后才更新本派生汇总器。原始timing的toolchain字段来自11月18日锁文件、boundary复用了generic profile说明；实际11月19日driver及逐字节相同的11月18日compiler/core证据在p2-05-01-toolchain.json，本汇总补充准确语料和工具链元数据，保留原始报告。JSON另存60个per-round统计；跨轮次显著差异须结合系统状态在P8定位，不能把后轮更低延迟当成本项优化收益或以混合中位数证明稳定速度。\n",
+    )
+  }
+  if profile == "imports" {
+    text.write_string(
+      "\n本次imports为成功Module语料；每组14个静态声明、18个specifier、5个attributes及一个显式空with clause，包含唯一binding、Unicode raw/cooked、function/class动态import与import.meta。原始报告使用实际隔离工具链元数据。JSON保留60个per-round统计；不同场景、轮次、tails与释放残留须由P8动态CPU/RC/allocator和重复session核验，不以池化median宣称稳定收益。\n",
     )
   }
   let result : Json = {

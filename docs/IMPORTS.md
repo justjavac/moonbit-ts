@@ -1,6 +1,8 @@
-# P2-05.02 static import 实施合同草案
+# 静态 import 与标准 attributes
 
-依赖P2-05.01已最终验收；本文件是后续实现输入，不是功能或门禁完成证据。P2-05.02 READY，static import尚未接入。范围为JavaScript Module grammar，TypeScript专属import与项目解析按后续依赖完成。
+已实现JavaScript Module的静态import与标准`with`attributes。根目标依赖P2-05.01，实际功能、C/ABI和原生性能验收见[evidence/P2-05.02.md](evidence/P2-05.02.md)；完整项目状态见[PROGRESS](../PROGRESS.md)。TypeScript专属import与项目解析按后续依赖完成。
+
+[imports.module.js](../examples/imports.module.js)展示side-effect、default、named、namespace、字符串导入名以及缺失/显式空属性。native CLI的`parse examples/imports.module.js --summary --source-type module`已实际返回49nodes、0diagnostics；这里读取并解析源码，文件resolve/执行属于后续程序阶段。
 
 ## 语法与上下文
 
@@ -12,7 +14,7 @@
 
 ## 数据布局与打印
 
-为ImportDeclaration、ImportDefaultSpecifier、ImportNamespaceSpecifier、ImportSpecifier、ImportAttribute追加稳定kind IDs并递增schema；不复用已有kind。specifier/attribute使用共享source-order range，source为StringLiteral子节点。候选ImportDeclaration布局为一个固定五word共享extras记录，hot槽保存记录起点、attributes存在位及当前为零的保留metadata；typed字段为specifier range、source ID、nullable attributes range。显式空attributes由Some(empty range)表示，缺失为None。具体物理尺寸及metadata保留位以实现后的生成C审核确认。
+Schema18追加ImportDeclaration73、ImportDefaultSpecifier74、ImportNamespaceSpecifier75、ImportSpecifier76、ImportAttribute77，保留已有kind IDs。specifier/attribute使用共享source-order range，source为StringLiteral子节点。ImportDeclaration使用固定五word共享extras记录，hot槽保存记录起点、attributes存在位及为零的保留metadata；typed字段为specifier range、source ID与`#valtype ImportAttributes`。`Absent`与`Present(empty range)`分别表示缺失和显式`with {}`，内联值enum保持存在性，实际C审核为12B，parser的ParsedAttributes为16B；HotNode16B、Span8B与NodeData48B保持原布局。完整保存的投影函数体没有直接malloc；decode/helpers、scratch扩容、RC与完整调用链成本仍由动态性能验收负责。
 
 specifier/attribute自身使用直接ID槽，不分配独立成员对象或clause数组。Name与Binding复用已有角色；unaliased named import的两个语义Identifier使用同一原始token span、各自角色，不重新扫描token。String ModuleExportName总要显式alias。读访问器、child_count/child_at、builder前置验证、树验证、完整consumer、参考adapter和pretty/compact printer须同时支持所有字段及None/empty差异。打印按原源顺序消费specifier/source/attributes间的注释，不能跨行破坏keyword组合或把注释丢到下一声明。
 

@@ -14,6 +14,7 @@ fn Context::statement_list(
   previous_end : Int32,
   in_switch~ : Bool = false,
   directives~ : Bool = false,
+  modules~ : Bool = false,
 ) -> StatementList raise {
   let base = self.scratch.length()
   let legacy_base = self.legacy_directives.length()
@@ -40,6 +41,7 @@ fn Context::statement_list(
       self.statement(
         directive=prologue,
         resource_scope=in_block || self.source_type != Script,
+        modules~,
       )
     }
     self.scratch.push(statement.id)

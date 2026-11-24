@@ -572,6 +572,7 @@ fn Printer::statement(
   id : @ast.NodeId,
   prologue~ : Bool = false,
   function_body~ : Bool = false,
+  modules~ : Bool = false,
 ) -> Unit raise @ast.AstError {
   self.enter()
   let span = self.tree.span(id)
@@ -581,6 +582,12 @@ fn Printer::statement(
   self.comments_before(span.start)
   self.indent()
   match self.tree.data(id) {
+    ImportDeclaration(_, _, _) => {
+      if !modules {
+        raise InvalidPayload
+      }
+      self.import_declaration(id)
+    }
     VariableStatement(_, _) => {
       self.variable_header(id, require_initializer=true, no_in=false)
       self.comments_before(span.end)
@@ -699,7 +706,7 @@ pub fn print(
     }
     previous = comment.span.end
   }
-  guard tree.data(tree.root()) is Program(body, lang, _) else {
+  guard tree.data(tree.root()) is Program(body, lang, source_type) else {
     raise InvalidRoot
   }
   if lang != JavaScript {
@@ -708,7 +715,7 @@ pub fn print(
   let mut prologue = true
   for i in 0..<body.length() {
     let child = tree.list_at(body, i)
-    printer.statement(child, prologue~)
+    printer.statement(child, prologue~, modules=source_type == Module)
     prologue = prologue && (tree.flags(child) & @ast.DIRECTIVE) != 0U
     if !compact {
       printer.newline()

@@ -260,6 +260,12 @@ fn project_data(
       | ContinueStatement
       | LabeledStatement
       | DebuggerStatement) => project_clause(extras, kind, node)
+    kind if kind
+      is (ImportDeclaration
+      | ImportDefaultSpecifier
+      | ImportNamespaceSpecifier
+      | ImportSpecifier
+      | ImportAttribute) => project_import(extras, kind, node)
     kind => project_expression(extras, kind, node, text)
   }
 }
@@ -319,7 +325,9 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     | WhileStatement(_, _)
     | DoWhileStatement(_, _)
     | WithStatement(_, _)
-    | LabeledStatement(_, _) => 2
+    | LabeledStatement(_, _)
+    | ImportSpecifier(_, _)
+    | ImportAttribute(_, _) => 2
     ParenthesizedExpression(_)
     | ExpressionStatement(_)
     | UnaryExpression(_, _)
@@ -328,7 +336,9 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     | ChainExpression(_)
     | SpreadElement(_)
     | RestElement(_)
-    | ThrowStatement(_) => 1
+    | ThrowStatement(_)
+    | ImportDefaultSpecifier(_)
+    | ImportNamespaceSpecifier(_) => 1
     VariableDeclarator(_, value) | PropertyDefinition(_, value, _, _) =>
       1 + (if value is Some(_) { 1 } else { 0 })
     VariableStatement(_, range) => range.length()
@@ -362,6 +372,13 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     TemplateLiteral(quasis, expressions) =>
       quasis.length() + expressions.length()
     ImportExpression(_, options) => 1 + (if options is Some(_) { 1 } else { 0 })
+    ImportDeclaration(specifiers, _, attributes) =>
+      specifiers.length() +
+      1 +
+      (match attributes {
+        Absent => 0
+        Present(entries) => entries.length()
+      })
     FunctionDeclaration(name, types, parameters, return_type, _)
     | FunctionExpression(name, types, parameters, return_type, _) =>
       (if name is Some(_) { 1 } else { 0 }) +
@@ -416,7 +433,9 @@ pub fn Tree::child_at(
     | WhileStatement(left, right)
     | DoWhileStatement(left, right)
     | WithStatement(left, right)
-    | LabeledStatement(left, right) =>
+    | LabeledStatement(left, right)
+    | ImportSpecifier(left, right)
+    | ImportAttribute(left, right) =>
       match index {
         0 => left
         1 => right
@@ -638,6 +657,22 @@ pub fn Tree::child_at(
         source
       } else if index == 1 && options is Some(options) {
         options
+      } else {
+        raise InvalidRange
+      }
+    ImportDeclaration(specifiers, source, attributes) =>
+      if index < specifiers.length() {
+        self.list_at(specifiers, index)
+      } else if index == specifiers.length() {
+        source
+      } else if attributes is Present(entries) {
+        self.list_at(entries, index - specifiers.length() - 1)
+      } else {
+        raise InvalidRange
+      }
+    ImportDefaultSpecifier(binding) | ImportNamespaceSpecifier(binding) =>
+      if index == 0 {
+        binding
       } else {
         raise InvalidRange
       }

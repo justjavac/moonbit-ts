@@ -6,6 +6,7 @@ fn Context::statement(
   directive~ : Bool = false,
   annex_function~ : Bool = false,
   resource_scope~ : Bool = true,
+  modules~ : Bool = false,
 ) -> Parsed raise {
   if self.starts_label() {
     return self.labeled_statement()
@@ -16,6 +17,12 @@ fn Context::statement(
   }
   if self.current.kind == KwLet && self.let_is_identifier() {
     return self.expression_statement()
+  }
+  if self.current.kind == KwImport {
+    self.charge(1)
+    if !(self.scanner.peek().kind is (LeftParen | Dot)) {
+      return self.import_declaration(modules)
+    }
   }
   if self.starts_resource(for_head=false) {
     if !declarations {

@@ -8,7 +8,8 @@
 - Span、NodeId 和 IndexRange 检查边界与溢出；NodeRef 检查文件及版本。
 - 内联 AST 热记录 16 B、span 冷列 8 B、共享 extras；finish 发布后只读，builder 别名不能继续修改。
 - 根包重导出非 internal 公共类型；原生 CLI、测试与错误用例随每个实现任务验证，实际计数见 [PROGRESS](PROGRESS.md)。
-- AST 的 72 种 typed nodes、50 个共享 operator positions 与 source-order fields 已实施；schema v16 追加 StaticBlock72，保留原1～71 IDs和布局。类、字段与方法各使用三个直接热槽，static block直接保存语句range；function/arrow/anonymous method value复用八word extras，ASYNC/GENERATOR在function flags。
+- AST 当前实现77种typed nodes、50个共享operator positions与source-order fields。Schema18追加ImportDeclaration73～ImportAttribute77，保留原1～72 IDs与16B热记录/8B span布局；static import使用共享五word extras，specifier/attribute直接保存child IDs。类、字段与方法各使用三个直接热槽，static block直接保存语句range；function/arrow/anonymous method value复用八word extras，ASYNC/GENERATOR在function flags。新增功能的实际验收状态见PROGRESS。
+- [静态import与attributes](docs/IMPORTS.md)已接入side-effect、default、named、namespace及组合、raw/cooked字符串和标准`with`。只在Module最外层声明；局部binding和canonical重复属性检查、恢复、预算与printer共享紧凑AST，`Absent`与`Present(empty)`保留显式空属性。验收记录见[P2-05.02](docs/evidence/P2-05.02.md)，示例：[imports.module.js](examples/imports.module.js)。
 - Parser/printer 支持 ordinary primary、Boolean/null/this/BigInt/regexp lexical goals、全部 50 operator positions、conditional/sequence、members/calls/spread/new/optional chain、array/object/template/tagged template、meta/import、await/yield 与对象 methods/accessors/super properties；既有 assignment/template/postfix/collection/operator/regexp 固定与生成检查继续验收。Private/class scope、regexp pattern 与完整 JS/TS grammar 按阶段推进。
 - 词法 schema v3 登记 158 个 token、85 words、七种目标与 Unicode 17.0.0；literals / JSX / 253 XHTML entities、decoded UInt16 按需缓存、bounded checkpoint、完整登记范围差分与 native 基准已接入。
 - G1 快照的手写 lexer / 前端覆盖率为 98.63% / 95.40%；扩展后的完整 parser coverage 在 G2 重新验收，生成表单独核对。具体支持与后续 grammar 责任见 [lexer 能力矩阵](docs/LEXER_CAPABILITIES.md)。
@@ -57,7 +58,7 @@ moon run --release --target native src/cmd/main -- print examples/class-methods.
 moon run --release --target native src/cmd/main -- print examples/class-stage.js --source-type script --compact
 ```
 
-构建命令会输出实际可执行文件路径。当前使用本地记录的 moon 0.1.20261118 / moonc 0.10.21 nightly；[toolchain.lock.json](toolchain.lock.json) 记录基线。内存算法只使用 core，CLI 与维护工具使用固定版本的 MoonBit async native I/O。
+构建命令会输出实际可执行文件路径。当前验收使用隔离的moon 0.1.20261119 / moonc v0.10.21+dee3bb8d7-nightly（11月18日compiler/core），[实际工具链记录](docs/evidence/p2-05-02-toolchain.json)包含执行版本、SHA256和当前默认安装的差异；[toolchain.lock.json](toolchain.lock.json)保留原始基线。内存算法只使用core，CLI与维护工具使用固定0.22.4的MoonBit async native I/O。
 
 ## 实施与证据
 

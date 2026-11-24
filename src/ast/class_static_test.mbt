@@ -1,10 +1,10 @@
 ///|
 test "static block schema appends one stable kind and keeps statement NodeId zero" {
-  assert_eq(@ast.SCHEMA_VERSION, 17U)
-  assert_eq(@ast.NODE_KIND_COUNT, 72)
+  assert_eq(@ast.SCHEMA_VERSION, 18U)
+  assert_eq(@ast.NODE_KIND_COUNT, 77)
   assert_eq(@ast.NodeKind::StaticBlock.id(), 72U)
   assert_eq(@ast.NodeKind::from_id(72U), Some(StaticBlock))
-  assert_eq(@ast.NodeKind::from_id(73U), None)
+  assert_eq(@ast.NodeKind::from_id(78U), None)
   assert_eq(@ast.NodeKind::MethodDefinition.id(), 71U)
   assert_false(@ast.NodeKind::StaticBlock.is_statement_list_item())
   let span : @source.Span = { start: 0, end: 1, }

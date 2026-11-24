@@ -179,7 +179,12 @@ pub fn parse(
       label_base: 0,
       current: scanner.next(),
     }
-    let items = context.statement_list(in_block=false, 0, directives=true)
+    let items = context.statement_list(
+      in_block=false,
+      0,
+      directives=true,
+      modules=source_type == Module,
+    )
     context.flush_cover_errors()
     let root = builder.program(
       items.body,

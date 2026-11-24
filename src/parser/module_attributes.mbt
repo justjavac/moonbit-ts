@@ -1,0 +1,107 @@
+///|
+/// A presence-preserving standard attributes result returned inline with its end.
+#valtype
+priv struct ParsedAttributes {
+  attributes : @ast.ImportAttributes
+  end : Int32
+}
+
+///|
+/// Parse only the standard with clause, allowing line breaks before its keyword.
+fn Context::module_attributes(
+  self : Context,
+  previous_end : Int32,
+) -> ParsedAttributes raise {
+  if self.current.kind != KwWith {
+    return { attributes: Absent, end: previous_end, }
+  }
+  let keyword = self.current
+  if !self.expect(KwWith, "'with'") {
+    self.advance()
+  }
+  let empty = @ast.IndexRange::checked(0, 0, 0).unwrap()
+  let opening = self.current
+  if !self.expect(LeftBrace, "'{'") {
+    return { attributes: Present(empty), end: keyword.span.end, }
+  }
+  let base = self.scratch.length()
+  let keys = self.parameter_scratch.length()
+  let mut end = opening.span.end
+  for ;; {
+    if self.current.kind
+      is (Eof | RightBrace | Semicolon | RightParen | RightBracket) {
+      break
+    }
+    if self.current.newline_before() &&
+      module_recovery_anchor(self.current.kind) {
+      self.charge(1)
+      if self.scanner.peek().kind != Colon {
+        break
+      }
+    }
+    let before = self.current.span.start
+    let diagnostics = self.diagnostics.length()
+    let key_token = self.current
+    let key = self.module_name(export_name=false)
+    if key_token.kind == StringLiteral || key_token.kind.is_identifier_name() {
+      self.parameter_scratch.push(key_token)
+    }
+    ignore(self.expect(Colon, "':'"))
+    let value = if self.current.kind == StringLiteral {
+      let token = self.current
+      let id = self.literal(token)
+      self.advance()
+      Parsed::{ id, start: token.span.start, end: token.span.end, facts: 0U, }
+    } else {
+      let start = self.current.span.start
+      self.error(InvalidImportAttribute, self.current.span)
+      let end = self.module_tail(start)
+      Parsed::{
+        id: self.builder.error_node({ start, end, }),
+        start,
+        end,
+        facts: 0U,
+      }
+    }
+    end = value.end.max(key.end)
+    let flags = if self.diagnostics.length() != diagnostics {
+      @ast.RECOVERED
+    } else {
+      0U
+    }
+    self.scratch.push(
+      self.builder.import_attribute(
+        key.id,
+        value.id,
+        { start: key.start, end, },
+        flags~,
+      ),
+    )
+    if self.current.kind == Comma {
+      self.advance()
+      continue
+    }
+    if self.current.kind
+      is (Eof | RightBrace | Semicolon | RightParen | RightBracket) {
+      break
+    }
+    ignore(self.expect(Comma, "','"))
+    if self.current.newline_before() &&
+      module_recovery_anchor(self.current.kind) {
+      break
+    }
+    if self.current.span.start == before {
+      self.advance()
+    }
+  }
+  if self.current.kind == RightBrace {
+    end = self.current.span.end
+    self.advance()
+  } else {
+    ignore(self.expect(RightBrace, "'}'"))
+  }
+  self.validate_import_attribute_keys(keys)
+  self.parameter_scratch.truncate(keys)
+  let attributes = @ast.ImportAttributes::Present(self.list(base))
+  { attributes, end, }
+}

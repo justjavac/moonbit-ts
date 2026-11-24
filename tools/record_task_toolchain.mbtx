@@ -4,14 +4,29 @@ import {
   "moonbitlang/async@0.22.4/fs",
   "moonbitlang/async@0.22.4/shell",
   "moonbitlang/core/env",
+  "moonbitlang/core/json",
 }
 ----
 
 ///|
+fn digest(output : String) -> String {
+  for line in output.split("\n") {
+    let value = line.trim().to_owned()
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      return value.to_lower()
+    }
+  }
+  abort("verified SHA256 output missing")
+}
+
+///|
 /// Record the isolated driver and verify copied compiler/core inputs against originals.
 async fn main {
-  guard @env.args()[1:] is [path] else {
-    abort("record_task_toolchain <new-report.json>")
+  let (task, path) = match @env.args()[1:] {
+    [path] => ("P2-05.01", path)
+    [task, path] => (task, path)
+    _ => abort("record_task_toolchain [task-id] <new-report.json>")
   }
   assert_false(@fs.exists(path))
   let directory = "D:/Code/moonbit/moonbit-ts/_build/p2-05-01-toolchain"
@@ -28,6 +43,17 @@ async fn main {
     version.stdout().contains("moonrun 0.1.20261118 (7556e21 2026-11-18)"),
   )
   let components : Array[Json] = []
+  let prior : Array[Json] = if task == "P2-05.01" {
+    []
+  } else {
+    guard @json.parse(
+        @fs.read_file("docs/evidence/p2-05-01-toolchain.json").text(),
+      )
+      is { "verified_components": Array(previous), .. } else {
+      abort("original isolated toolchain evidence missing")
+    }
+    previous
+  }
   for
     (relative, original) in [
       ("bin/moonc.exe", "D:/App/.moon/bin/moonc.exe"),
@@ -43,17 +69,39 @@ async fn main {
       ),
     ] {
     let local_path = directory + "/" + relative
-    assert_eq(
-      @fs.read_file(local_path).binary(),
-      @fs.read_file(original).binary(),
-      msg=relative,
-    )
+    let current_original : Json = if @fs.exists(original) {
+      @json.to_json(
+        @fs.read_file(local_path).binary() == @fs.read_file(original).binary(),
+      )
+    } else {
+      @json.null
+    }
+    if task == "P2-05.01" {
+      assert_eq(current_original, @json.to_json(true), msg=relative)
+    }
     let hash = @shell.Cmd("certutil.exe", ["-hashfile", local_path, "SHA256"]).output()
     hash.check()
+    let sha256 = digest(hash.stdout())
+    if task != "P2-05.01" {
+      let mut previous : Json? = None
+      for item in prior {
+        if item is { "local": String(path), .. } && path == local_path {
+          previous = Some(item)
+          break
+        }
+      }
+      guard previous
+        is Some({ "sha256_output": String(saved), "bytes_identical": True, .. }) else {
+        abort("original successful component verification absent")
+      }
+      assert_eq(sha256, digest(saved), msg=relative)
+    }
     components.push({
       "local": local_path,
       "original": original,
-      "bytes_identical": true,
+      "bytes_identical": current_original,
+      "sha256": sha256,
+      "matches_prior_isolated_sha256": task != "P2-05.01",
       "sha256_output": hash.stdout(),
     })
   }
@@ -63,8 +111,12 @@ async fn main {
     "SHA256",
   ]).output()
   driver.check()
+  assert_eq(
+    digest(driver.stdout()),
+    "5d60d7bd1f64b3a7477f1a8a2b332bcb2a4f36f4b51c923de7ff7bc68edbf73f",
+  )
   let report : Json = {
-    "task": "P2-05.01",
+    "task": task,
     "backend": "native",
     "moon_home": directory,
     "version_output": version.stdout(),
@@ -72,10 +124,19 @@ async fn main {
     "verified_components": components,
     "driver_recovery": "docs/evidence/p2-05-01-driver-recovery.json",
     "original_lock": "docs/evidence/p0-01-native-probe.json",
-    "boundary": "The build driver changed from 2026-11-18 to 2026-11-19 after the default driver and lib directory became unavailable. Compiler, formatter, runner and checked core/header files remain byte-identical to the original 2026-11-18 inputs. Bootstrap discovery changes are restored. The home and PATH overrides are task-process local; historical timings do not establish a same-driver speed ratio.",
+    "prior_component_evidence": if task == "P2-05.01" {
+      @json.null
+    } else {
+      @json.to_json("docs/evidence/p2-05-01-toolchain.json")
+    },
+    "boundary": if task == "P2-05.01" {
+      "The build driver changed from 2026-11-18 to 2026-11-19 after the default driver and lib directory became unavailable. Compiler, formatter, runner and checked core/header files remain byte-identical to the original 2026-11-18 inputs. Bootstrap discovery changes are restored. The home and PATH overrides are task-process local; historical timings do not establish a same-driver speed ratio."
+    } else {
+      "The user default installation changed again during P2-05.02. Current original-file equality is recorded per component, without treating different default bytes as this build's compiler. The isolated driver SHA256 and all seven copied compiler/formatter/runner/core/header component SHA256 values match the earlier successful P2-05.01 isolation record; moon/compiler versions are directly executed and checked. MOON_HOME/PATH overrides remain process-local; source/build/time evidence uses this unchanged isolated toolchain."
+    },
   }
   @fs.write_file(path, report.stringify(indent=2), create_mode=CreateNew)
   println(
-    "Recorded isolated native toolchain and verified seven original input components",
+    "Recorded isolated native toolchain and verified seven component fingerprints",
   )
 }

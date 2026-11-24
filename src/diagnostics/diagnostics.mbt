@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 23U
+pub const SCHEMA_VERSION : UInt32 = 24U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -68,6 +68,12 @@ pub(all) enum Code {
   InvalidStaticArguments
   InvalidStaticAwait
   InvalidStaticReturn
+  InvalidModuleContext
+  InvalidModuleSpecifier
+  InvalidImportSpecifier
+  InvalidImportAttribute
+  DuplicateImportAttribute
+  InvalidModuleExportName
 }
 
 ///|
@@ -136,6 +142,12 @@ pub fn Code::id(self : Code) -> UInt32 {
     InvalidStaticArguments => 1057U
     InvalidStaticAwait => 1058U
     InvalidStaticReturn => 1059U
+    InvalidModuleContext => 1060U
+    InvalidModuleSpecifier => 1061U
+    InvalidImportSpecifier => 1062U
+    InvalidImportAttribute => 1063U
+    DuplicateImportAttribute => 1064U
+    InvalidModuleExportName => 1065U
   }
 }
 
@@ -189,6 +201,17 @@ pub fn Diagnostic::parameters(self : Diagnostic) -> ArrayView[Parameter] {
 /// Format the initial message only when the caller asks for it.
 pub fn Diagnostic::message(self : Diagnostic) -> String {
   match self.code {
+    InvalidModuleContext =>
+      "Static module declarations require the top-level Module statement list."
+    InvalidModuleSpecifier =>
+      "A static module specifier must be a string literal."
+    InvalidImportSpecifier => "Invalid static import clause or specifier."
+    InvalidImportAttribute =>
+      "Import attributes require identifier-name or string keys and string values."
+    DuplicateImportAttribute =>
+      "Import attribute keys cannot have duplicate canonical values."
+    InvalidModuleExportName =>
+      "A string module export name must contain well-formed Unicode."
     DuplicatePrivateName =>
       "A private name can be declared only once, except for a getter/setter pair with matching staticness."
     InvalidStaticArguments =>
@@ -280,7 +303,7 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
     InvalidSuperCall =>
       "Super calls require a derived constructor's lexical permission."
     DuplicateBinding =>
-      "A lexical declaration or catch binding cannot contain duplicate names."
+      "A lexical declaration, catch binding, or import clause cannot contain duplicate names."
     InvalidResourceScope =>
       "Resource declarations require an explicit scope in a Script."
     InvalidClassField => "Invalid class field name or syntax."

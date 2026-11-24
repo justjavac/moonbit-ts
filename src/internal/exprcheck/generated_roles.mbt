@@ -33,7 +33,14 @@ fn expected_roles(
             key is ("id" | "params")
           ) ||
           (kind == "CatchClause" && key == "param") ||
-          (kind is ("ClassDeclaration" | "ClassExpression") && key == "id") {
+          (kind is ("ClassDeclaration" | "ClassExpression") && key == "id") ||
+          (
+            kind
+            is ("ImportDefaultSpecifier"
+            | "ImportNamespaceSpecifier"
+            | "ImportSpecifier") &&
+            key == "local"
+          ) {
           Binding
         } else if (kind == "ArrayPattern" && key == "elements") ||
           (kind == "ObjectPattern" && key == "properties") ||
@@ -57,6 +64,9 @@ fn expected_roles(
             Name
           }
         } else if kind == "MetaProperty" && key is ("meta" | "property") {
+          Name
+        } else if (kind == "ImportSpecifier" && key == "imported") ||
+          (kind == "ImportAttribute" && key == "key") {
           Name
         } else if kind
           is ("LabeledStatement" | "BreakStatement" | "ContinueStatement") &&

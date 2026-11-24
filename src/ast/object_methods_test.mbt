@@ -50,8 +50,8 @@ test "object methods reuse existing property bits and eight word anonymous funct
   let tree = builder.finish(
     builder.program(builder.statement_list([statement]), span),
   )
-  assert_eq(@ast.SCHEMA_VERSION, 17U)
-  assert_eq(@ast.NODE_KIND_COUNT, 72)
+  assert_eq(@ast.SCHEMA_VERSION, 18U)
+  assert_eq(@ast.NODE_KIND_COUNT, 77)
   assert_eq(@ast.NodeKind::SuperExpression.id(), 22U)
   assert_eq(@ast.NodeKind::ObjectProperty.id(), 34U)
   assert_eq(@ast.NodeKind::FunctionExpression.id(), 63U)

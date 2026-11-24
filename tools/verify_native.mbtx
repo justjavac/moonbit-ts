@@ -67,7 +67,9 @@ async fn main {
       "tools/lock_class_stage_fixtures.mbtx", "tools/probe_class_stage.mbtx", "tools/verify_class_stage.mbtx",
       "tools/probe_source_goals.mbtx", "tools/verify_source_goals.mbtx", "tools/capture_root_tuple_failure.mbtx",
       "tools/recover_moon_driver.mbtx", "tools/record_task_toolchain.mbtx", "tools/verify_native.mbtx",
-      "tools/freeze_source_goal_inputs.mbtx",
+      "tools/freeze_source_goal_inputs.mbtx", "tools/lock_import_fixtures.mbtx",
+      "tools/probe_imports.mbtx", "tools/verify_import_node_reference.mbtx", "tools/verify_imports.mbtx",
+      "tools/freeze_import_inputs.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
@@ -99,6 +101,10 @@ async fn main {
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/lock_function_fixtures.mbtx",
+      "--check",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/lock_import_fixtures.mbtx",
       "--check",
     ],
   ]

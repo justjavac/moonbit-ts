@@ -27,7 +27,7 @@ pub const LEGACY_OCTAL_STRING_ESCAPE : UInt32 = 64
 
 pub const NEW_WITH_ARGUMENTS : UInt32 = 512
 
-pub const NODE_KIND_COUNT : Int32 = 72
+pub const NODE_KIND_COUNT : Int32 = 77
 
 pub const NULL_NODE : UInt32 = 0xffffffff
 
@@ -37,7 +37,7 @@ pub const OPTIONAL_CALL : UInt32 = 256
 
 pub const RECOVERED : UInt32 = 2
 
-pub const SCHEMA_VERSION : UInt32 = 17
+pub const SCHEMA_VERSION : UInt32 = 18
 
 pub const SYNTHETIC : UInt32 = 1
 
@@ -110,7 +110,12 @@ pub fn Builder::function_declaration(Self, NodeId?, IndexRange, NodeId, @source.
 pub fn Builder::function_expression(Self, NodeId?, IndexRange, NodeId, @source.Span, type_parameters? : IndexRange, return_type? : NodeId, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::identifier(Self, @source.Span, role? : IdentifierRole, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::if_statement(Self, NodeId, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::import_attribute(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::import_declaration(Self, IndexRange, NodeId, @source.Span, attributes? : ImportAttributes, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::import_default_specifier(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::import_expression(Self, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::import_namespace_specifier(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::import_specifier(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::kind(Self, NodeId) -> NodeKind raise AstError
 pub fn Builder::labeled_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::list(Self, ArrayView[NodeId]) -> IndexRange raise AstError
@@ -172,6 +177,12 @@ pub(all) enum IdentifierRole {
 }
 pub fn IdentifierRole::from_id(UInt32) -> Self?
 pub fn IdentifierRole::id(Self) -> UInt32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ImportAttributes {
+  Absent
+  Present(IndexRange)
+}
 
 #derive(Eq, @debug.Debug)
 pub struct IndexRange {
@@ -276,6 +287,11 @@ pub(all) enum NodeData {
   PropertyDefinition(NodeId, NodeId?, Bool, Bool)
   MethodDefinition(NodeId, NodeId, MethodKind, Bool, Bool)
   StaticBlock(IndexRange)
+  ImportDeclaration(IndexRange, NodeId, ImportAttributes)
+  ImportDefaultSpecifier(NodeId)
+  ImportNamespaceSpecifier(NodeId)
+  ImportSpecifier(NodeId, NodeId)
+  ImportAttribute(NodeId, NodeId)
 }
 
 #derive(Eq, Hash, @debug.Debug)
@@ -359,6 +375,11 @@ pub(all) enum NodeKind {
   PropertyDefinition
   MethodDefinition
   StaticBlock
+  ImportDeclaration
+  ImportDefaultSpecifier
+  ImportNamespaceSpecifier
+  ImportSpecifier
+  ImportAttribute
 }
 pub fn NodeKind::allowed_flags(Self) -> UInt32
 pub fn NodeKind::from_id(UInt32) -> Self?

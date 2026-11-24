@@ -230,6 +230,11 @@ fn verify_node(
     | PropertyDefinition(_, _, _, _)
     | MethodDefinition(_, _, _, _, _) =>
       verify_class_field_node(result, id, expected)
+    ImportDeclaration(_, _, _)
+    | ImportDefaultSpecifier(_)
+    | ImportNamespaceSpecifier(_)
+    | ImportSpecifier(_, _)
+    | ImportAttribute(_, _) => verify_import_node(result, id, expected)
     _ => verify_statement_node(result, id, expected)
   }
 }

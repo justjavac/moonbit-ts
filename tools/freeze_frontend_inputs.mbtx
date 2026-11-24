@@ -37,8 +37,8 @@ async fn main {
     }
   }
   let arguments = [
-    "run", "--target", "native", "--release", "tools/snapshot_evidence.mbtx", task,
-    ..paths,
+    "run", "--jobs", "1", "--target", "native", "--release", "tools/snapshot_evidence.mbtx",
+    task, ..paths,
   ]
   let output = @shell.Cmd("moon", arguments).output()
   output.check()

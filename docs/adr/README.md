@@ -9,3 +9,5 @@ Each accepted record preserves its original decision; replacement decisions rece
 | [0003](0003-native-lexer-policy.md) | Native corpus-based lexer defaults and explicit storage hints | Accepted | 2026-11-21 |
 | [0004](0004-native-parser-contract.md) | Shared operator source, compact expression facts and bounded native grammar | Accepted design contract | 2026-11-21 |
 | [0005](0005-program-source-goals.md) | One public Lang/SourceType owner and compact checked Program metadata | Accepted design decision | 2026-11-23 |
+| [0006](0006-inline-import-attributes.md) | Shared static import records and inline attributes presence | Accepted design decision | 2026-11-24 |
+| [0007](0007-inline-export-node-slots.md) | Shared export records and inline optional node slots | Proposed; P2-05.03 design input | 2026-11-24 |

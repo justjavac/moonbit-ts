@@ -1,0 +1,82 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Use the independent engine's check-only CLI; no fixture executes or resolves.
+async fn main {
+  guard @env.args()[1:] is [path] else {
+    abort("verify_import_node_reference <new-report.json>")
+  }
+  assert_false(@fs.exists(path))
+  let version = @shell.Cmd("node", ["--version"]).output()
+  version.check()
+  guard @json.parse(
+      @fs.read_file("docs/evidence/p2-05-02-before-cli.json").text(),
+    )
+    is { "records": Array(before), .. } else {
+    abort("native whole source baseline absent")
+  }
+  let sources : Array[(String, Bool)] = []
+  for record in before {
+    guard record
+      is { "source": String(source), "expected_acceptance": True, .. } else {
+      abort("invalid original import source")
+    }
+    sources.push((source, true))
+  }
+  for
+    source in [
+      "import await from 'm';", "import yield from 'm';", "import eval from 'm';",
+      "import arguments from 'm';", "import {class} from 'm';", "import {a,a} from 'm';",
+      "import d,{a as d} from 'm';", "import {'x'} from 'm';", "import {'\\uD800' as x} from 'm';",
+      "import {'\\uDC00' as x} from 'm';", "import * ns from 'm';", "import d {a} from 'm';",
+      "import 'm' with {type:1};", "import 'm' with {type:'x','t\\u0079pe':'y'};",
+      "import a fr\\u006fm 'm';", "import 'm' w\\u0069th {};",
+    ] {
+    sources.push((source, false))
+  }
+  let records : Array[Json] = []
+  for index, (source, wanted) in sources {
+    let target = "_build/p2-05-02-reference-\{index}.mjs"
+    @fs.write_file(target, source)
+    let output = @shell.Cmd("node", ["--check", target]).output()
+    let actual = output.exit_code() == 0
+    records.push({
+      "source": source,
+      "source_bytes": @fs.read_file(target).binary().length(),
+      "expected_acceptance": wanted,
+      "actual_acceptance": actual,
+      "matched": actual == wanted,
+      "command": ["node", "--check", target],
+      "exit_code": output.exit_code(),
+      "stdout": output.stdout(),
+      "stderr": output.stderr(),
+    })
+  }
+  let matches = records.iter().filter(r => r is { "matched": True, .. }).count()
+  @fs.write_file(
+    path,
+    (
+      {
+        "task": "P2-05.02",
+        "reference": "Node check-only Module CLI",
+        "version": version.stdout(),
+        "cases": records.length(),
+        "matches": matches,
+        "records": records,
+        "boundary": "The .mjs files contain complete baseline/native normative sources; --check performs syntax-only checking and never evaluates, links or resolves them. No Node API is part of the native product. Phase/assert/TypeScript/decorators and cross-declaration binding cases remain explicit later dependencies.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  assert_eq(matches, records.length())
+  println(
+    "Verified \{matches}/\{records.length()} independent check-only Module syntax cases",
+  )
+}

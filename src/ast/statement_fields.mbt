@@ -11,6 +11,7 @@ pub fn NodeKind::is_statement_list_item(self : NodeKind) -> Bool {
     | Block
     | FunctionDeclaration
     | ClassDeclaration
+    | ImportDeclaration
     | ReturnStatement
     | EmptyStatement
     | ErrorNode

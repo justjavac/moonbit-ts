@@ -60,6 +60,19 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
         0x100000001b3UL
     }
     match (try! tree.data(id)) {
+      ImportDeclaration(specifiers, source, attributes) => {
+        hash = (hash ^ specifiers.start().to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ specifiers.length().to_uint64()) * 0x100000001b3UL
+        hash = (hash ^ source.raw().to_uint64()) * 0x100000001b3UL
+        match attributes {
+          Absent => hash = (hash ^ 0UL) * 0x100000001b3UL
+          Present(entries) => {
+            hash = (hash ^ 1UL) * 0x100000001b3UL
+            hash = (hash ^ entries.start().to_uint64()) * 0x100000001b3UL
+            hash = (hash ^ entries.length().to_uint64()) * 0x100000001b3UL
+          }
+        }
+      }
       Program(body, lang, source_type) => {
         if lang != result.lang || source_type != result.source_type {
           abort("native corpus root language/goal differs from ParseResult")

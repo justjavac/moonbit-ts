@@ -149,6 +149,16 @@ pub fn fingerprint(tree : @ast.Tree) -> UInt64 {
           CommonJs => 2UL
         }) *
         2248091UL
+      ImportDeclaration(specifiers, _, attributes) =>
+        specifiers.start().to_uint64() +
+        specifiers.length().to_uint64() * 131UL +
+        (match attributes {
+          Absent => 0UL
+          Present(entries) =>
+            1UL +
+            entries.start().to_uint64() * 17161UL +
+            entries.length().to_uint64() * 2248091UL
+        })
       Block(range)
       | SequenceExpression(range)
       | ArrayExpression(range)

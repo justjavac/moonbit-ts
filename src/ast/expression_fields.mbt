@@ -200,6 +200,15 @@ fn Tree::validate_payload(
   span : @source.Span,
 ) -> Unit raise AstError {
   let node = self.record(id)
+  if kind
+    is (ImportDeclaration
+    | ImportDefaultSpecifier
+    | ImportNamespaceSpecifier
+    | ImportSpecifier
+    | ImportAttribute) {
+    self.validate_import(id)
+    return
+  }
   match kind {
     NullLiteral
     | ThisExpression

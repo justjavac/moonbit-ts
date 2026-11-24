@@ -150,6 +150,16 @@ fn same_semantic_node(
       assert_eq(lang_a, lang_b)
       assert_eq(goal_a, goal_b)
     }
+    (ImportDeclaration(_, _, left), ImportDeclaration(_, _, right)) =>
+      match (left, right) {
+        (Absent, Absent) => ()
+        (Present(a), Present(b)) => assert_eq(a.length(), b.length())
+        _ => fail("import attributes presence changed during printing")
+      }
+    (ImportDefaultSpecifier(_), ImportDefaultSpecifier(_))
+    | (ImportNamespaceSpecifier(_), ImportNamespaceSpecifier(_))
+    | (ImportSpecifier(_, _), ImportSpecifier(_, _))
+    | (ImportAttribute(_, _), ImportAttribute(_, _)) => ()
     (ParenthesizedExpression(_), ParenthesizedExpression(_))
     | (ExpressionStatement(_), ExpressionStatement(_))
     | (Block(_), Block(_))
@@ -206,8 +216,8 @@ pub fn verify_round_trip(
   before : @parser.ParseResult,
   after : @parser.ParseResult,
 ) -> Unit raise {
-  assert_eq(@ast.SCHEMA_VERSION, 17U)
-  assert_eq(@ast.NODE_KIND_COUNT, 72)
+  assert_eq(@ast.SCHEMA_VERSION, 18U)
+  assert_eq(@ast.NODE_KIND_COUNT, 77)
   assert_false(before.has_errors())
   assert_false(after.has_errors())
   before.tree.validate()

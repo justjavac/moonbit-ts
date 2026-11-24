@@ -63,12 +63,16 @@ async fn main {
       (benchmark, cli, "all-classes", "p2-04-05", "P2-04.05")
     [benchmark, cli, "root-goals"] =>
       (benchmark, cli, "root-goals", "p2-05-01", "P2-05.01")
+    [benchmark, cli, "imports"] =>
+      (benchmark, cli, "imports", "p2-05-02", "P2-05.02")
     _ =>
       abort(
         "run_primary_bench <native-benchmark> <native-cli> [operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads]",
       )
   }
-  let sizes = if mode == "primary" {
+  let sizes = if mode == "imports" {
+    [1, 32, 1024]
+  } else if mode == "primary" {
     [1, 128, 2048]
   } else if mode is ("all-functions" | "all-classes" | "root-goals") {
     [1, 4, 32]
@@ -114,6 +118,7 @@ async fn main {
     "class-methods" => 773
     "class-static" => 735
     "all-classes" | "root-goals" => 2401
+    "imports" => 121
     "operators" => 167
     _ => 33
   }
@@ -158,6 +163,8 @@ async fn main {
       "p2-04-05-native-combined-class-parser-and-printer-not-full-js"
     "root-goals" =>
       "p2-05-01-native-program-root-metadata-parser-and-printer-not-full-js"
+    "imports" =>
+      "p2-05-02-native-static-import-attributes-parser-and-printer-not-full-js"
     "operators" => "p2-01-04-native-operator-parser-and-printer-not-full-js"
     _ => "p2-01-03-native-ordinary-primary-parser-and-printer-not-full-js"
   }
@@ -327,7 +334,9 @@ async fn main {
   let utf8_path = "_build/\{task}-invalid-utf8.js"
   @fs.write_file(
     invalid_path,
-    if mode == "operators" {
+    if mode == "imports" {
+      "import {a as} from 'm';import 'm' with {type:1};import 'm' with {type:'x',type:'y'};debugger;"
+    } else if mode == "operators" {
       "-a**b;a??b||c;eval++;"
     } else if mode == "postfix" {
       "new C?.x;import(...x);a?.b=1;import.m\\u0065ta;"
@@ -387,13 +396,23 @@ async fn main {
     "task": task_id,
     "profile": mode,
     "raw_timing_samples": 6000,
-    "toolchain": @json.parse(@fs.read_file("toolchain.lock.json").text()),
+    "toolchain": @json.parse(
+      @fs.read_file(
+        if mode == "imports" {
+          "docs/evidence/p2-05-02-toolchain.json"
+        } else {
+          "toolchain.lock.json"
+        },
+      ).text(),
+    ),
     "benchmark": benchmark,
     "cli": cli,
     "fixtures": fixtures,
     "records": records,
     "cli_results": cli_results,
-    "boundary": if mode == "all-functions" {
+    "boundary": if mode == "imports" {
+      "Generated successful native Module imports before timing. Each group has 14 static declarations, 18 specifiers, five ordered attributes and an explicit empty with clause, with unique bindings, raw/cooked Unicode, dynamic imports in a function and import.meta in a class. Source is never resolved or executed. Sizes 1/32/1024, token off/on in two alternating rounds, 6000 untrimmed samples. Parse-core and print-core stop before observation/release; complete and batch10 consume actual fields, presence, raw source and tables and release. Actual isolated toolchain metadata is recorded in this original report; full JS/TS and cross-system ratios remain later work."
+    } else if mode == "all-functions" {
       "Generated a successful Module/Tc39V1 bundle of all six complete pattern/function/arrow/suspension/method/head-resource families before timing. Seven extra isolation blocks plus the six family payloads give 2347 actual nodes per bundle. Sizes 1/4/32 represent 2348/9389/75105 actual nodes; token off/on, reversed second-round order, five separate core/consume-release/print/batch boundaries, 6000 untrimmed samples and five actual CLI entries. The complete observer reads every typed payload, role, flag, span, ordered edge, nullable/list slot and optional table. New measurements are independent of old family reports; full classes/modules/regexp/JS, dynamic allocator/RC and cross-system acceptance remain later required work."
     } else if mode == "methods" {
       "Generated successful Module object methods/accessors and lexical super before timing. Each isolated block has 574 actual nodes, 22 methods, three getters, one setter, seven async functions, six generators, 33 SuperExpression nodes, complex/default/rest parameters, genuine async-call rejection fallback, new.target, Unicode and a dense 64-parameter async generator method. Property kind/method/shorthand/computed bits and anonymous function fields are consumed by the shared observer together with every node/edge/role/flag/span/list/optional table. Two alternating token-policy rounds, 6000 untrimmed samples, sizes 1/16/128, five native CLI entries and separate core/consume-release/print/batch boundaries. Classes/modules/for-await/using/full JS and cross-system/dynamic allocation/RC acceptance remain later required work."

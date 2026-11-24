@@ -2,6 +2,27 @@
 
 parse 的输入为 owning SourceText，内存入口显式指定 Lang，默认 SourceType 为 Module。返回 ParseResult 拥有 AST、SourceText 和结构化诊断，tokens / comments 是只读视图。默认 comments = Collect、tokens = false、preserve_parens = true。
 
+静态import支持side-effect、default/named/namespace及组合、空named list、trailing comma、IdentifierName或字符串ModuleExportName和标准`with`属性。只在Module最外层语句列表合法；Script/CommonJs和所有嵌套入口返回InvalidModuleContext，动态import/import.meta仍使用表达式入口。Imported name与local binding分别保留Name/Binding角色，字符串导出名须显式alias并为well-formed Unicode；module source和attribute字符串值可保存孤立UTF-16单元。属性键按canonical UTF-16去重，缺失与显式`with {}`以`Absent/Present(empty)`区分。Source/defer/assert提案、export、TS和跨声明绑定按后续依赖验收，见[IMPORTS](../../docs/IMPORTS.md)。
+
+```mbt check
+///|
+test "native static import retains aliases and explicit empty attributes" {
+  let source = @source.SourceText(
+    b"import {default as value} from 'm' with {};",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let result = @parser.parse(source, lang=JavaScript, source_type=Module)
+  assert_false(result.has_errors())
+  result.tree.validate()
+  assert_true(
+    result.tree.data(result.tree.child_at(result.tree.root(), 0))
+    is ImportDeclaration(specifiers, _, Present(attributes)) &&
+    specifiers.length() == 1 &&
+    attributes.length() == 0,
+  )
+}
+```
+
 Lang/SourceType是公共ast owner的类型，本包只重导出。Program与ParseResult保留同一语言/goal，所有syntax/unsupported/budget的owning根也保持元数据；checked Tree访问器读取根值。`ParseResult::from_tree(tree)`默认采用root元数据，显式lang/source_type覆盖必须一致，否则抛出结构AstError::InvalidPayload；optional tables仍复制以隔离调用者scratch。这是外部AST组装合同，parse仍使用诊断值表达语法错误。[P2-05.01](../../docs/evidence/P2-05.01.md)已完成684双模式测试、16实际命令、三个C单元/107完整定义和本语料原生时间/内存验收；性能轮次漂移与跨系统检验按P8继续。
 
 Class declaration/expression、LHS heritage、public/private/computed/static fields、constructors/methods/accessors、async/generator、super、static blocks与canonical private局部声明校验已接入。类整体strict，heritage与computed keys继承caller权限；field、method与static block各自恢复frame，derived constructor才开放super()。Static body限制arguments、return与直接await，arrow/function边界分别重建许可；同staticness的private getter/setter配对合法，其他同名冲突拒绝。修饰词不能带escape，async不能跨行；static/get/set可跨行，escaped words可作为ASI fields。退出、诊断与work停止恢复caller frame，private scratch在checkpoint frontier为空。综合class门禁已由P2-04.05验收，P4引用绑定继续后续阶段。详见 [static/private合同](../../docs/CLASS_STATIC.md)。

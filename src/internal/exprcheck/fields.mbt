@@ -26,6 +26,24 @@ fn text(value : Json) -> String raise {
 
 ///|
 fn units(actual : @lexer.CookedText, expected : Json) -> Unit raise {
+  if expected is Object(_) {
+    let value = fields(expected, ["utf16"])
+    guard value["utf16"] is Array(units) else {
+      fail("explicit UTF16 expectation is not a unit vector")
+    }
+    let expected : Array[UInt16] = []
+    for unit in units {
+      guard unit is Number(number, ..) &&
+        number >= 0.0 &&
+        number <= 65535.0 &&
+        number.to_int().to_double() == number else {
+        fail("invalid expected UTF16 unit")
+      }
+      expected.push(number.to_int().to_uint16())
+    }
+    assert_eq(actual.units(), expected[:])
+    return
+  }
   let expected = text(expected).code_units().to_owned()
   assert_eq(actual.units(), expected[:])
 }

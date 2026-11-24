@@ -83,6 +83,8 @@ pub using @lexer {type IdentifierError}
 
 pub using @ast {type IdentifierRole}
 
+pub using @ast {type ImportAttributes}
+
 pub using @ast {type IndexRange}
 
 pub using @source {type InvalidUtf8Policy}

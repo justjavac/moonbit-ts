@@ -47,6 +47,8 @@ pub fn function_corpus(Int32) -> Bytes?
 
 pub fn head_resource_corpus(Int32) -> Bytes?
 
+pub fn import_corpus(Int32) -> Bytes?
+
 pub fn object_method_corpus(Int32) -> Bytes?
 
 pub fn operator_corpus(Int32) -> Bytes?

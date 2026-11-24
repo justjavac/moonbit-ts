@@ -1,8 +1,38 @@
 # Native AST
 
-本包提供 72 种节点、50 个操作符位置、typed builder、字段访问和结构校验。Schema v17在已有StaticBlock72上为Program保留Lang与SourceType；node/operator IDs和flags不变。Lang/SourceType由本公共包拥有，parser/root facade重导出同一类型。Program使用已有第三hot word，body仍为共享range；类、PropertyDefinition70与MethodDefinition71均使用三个直接热槽，ClassBody使用共享member range。StaticBlock直接保存statement range start/length/reserved zero，没有Block wrapper或独立cold record。方法的参数/body复用匿名FunctionExpression63的八word extras，kind/computed/static在member热槽，ASYNC/GENERATOR在function flags。Using4/AwaitUsing5与独立FOR_AWAIT保持不变；grammar与位置许可由parser检查。[P2-05.01证据](../../docs/evidence/P2-05.01.md)在三个真实C单元确认HotNode16/Span8/IndexRange8/NodeData48，保存107完整定义及原生时间/内存；静态无direct malloc的metadata投影不代表整个调用链零分配。
+本包提供77种节点、50个操作符位置、typed builder、字段访问和结构校验。Schema v18在既有Program目标元数据和StaticBlock72上追加静态import五种节点73～77，已有IDs/flags保持稳定。Lang/SourceType由本公共包拥有，parser/root facade重导出同一类型；Program使用第三hot word保留目标，body仍为共享range。Class/member/static/function的直接ID与共享记录布局保持原合同；[P2-05.01](../../docs/evidence/P2-05.01.md)的三C单元确认Hot16/Span8/Range8/NodeData48，v18的最终C/时间/内存验收由[P2-05.02](../../docs/evidence/P2-05.02.md)记录，不能由设计推导动态零分配。
 
 `Builder::program(body, span, lang=JavaScript, source_type=Module)`可显式选择四种Lang与Script/Module/CommonJs。`NodeData::Program(body, lang, source_type)`和checked `Tree::lang()` / `Tree::source_type()`保留同一语言/goal；元数据保留位或未知goal值产生InvalidPayload。普通默认值保持零编码，错误/空根也可保留输入选择，附加metadata不产生AST child或独立cold record。外部ParseResult adoption和grammar上下文见parser包与[SOURCE_GOALS](../../docs/SOURCE_GOALS.md)。
+
+`import_declaration(specifiers, source, span, attributes=Absent)`使用五word共享record，`ImportAttributes::Present(empty)`表示显式`with {}`。Default/namespace specifier的local必须为Binding；named specifier的imported必须为Name/StringLiteral，local为Binding；attribute的key为Name/StringLiteral、value为StringLiteral。缺失/非法内容仅在RECOVERED节点中允许Error child。声明检查specifier次序、列表和容量，失败不追加记录；child traversal按specifiers、source、attributes返回。标准grammar、canonical属性查重和顶层Module许可见[IMPORTS](../../docs/IMPORTS.md)。
+
+```mbt check
+///|
+test "build native explicit empty import attributes with source child zero" {
+  let source = @source.SourceText(
+    b"'m'",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let builder = @ast.Builder(source)
+  let module_source = builder.string_literal({ start: 0, end: 3, })
+  let empty = builder.list([])
+  let declaration = builder.import_declaration(
+    empty,
+    module_source,
+    { start: 0, end: 3, },
+    attributes=Present(empty),
+  )
+  let tree = builder.finish(
+    builder.program(builder.statement_list([declaration]), { start: 0, end: 3, }),
+  )
+  tree.validate()
+  assert_true(
+    tree.data(declaration) is ImportDeclaration(_, _, Present(entries)) &&
+    entries.length() == 0,
+  )
+  assert_eq(tree.child_at(declaration, 0).raw(), 0U)
+}
+```
 
 `class_declaration` / `class_expression` 接受nullable name、nullable heritage和required ClassBody。NULL_NODE与合法NodeId0不同，children按name/heritage/body读取；class本身没有extras record。ClassBody接受PropertyDefinition、MethodDefinition、StaticBlock与带RECOVERED的ErrorNode。`static_block`要求checked statement-list kinds，不额外保存Block节点。`property_definition`使用required key/nullable initializer；`method_definition`使用required key/anonymous function与Method/Get/Set/Constructor。Constructor不能computed/static，accessor/constructor不能有async/generator value，恢复节点可保存已诊断的函数标志；parser负责名称和arity，printer拒绝recovered与不一致的accessor参数。
 
@@ -188,6 +218,11 @@ test "build a checked native block statement list with child zero" {
 | 70 | PropertyDefinition | key / value 或 NULL_NODE / computed bit 0、static bit 1 |
 | 71 | MethodDefinition | key / anonymous FunctionExpression / kind bits 0～1、computed bit 2、static bit 3 |
 | 72 | StaticBlock | statements start / len / reserved zero |
+| 73 | ImportDeclaration | fiveword extras record start / attributes presence 0/1 / reserved zero |
+| 74 | ImportDefaultSpecifier | BindingIdentifier / 0 / 0 |
+| 75 | ImportNamespaceSpecifier | BindingIdentifier / 0 / 0 |
+| 76 | ImportSpecifier | IdentifierName or StringLiteral / BindingIdentifier / 0 |
+| 77 | ImportAttribute | IdentifierName or StringLiteral key / StringLiteral value / 0 |
 
 `array_pattern` / `object_pattern` 接受共享 extras range，`rest_element` / `assignment_pattern` / `pattern_property` 使用直接 child IDs。Target lists 保留 explicit ArrayHole、final rest 和 source-order；structural validation 检查 property/list/target kinds 与 reserved metadata，具体 binding/assignment/strict grammar 由 parser 检查。Computed key 和 default RHS 保持普通表达式角色。
 

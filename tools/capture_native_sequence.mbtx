@@ -16,7 +16,7 @@ async fn main {
   let bytes = @fs.read_file("_build/native-verification.json").binary()
   guard @json.parse(@fs.read_file("_build/native-verification.json").text())
     is Array(entries) &&
-    entries.length() == 16 else {
+    entries.length() >= 16 else {
     abort("native command sequence incomplete")
   }
   let mut captured = false
@@ -63,5 +63,7 @@ async fn main {
   }
   assert_true(captured)
   @fs.write_file(sequence_path, bytes, create_mode=CreateNew)
-  println("Saved 16 executed native commands and their full debug test record")
+  println(
+    "Saved \{entries.length()} executed native commands and their full debug test record",
+  )
 }

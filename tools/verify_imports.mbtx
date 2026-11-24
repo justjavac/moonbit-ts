@@ -1,0 +1,398 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+async fn successful(path : String) -> Json {
+  let value = @json.parse(@fs.read_file(path).text())
+  assert_true(value is { "exit_code": Number(0.0, ..), .. }, msg=path)
+  value
+}
+
+///|
+fn tests(output : String) -> Int32 raise {
+  for line in output.split("\n") {
+    let line = line.trim().to_owned()
+    if line.has_prefix("Total tests: ") {
+      let count = @string.parse_int(
+        line.split(",").to_array()[0][13:].to_owned(),
+      )
+      assert_eq(line, "Total tests: \{count}, passed: \{count}, failed: 0.")
+      return count
+    }
+  }
+  abort("executed native test summary absent")
+}
+
+///|
+async fn main {
+  let (readiness, path) = match @env.args()[1:] {
+    [path] => (false, path)
+    ["--readiness", path] => (true, path)
+    _ => abort("verify_imports [--readiness] <new-report.json>")
+  }
+  assert_false(@fs.exists(path))
+  let base = "docs/evidence/p2-05-02-"
+  let checks : Array[Json] = []
+  let mut count = 0
+  for mode in ["debug", "release"] {
+    let record = successful(base + "native-" + mode + "-final.json")
+    guard record is { "command": Array(command), "stdout": String(stdout), .. } else {
+      abort("native mode evidence incomplete")
+    }
+    assert_true(
+      command.contains(@json.to_json("--target")) &&
+      command.contains(@json.to_json("native")) &&
+      command.contains(@json.to_json("--jobs")) &&
+      command.contains(@json.to_json("1")),
+    )
+    assert_eq(
+      command.contains(@json.to_json("--release")),
+      mode == "release",
+      msg="recorded native build mode",
+    )
+    let actual = tests(stdout)
+    assert_eq(actual, 713, msg="complete native import-stage test suite")
+    if count == 0 {
+      count = actual
+    } else {
+      assert_eq(actual, count)
+    }
+    for
+      marker in [
+        "static-import-forms sources=37 policies=888 accepted=296", "static-import-negative sources=36 policies=144",
+        "static-import-attribute-duplicates sources=10 policies=20 canonical-spans=20",
+        "static-import-diagnostic anchors=11 exact-codes-spans-parameters=11", "static-import-context wrappers=16 policies=96 root-anchors=96",
+        "static-import-recovery sources=16 policies=384 anchors=768", "static-import-budgets owning-checks=24",
+        "static-import-printer sources=24 semantic-round-trips=192 fixed-points=192",
+        "imports-storage corruptions=17 restored-trees=17", "static-import-key-budget parsed-attributes=128 charged-table-stops=1",
+        "static-import-transaction-fuzz sources=3 bytes=225 contexts=5400 budget-stops=0",
+        "independent-import-model sources=12960 exact-checks=103680 semantic-round-trips=51840 nodes=246240 checksum=1926477033326987693",
+        "static-import-oracle mutations=12 complete-references-restored=12", "static-import-corpus groups=1024 goal=Module tokens=true parens=true nodes=123905 bytes=901901 imports=14336 specifiers=18432 attributes=5120 empty-attributes=1024",
+        "static-import-consumer presence-payloads=2",
+      ] {
+      assert_true(stdout.contains(marker), msg=marker)
+    }
+    checks.push({
+      "path": base + "native-" + mode + "-final.json",
+      "tests": actual,
+    })
+  }
+  guard @json.parse(
+      @fs.read_file(base + "native-verification-final.json").text(),
+    )
+    is Array(sequence) &&
+    sequence.length() == 17 else {
+    abort("full 17-command sequence absent")
+  }
+  for command in sequence {
+    assert_true(command is { "exit_code": Number(0.0, ..), .. })
+  }
+  guard @json.parse(@fs.read_file(base + "before-cli.json").text())
+    is {
+      "cases": Number(32.0, ..),
+      "accepted": Number(0.0, ..),
+      "records": Array(before),
+      "whole_upstream": Array(originals),
+      ..
+    } else {
+    abort("original native import baseline absent")
+  }
+  guard @json.parse(@fs.read_file(base + "after-cli.json").text())
+    is {
+      "cases": Number(32.0, ..),
+      "accepted": Number(32.0, ..),
+      "records": Array(after),
+      "whole_upstream": Array(current),
+      ..
+    } else {
+    abort("current native CLI import proof absent")
+  }
+  assert_eq(before.length(), after.length())
+  assert_eq(originals.length(), 12)
+  assert_eq(current.length(), 12)
+  for index in 0..<before.length() {
+    guard before[index] is { "source": String(original), .. } &&
+      after[index]
+      is { "source": String(source), "exit_code": Number(0.0, ..), .. } else {
+      abort("changed CLI matrix")
+    }
+    assert_eq(original, source)
+  }
+  for index in 0..<originals.length() {
+    guard originals[index]
+      is { "registration": entry, "complete_source": String(original), .. } &&
+      current[index]
+      is { "registration": registration, "complete_source": String(source), .. } else {
+      abort("whole upstream input disappeared")
+    }
+    assert_eq(entry, registration)
+    assert_eq(original, source)
+  }
+  guard @json.parse(
+      @fs.read_file("third_party/yuku_imports/manifest.json").text(),
+    )
+    is {
+      "commit": String("f215d1f25322751162ec46219dfde5c7314396c4"),
+      "cases": Array(cases),
+      "deferred": Array(deferred),
+      "files": Array(files),
+      ..
+    } else {
+    abort("pinned imports manifest absent")
+  }
+  assert_eq(cases.length(), 1)
+  assert_eq(deferred.length(), 11)
+  assert_eq(files.length(), 26)
+  ignore(successful(base + "lock-check-command.json"))
+  guard @json.parse(@fs.read_file(base + "fixed-reference.json").text())
+    is {
+      "complete_sources": Number(1.0, ..),
+      "exact_checks": Number(4.0, ..),
+      "semantic_round_trips": Number(8.0, ..),
+      ..
+    } else {
+    abort("complete fixed import AST proof absent")
+  }
+  ignore(successful(base + "fixed-reference-command.json"))
+  guard @json.parse(@fs.read_file(base + "node-reference.json").text())
+    is {
+      "cases": Number(48.0, ..),
+      "matches": Number(48.0, ..),
+      "records": Array(reference),
+      ..
+    } else {
+    abort("independent check-only syntax proof absent")
+  }
+  assert_eq(reference.length(), 48)
+  for record in reference {
+    assert_true(record is { "matched": True, .. })
+  }
+  ignore(successful(base + "node-reference-command.json"))
+  let toolchain = @json.parse(@fs.read_file(base + "toolchain.json").text())
+  assert_true(
+    toolchain
+    is {
+      "task": String("P2-05.02"),
+      "verified_components": Array(components),
+      ..
+    } &&
+    components.length() == 7,
+  )
+  ignore(successful(base + "toolchain-final-command.json"))
+  ignore(successful(base + "example-command.json"))
+  let c = @json.parse(@fs.read_file(base + "c-audit-final.json").text())
+  guard c
+    is {
+      "task": String("p2-05-02"),
+      "records": Array(probes),
+      "sizeof": {
+        "HotNode": Number(16.0, ..),
+        "Span": Number(8.0, ..),
+        "IndexRange": Number(8.0, ..),
+        "NodeData": Number(48.0, ..),
+        "Parsed": Number(16.0, ..),
+        ..
+      },
+      "class_private_layout": { "Context": Number(232.0, ..), .. },
+      "import_layout": {
+        "ImportAttributes": Number(12.0, ..),
+        "ParsedAttributes": Number(16.0, ..),
+        "ModuleKey": Number(24.0, ..),
+        "ModuleKeyUnit": Number(12.0, ..),
+        "declaration_extras_words": Number(5.0, ..),
+        "schema_version": Number(18.0, ..),
+        "node_kinds": Number(77.0, ..),
+        ..
+      },
+      ..
+    } else {
+    abort("actual import C/ABI proof absent")
+  }
+  assert_eq(probes.length(), 3)
+  let mut definitions = 0
+  let mut import_projections = 0
+  for probe in probes {
+    guard probe
+      is { "exit_code": Number(0.0, ..), "excerpts": Array(excerpts), .. } else {
+      abort("C probe failed")
+    }
+    for excerpt in excerpts {
+      if excerpt
+        is {
+          "marker": String(marker),
+          "text": String(body),
+          "has_direct_malloc": malloc,
+          ..
+        } {
+        assert_true(
+          body.has_prefix("static ") && body.trim_end().has_suffix("}"),
+        )
+        if marker.contains("project__import(") {
+          assert_eq(malloc, @json.to_json(false))
+          assert_false(body.contains("moonbit_malloc("))
+          import_projections += 1
+        }
+        definitions += 1
+      }
+    }
+  }
+  assert_true(definitions >= 133)
+  assert_eq(import_projections, 3)
+  ignore(successful(base + "c-audit-final-command.json"))
+  assert_true(
+    @fs.read_file("src/ast/schema.mbt")
+    .text()
+    .contains("SCHEMA_VERSION : UInt32 = 18U"),
+  )
+  assert_true(
+    @fs.read_file("src/diagnostics/diagnostics.mbt")
+    .text()
+    .contains("SCHEMA_VERSION : UInt32 = 24U"),
+  )
+  let mut raw_samples = 0
+  let mut frozen_inputs = 0
+  if !readiness {
+    guard @json.parse(@fs.read_file(base + "timing.json").text())
+      is {
+        "task": String("P2-05.02"),
+        "profile": String("imports"),
+        "raw_timing_samples": Number(6000.0, ..),
+        "records": Array(records),
+        "cli_results": Array(cli),
+        "fixtures": Array(fixtures),
+        "toolchain": recorded_toolchain,
+        ..
+      } else {
+      abort("raw native import timing absent")
+    }
+    assert_eq(recorded_toolchain, toolchain)
+    assert_eq(records.length(), 12)
+    assert_eq(cli.length(), 5)
+    assert_eq(fixtures.length(), 3)
+    for record in records {
+      guard record
+        is {
+          "exit_code": Number(0.0, ..),
+          "round": Number(round, ..),
+          "result": {
+            "measurements": Array(measurements),
+            "source_type": String("module"),
+            ..
+          },
+          ..
+        } else {
+        abort("native timing boundary mismatch")
+      }
+      assert_true(round == 0.0 || round == 1.0)
+      assert_eq(measurements.length(), 5)
+      for item in measurements {
+        guard item is { "raw_samples": Array(samples), .. } else {
+          abort("raw operation samples absent")
+        }
+        assert_eq(samples.length(), 100)
+        for sample in samples {
+          assert_true(
+            sample is Number(value, ..) && value.is_finite() && value >= 0.0,
+          )
+        }
+        raw_samples += samples.length()
+      }
+    }
+    assert_eq(raw_samples, 6000)
+    ignore(successful(base + "timing-command.json"))
+    guard @json.parse(@fs.read_file(base + "memory-final.json").text())
+      is {
+        "task": String("P2-05.02"),
+        "nodes": Number(123905.0, ..),
+        "source_bytes": Number(901901.0, ..),
+        "records": Array(memory),
+        ..
+      } else {
+      abort("native independent import memory proof absent")
+    }
+    assert_eq(memory.length(), 6)
+    let pids : Map[Int32, Unit] = Map([])
+    for entry in memory {
+      guard entry
+        is {
+          "pid": Number(pid, ..),
+          "baseline": { "Id": Number(b, ..), .. },
+          "retained": { "Id": Number(r, ..), .. },
+          "after_release": { "Id": Number(a, ..), .. },
+          "exit_code": Number(0.0, ..),
+          ..
+        } else {
+        abort("native memory process incomplete")
+      }
+      assert_eq(pid, b)
+      assert_eq(pid, r)
+      assert_eq(pid, a)
+      assert_false(pids.contains(pid.to_int()))
+      pids[pid.to_int()] = ()
+    }
+    assert_eq(pids.length(), 6)
+    ignore(successful(base + "memory-final-command.json"))
+    guard @json.parse(@fs.read_file(base + "measured-hashes.json").text())
+      is Array(frozen) else {
+      abort("measurement freeze absent")
+    }
+    guard @json.parse(@fs.read_file(base + "measured-inputs-check.json").text())
+      is { "checked": Number(number, ..), "files": Array(rechecked), .. } else {
+      abort("measurement-period recheck absent")
+    }
+    assert_eq(frozen.length(), rechecked.length())
+    assert_eq(number, frozen.length().to_double())
+    assert_true(frozen.length() > 500)
+    for record in rechecked {
+      assert_true(record is { "unchanged": True, .. })
+    }
+    frozen_inputs = frozen.length()
+    ignore(successful(base + "measured-inputs-check-command.json"))
+    guard @json.parse(@fs.read_file(base + "summary-final.json").text())
+      is {
+        "task": String("P2-05.02"),
+        "raw_samples": Number(6000.0, ..),
+        "per_round_timing": Array(rounds),
+        ..
+      } else {
+      abort("final untrimmed summary absent")
+    }
+    assert_eq(rounds.length(), 60)
+    ignore(successful(base + "summary-final-command.json"))
+  }
+  @fs.write_file(
+    path,
+    (
+      {
+        "task": "P2-05.02",
+        "readiness": readiness,
+        "status": "PASS",
+        "backend": "native",
+        "native_tests_per_mode": count,
+        "native_commands": sequence.length(),
+        "fixed_complete_sources": 1,
+        "fixed_exact_checks": 4,
+        "independent_syntax_checks": 48,
+        "generated_sources": 12960,
+        "generated_exact_checks": 103680,
+        "semantic_round_trips": 51840,
+        "c_translation_units": 3,
+        "c_complete_definitions": definitions,
+        "raw_samples": raw_samples,
+        "frozen_inputs": frozen_inputs,
+        "evidence": checks,
+        "boundary": "Counts come from actually executed source/test/C/time/memory artifacts and original reports. Final acceptance verifies the measurement-period fingerprints; subsequent progress/document edits are outside that frozen interval. Full module exports/phases, binding, JS/TS, profiling and cross-system acceptance remain explicit later dependencies.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "Verified native imports tests=\{count} per mode C-definitions=\{definitions} samples=\{raw_samples} readiness=\{readiness}",
+  )
+}

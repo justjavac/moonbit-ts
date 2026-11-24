@@ -1,10 +1,10 @@
 ///|
 /// Version of the compact native node/field schema.
-pub const SCHEMA_VERSION : UInt32 = 17U
+pub const SCHEMA_VERSION : UInt32 = 18U
 
 ///|
 /// Number of stable node kinds in the current native schema.
-pub const NODE_KIND_COUNT : Int32 = 72
+pub const NODE_KIND_COUNT : Int32 = 77
 
 ///|
 /// Node flags packed above the stable 16-bit kind ID.
@@ -138,6 +138,11 @@ pub(all) enum NodeKind {
   PropertyDefinition
   MethodDefinition
   StaticBlock
+  ImportDeclaration
+  ImportDefaultSpecifier
+  ImportNamespaceSpecifier
+  ImportSpecifier
+  ImportAttribute
 }
 
 ///|
@@ -216,6 +221,11 @@ pub fn NodeKind::id(self : NodeKind) -> UInt32 {
     PropertyDefinition => 70U
     MethodDefinition => 71U
     StaticBlock => 72U
+    ImportDeclaration => 73U
+    ImportDefaultSpecifier => 74U
+    ImportNamespaceSpecifier => 75U
+    ImportSpecifier => 76U
+    ImportAttribute => 77U
   }
 }
 
@@ -295,6 +305,11 @@ pub fn NodeKind::from_id(id : UInt32) -> NodeKind? {
     70U => Some(PropertyDefinition)
     71U => Some(MethodDefinition)
     72U => Some(StaticBlock)
+    73U => Some(ImportDeclaration)
+    74U => Some(ImportDefaultSpecifier)
+    75U => Some(ImportNamespaceSpecifier)
+    76U => Some(ImportSpecifier)
+    77U => Some(ImportAttribute)
     _ => None
   }
 }
@@ -524,6 +539,11 @@ pub(all) enum NodeData {
   PropertyDefinition(NodeId, NodeId?, Bool, Bool)
   MethodDefinition(NodeId, NodeId, MethodKind, Bool, Bool)
   StaticBlock(IndexRange)
+  ImportDeclaration(IndexRange, NodeId, ImportAttributes)
+  ImportDefaultSpecifier(NodeId)
+  ImportNamespaceSpecifier(NodeId)
+  ImportSpecifier(NodeId, NodeId)
+  ImportAttribute(NodeId, NodeId)
 }
 
 ///|
