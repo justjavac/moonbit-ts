@@ -683,6 +683,12 @@ pub fn print(
   if max_output < 0 || max_depth < 1 {
     raise CapacityLimit
   }
+  guard tree.data(tree.root()) is Program(body, lang, source_type) else {
+    raise InvalidRoot
+  }
+  if lang != JavaScript || (tree.flags(tree.root()) & @ast.RECOVERED) != 0U {
+    raise InvalidPayload
+  }
   let printer : Printer = {
     tree,
     bytes: tree.source().bytes(),
@@ -704,12 +710,6 @@ pub fn print(
       raise InvalidSpan(comment.span)
     }
     previous = comment.span.end
-  }
-  guard tree.data(tree.root()) is Program(body, lang, source_type) else {
-    raise InvalidRoot
-  }
-  if lang != JavaScript {
-    raise InvalidPayload
   }
   let mut prologue = true
   for i in 0..<body.length() {

@@ -15,6 +15,7 @@ fn empty_tree(
   let root = try! builder.program(
     try! builder.list([]),
     { start: 0, end: source.length(), },
+    flags=@ast.RECOVERED,
     lang~,
     source_type~,
   )
@@ -210,6 +211,12 @@ pub fn parse(
     let root = builder.program(
       items.body,
       { start: 0, end: source.length(), },
+      flags=if diagnostics.any(issue => issue.severity == Error) ||
+        scanner.diagnostics().any(issue => issue.severity == Error) {
+        @ast.RECOVERED
+      } else {
+        0U
+      },
       lang~,
       source_type~,
     )
@@ -252,19 +259,7 @@ pub fn parse(
     }
   }
   diagnostics.append(scanner.diagnostics())
-  diagnostics.sort_by((left, right) => {
-    let start = left.span.start.compare(right.span.start)
-    if start != 0 {
-      start
-    } else {
-      let end = left.span.end.compare(right.span.end)
-      if end != 0 {
-        end
-      } else {
-        left.code.id().compare(right.code.id())
-      }
-    }
-  })
+  diagnostics.sort_by(diagnostic_order)
   {
     tree,
     lang,

@@ -1,0 +1,176 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+fn definitions(source : String, marker : String) -> Array[String] {
+  let lines = source.split("\n").map(line => line.to_owned()).to_array()
+  let result : Array[String] = []
+  for index, line in lines {
+    if !line.has_prefix("static ") || !line.contains(marker) {
+      continue
+    }
+    let mut definition = line.has_suffix(") {")
+    for position in (index + 1)..<(index + 25).min(lines.length()) {
+      if lines[position].has_suffix(");") {
+        break
+      }
+      if lines[position].has_suffix(") {") {
+        definition = true
+        break
+      }
+    }
+    if !definition {
+      continue
+    }
+    let text = StringBuilder()
+    for position in index..<lines.length() {
+      text.write_string(lines[position] + "\n")
+      if lines[position] == "}" {
+        break
+      }
+    }
+    result.push(text.to_string())
+  }
+  result
+}
+
+///|
+async fn fingerprint(path : String) -> Json {
+  let output = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+  output.check()
+  let mut digest = ""
+  for line in output.stdout().split("\n") {
+    let value = line.trim().to_owned()
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('a'..<='f' | 'A'..<='F' | '0'..<='9')) {
+      assert_eq(digest, "")
+      digest = value.to_lower()
+    }
+  }
+  assert_false(digest.is_empty())
+  {
+    "path": path,
+    "bytes": @fs.read_file(path).binary().length(),
+    "sha256": digest,
+  }
+}
+
+///|
+/// Verify actual C root recovery, early print rejection and allocation-free diagnostic comparisons.
+async fn main {
+  guard @env.args()[1:] is [before_path, current_path, prefix] else {
+    abort("audit_js_recovery_c <before.c> <current.c> <new-prefix>")
+  }
+  assert_false(@fs.exists(prefix + "-c-audit.json"))
+  let sources = [fingerprint(before_path), fingerprint(current_path)]
+  let entries : Array[Json] = []
+  let current = @fs.read_file(current_path).text()
+  for (phase, path) in [("before", before_path), ("current", current_path)] {
+    let source = @fs.read_file(path).text()
+    let markers = if phase == "current" {
+      [
+        "6parser11empty__tree(", "6parser13parse_2einner(", "7codegen13print_2einner(",
+        "6parser17diagnostic__order(",
+      ]
+    } else {
+      [
+        "6parser11empty__tree(", "6parser13parse_2einner(", "7codegen13print_2einner(",
+      ]
+    }
+    for marker in markers {
+      let matches = definitions(source, marker)
+      assert_eq(matches.length(), 1, msg=phase + ":" + marker)
+      let body = matches[0]
+      if phase == "current" && marker == "7codegen13print_2einner(" {
+        let parts = body.split("6Buffer14Buffer_2einner(").to_array()
+        assert_eq(parts.length(), 2)
+        assert_true(
+          parts[0].contains("& 2u") && parts[0].contains("InvalidPayload"),
+        )
+        assert_false(
+          parts[0].contains("moonbit_malloc(") ||
+          parts[0].contains("moonbit_make_"),
+        )
+      }
+      if phase == "current" && marker == "6parser11empty__tree(" {
+        let calls = body
+          .split("\n")
+          .filter(line => line.contains("15program_2einner("))
+          .to_array()
+        assert_eq(calls.length(), 1)
+        assert_true(calls[0].contains(", 2u,"))
+      }
+      if marker == "6parser17diagnostic__order(" {
+        assert_true(body.contains("severity") && body.contains("parameters"))
+        assert_false(
+          body.contains("moonbit_malloc(") || body.contains("moonbit_make_"),
+        )
+      }
+      entries.push({
+        "phase": phase,
+        "source": path,
+        "marker": marker,
+        "text": body,
+      })
+    }
+  }
+  let assertions =
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts3ast7HotNode) == 16, "hot ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6source4Span) == 8, "span ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser7Context) == 248, "context ABI");
+    #|_Static_assert(sizeof(struct _M0TP39justjavac2ts6parser11ParseResult) == 56, "result ABI");
+  let parts = prefix.split("/").to_array()
+  let probe = "_build/" +
+    parts[parts.length() - 1].to_owned() +
+    "-recovery-probe"
+  assert_false(@fs.exists(probe + ".c"))
+  @fs.write_file(
+    probe + ".c",
+    current + "\n" + assertions,
+    create_mode=CreateNew,
+  )
+  let compiler = "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe"
+  let arguments = [
+    "/nologo",
+    "/c",
+    "/O2",
+    "/std:c11",
+    "/utf-8",
+    "/MT",
+    "/IC:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/include",
+    "/IC:/Program Files (x86)/Windows Kits/10/include/10.0.26100.0/ucrt",
+    "/IC:/Program Files (x86)/Windows Kits/10/include/10.0.26100.0/shared",
+    "/IC:/Program Files (x86)/Windows Kits/10/include/10.0.26100.0/um",
+    "/I" + @env.get_env_var("MOON_HOME").unwrap() + "/include",
+    "/Fo" + probe + ".obj",
+    probe + ".c",
+  ]
+  let output = @shell.Cmd(compiler, arguments).output()
+  let command : Array[String] = [compiler, ..arguments]
+  @fs.write_file(
+    prefix + "-c-audit.json",
+    (
+      {
+        "task": "P2-07.02",
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+        "assertions": assertions,
+        "abi_assertions": 4,
+        "complete_definitions": entries.length(),
+        "definitions": entries,
+        "source_fingerprints": sources,
+        "boundary": "Actual retained native C; root RECOVERED in empty failures, full parser publication path, rejection before direct buffer/printer allocation and no direct allocation in the structured diagnostic comparator. Four ABI assertions preserve physical records. Called-function allocation/RC counts and universal leak/cross-system behavior require separate dynamic evidence.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  output.check()
+  println(
+    "Recovery C verified: four ABI assertions, seven complete definitions and pre-buffer root rejection",
+  )
+}

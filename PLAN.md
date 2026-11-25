@@ -3,7 +3,7 @@
 > 日期：2026-11-21。交付范围：以 MoonBit 编写、通过 `moon build --target native` 构建的原生库与命令行工具。
 > 本文是总体设计与性能目标；实施已开始，当前能力和实际验收以 PROGRESS.md 及 docs/evidence 为准。
 
-实施入口：[IMPLEMENTATION.md](IMPLEMENTATION.md)；实际进度：[PROGRESS.md](PROGRESS.md)。P0/P1、Windows G0/G1与P2前41/47子项及P2-01～P2-06父项已验收。完整regexp/literal及strict/parameter/context局部义务通过；P2-07.01修正四种普通function的sloppy simple重复规则，832双模式/26native链、2589完整规范-VM-native/1858诊断span、144存储、6ABI/8C、36000raw/6PID/738SHA独立验收。原始regexp证据、所有失败、版本差异、页面残留和轮次波动保留；下一P2-07.02恢复与缺失节点。后续阶段进入前继续细化，完整P0～P8 goal active。
+实施入口：[IMPLEMENTATION.md](IMPLEMENTATION.md)；实际进度：[PROGRESS.md](PROGRESS.md)。P0/P1、Windows G0/G1与P2前42/47子项及P2-01～P2-06父项已验收。完整regexp/literal、strict/parameter/context局部义务及恢复/缺失节点通过；P2-07.02修复诊断根无声打印与同位置params不稳定排序，839双模式/459包/26native链、2589规则回归/1858span、80missing/owning/112frames/18排列、4ABI/7C、48000同功能raw/729SHA独立验收。原始证据、所有失败、版本差异、页面残留和轮次波动保留；下一P2-07.03整体预算与owning生命周期。后续阶段进入前继续细化，完整P0～P8 goal active。
 
 ## 1. 结论与项目定位
 

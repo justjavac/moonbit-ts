@@ -1,0 +1,227 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+async fn fingerprint(path : String) -> Json {
+  let output = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+  output.check()
+  let mut digest = ""
+  for line in output.stdout().split("\n") {
+    let value = line.trim().to_owned()
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('a'..<='f' | 'A'..<='F' | '0'..<='9')) {
+      assert_eq(digest, "")
+      digest = value.to_lower()
+    }
+  }
+  assert_false(digest.is_empty())
+  {
+    "path": path,
+    "bytes": @fs.read_file(path).binary().length(),
+    "sha256": digest,
+  }
+}
+
+///|
+/// Collect same-function native before/current controls with every raw sample retained.
+async fn main {
+  guard @env.args()[1:] is [before_manifest, current_manifest, prefix] else {
+    abort(
+      "collect_js_recovery_timing <before-retained.json> <current-retained.json> <new-prefix>",
+    )
+  }
+  assert_false(@fs.exists(prefix + "-timing.json"))
+  guard @json.parse(@fs.read_file(before_manifest).text())
+    is {
+      "directory": String(before_directory),
+      "artifacts": Array(before_artifacts),
+      ..
+    } &&
+    @json.parse(@fs.read_file(current_manifest).text())
+    is {
+      "directory": String(current_directory),
+      "source_inputs": Array(inputs),
+      "artifacts": Array(current_artifacts),
+      ..
+    } else {
+    abort("retained native inputs absent")
+  }
+  let before = before_directory + "/frontend_main.exe"
+  let current = current_directory + "/frontend_main.exe"
+  let hashes : Array[Json] = [..inputs]
+  for artifacts in [before_artifacts, current_artifacts] {
+    for artifact in artifacts {
+      guard artifact is { "retained": retained, .. } else {
+        abort("retained artifact fingerprint absent")
+      }
+      hashes.push(retained)
+    }
+  }
+  guard @json.parse(@fs.read_file(prefix + "-c-audit.json").text())
+    is { "source_fingerprints": Array(c_sources), .. } &&
+    c_sources.length() == 2 else {
+    abort("audited C inputs absent")
+  }
+  for source in c_sources {
+    guard source is { "bytes": size, "sha256": String(expected), .. } else {
+      abort("audited C fingerprint incomplete")
+    }
+    assert_true(
+      hashes.any(entry => {
+        entry
+        is { "path": String(path), "bytes": bytes, "sha256": String(hash), .. } &&
+        path.has_suffix(".c") &&
+        bytes == size &&
+        hash == expected
+      }),
+      msg="timed retained C must equal the audited C",
+    )
+  }
+  for
+    path in [
+      before_manifest,
+      current_manifest,
+      prefix + "-c-audit.json",
+      "tools/collect_js_recovery_timing.mbtx",
+      "tools/audit_js_recovery_c.mbtx",
+      "tools/review_js_recovery.mbtx",
+      "docs/JS_RECOVERY.md",
+      "docs/evidence/p2-07-02-toolchain-first.json",
+    ] {
+    hashes.push(fingerprint(path))
+  }
+  @fs.write_file(
+    prefix + "-measured-hashes.json",
+    @json.to_json(hashes).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  let records : Array[Json] = []
+  let checksums : Map[String, Json] = Map([])
+  let fingerprints : Map[String, Json] = Map([])
+  for round in 0..<2 {
+    let versions = if round == 0 {
+      [("before", before), ("current", current)]
+    } else {
+      [("current", current), ("before", before)]
+    }
+    let options = if round == 0 {
+      [("skip", "off"), ("collect", "on")]
+    } else {
+      [("collect", "on"), ("skip", "off")]
+    }
+    for groups in [1, 32] {
+      for mode in ["directives", "local-parameters"] {
+        for (comments, tokens) in options {
+          for (phase, executable) in versions {
+            let path = prefix +
+              "-timing-\{round}-\{phase}-\{mode}-\{groups}-\{tokens}-command.json"
+            assert_false(@fs.exists(path))
+            let arguments = [mode, groups.to_string(), comments, tokens, "300"]
+            let output = @shell.Cmd(executable, arguments).output(
+              max_output_bytes=32 * 1024 * 1024,
+            )
+            let command : Array[String] = [executable, ..arguments]
+            @fs.write_file(
+              path,
+              (
+                {
+                  "command": command,
+                  "exit_code": output.exit_code(),
+                  "stdout": output.stdout(),
+                  "stderr": output.stderr(),
+                } : Json).stringify(indent=2),
+              create_mode=CreateNew,
+            )
+            output.check()
+            guard @json.parse(output.stdout())
+              is {
+                "backend": String("native"),
+                "source_type": String("script"),
+                "groups": Number(actual_groups, ..),
+                "nodes": Number(nodes, ..),
+                "input_checksum": input_checksum,
+                "output_bytes": output_bytes,
+                "source_bytes": source_bytes,
+                "measurements": Array(measurements),
+                ..
+              } else {
+              abort("complete native timing report absent")
+            }
+            assert_eq(actual_groups, groups.to_double())
+            assert_eq(
+              nodes,
+              (groups * (if mode == "directives" { 71 } else { 239 }) + 1).to_double(),
+            )
+            assert_eq(measurements.length(), 5)
+            let fingerprint : Json = {
+              "input_checksum": input_checksum,
+              "source_bytes": source_bytes,
+              "output_bytes": output_bytes,
+              "nodes": nodes,
+            }
+            let key = "\{mode}:\{groups}:\{tokens}"
+            if fingerprints.get(key) is Some(previous) {
+              assert_eq(fingerprint, previous)
+            } else {
+              fingerprints[key] = fingerprint
+            }
+            for measurement in measurements {
+              guard measurement
+                is {
+                  "name": String(name),
+                  "checksum": checksum,
+                  "unit": String("microseconds"),
+                  "warmups": Number(50.0, ..),
+                  "raw_samples": Array(raw),
+                  "statistics": { "count": Number(300.0, ..), .. },
+                  ..
+                } else {
+                abort("complete native samples absent")
+              }
+              assert_eq(raw.length(), 300)
+              let checksum_key = key + ":" + name
+              if checksums.get(checksum_key) is Some(previous) {
+                assert_eq(checksum, previous)
+              } else {
+                checksums[checksum_key] = checksum
+              }
+            }
+            records.push({
+              "round": round,
+              "phase": phase,
+              "mode": mode,
+              "groups": groups,
+              "comments": comments,
+              "tokens": tokens,
+              "command_path": path,
+            })
+            println(
+              "Recovery native controls round=\{round} phase=\{phase} mode=\{mode} groups=\{groups} tokens=\{tokens}",
+            )
+          }
+        }
+      }
+    }
+  }
+  assert_eq(records.length(), 32)
+  @fs.write_file(
+    prefix + "-timing.json",
+    (
+      {
+        "task": "P2-07.02",
+        "before_manifest": before_manifest,
+        "current_manifest": current_manifest,
+        "records": records,
+        "raw_samples": 48000,
+        "boundary": "Same accepted source/goal/options/AST/output/checksums before and current. Two interleaved rounds, 50 warmups and 300 untrimmed raw samples per five native scenarios; source and calibration result established before timing. Core retains result after the clock; complete constructs/consumes/releases inside, batch is ten fresh parses. These are valid-path regression controls, not a same-function ratio for previously accepted diagnosed-program printing.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "Collected 48000 raw same-function native recovery regression samples",
+  )
+}

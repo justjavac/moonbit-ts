@@ -97,7 +97,8 @@ async fn main {
       "tools/verify_regexp_literals.mbtx", "tools/capture_regexp_literal_checkpoint.mbtx",
       "tools/capture_js_local_rules.mbtx", "tools/probe_js_early_errors.mbtx", "tools/probe_js_eager_reference.mbtx",
       "tools/retain_task_baseline.mbtx", "tools/verify_js_local_rules.mbtx", "tools/audit_js_local_rules_c.mbtx",
-      "tools/collect_js_local_rules.mbtx", "tools/review_js_local_rules.mbtx",
+      "tools/collect_js_local_rules.mbtx", "tools/review_js_local_rules.mbtx", "tools/audit_js_recovery_c.mbtx",
+      "tools/collect_js_recovery_timing.mbtx", "tools/review_js_recovery.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
