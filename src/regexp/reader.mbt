@@ -61,10 +61,6 @@ fn Engine::stop(
 ) -> Unit raise Halt {
   let status = match code {
     WorkLimit | DepthLimit | CaptureLimit => Limited
-    UnsupportedGroup
-    | UnsupportedReference
-    | UnsupportedProperty
-    | UnsupportedUnicodeSet => Unsupported
     _ => Invalid
   }
   raise Stop(status, code, self.span(start, end))

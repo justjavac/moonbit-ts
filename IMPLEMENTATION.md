@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
 > 更新：2026-11-25。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前37项及P2-01～P2-05父项。P2-06.04全部精确Unicode属性已通过808双模式、51101独立cases、30完整C、33600samples/32PID/748SHA及7200交错plain样本最终review；下一P2-06.05，正式合同见docs/REGEXP.md/REGEXP_CAPTURES.md/REGEXP_PROPERTIES.md及Accepted ADR-0009。实际状态以PROGRESS任务表为准；P3～P8进入前继续拆工作包。
+> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前39项及P2-01～P2-05父项。P2-06.06完整100196项oracle、源坐标/资源及817双模式/47C/2400samples/767SHA最终复核通过；下一.07接入所有literal。正式合同见docs/REGEXP.md及CAPTURES/PROPERTIES/SETS文档；实际状态以PROGRESS任务表为准，P3～P8进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -376,7 +376,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2前38/47子项及P2-01～P2-05父项DONE，下一P2-06.06。P2-06.05 v sets/strings/MayContainStrings已通过814双模式/24native链、15639独立cases/1371spans、31完整C、48000samples/160统计/24PID/1009当前SHA独立复核。轮次变慢、旧EXE替换与保留产物正式期均如实登记；继续完整validator/source恢复及parser接入.06/.07。完整JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
+P0原型、Windows G0/G1与P1全项已验收；P2前39/47子项及P2-01～P2-05父项DONE，下一P2-06.07。P2-06.06完整standalone validator已通过817双模式/26native链、100196独立cases/39316spans、47完整C/15ABI、2400raw samples/24统计/767当前SHA最终独立复核。小输入轮次差异与全部失败保留；接入所有literal、共享预算/恢复/collector与owning及native验收见REGEXP_INTEGRATION_DRAFT，实施时冻结合同。完整JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
 
 
 

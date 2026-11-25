@@ -3,7 +3,7 @@
 > 日期：2026-11-21。交付范围：以 MoonBit 编写、通过 `moon build --target native` 构建的原生库与命令行工具。
 > 本文是总体设计与性能目标；实施已开始，当前能力和实际验收以 PROGRESS.md 及 docs/evidence 为准。
 
-实施入口：[IMPLEMENTATION.md](IMPLEMENTATION.md)；实际进度：[PROGRESS.md](PROGRESS.md)。P0/P1、Windows G0/G1与P2前38/47子项及P2-01～P2-05父项已验收。P2-06.05完成v sets/strings/MayContainStrings：814双模式、15639独立cases/1371spans、31完整C、48000原始samples/160统计/24PID/1009当前SHA与独立review通过。性能轮次差异及构建更换EXE如实保留，下一P2-06.06完整validator/源坐标恢复；后续阶段进入前继续细化，完整P0～P8 goal active。
+实施入口：[IMPLEMENTATION.md](IMPLEMENTATION.md)；实际进度：[PROGRESS.md](PROGRESS.md)。P0/P1、Windows G0/G1与P2前39/47子项及P2-01～P2-05父项已验收。P2-06.06完整standalone validator/oracle通过817双模式/26native链、100196独立cases/39316spans、47完整C/15ABI、2400原始samples/24统计/767SHA及最终独立review。小输入轮次波动和全部旧失败如实保留；下一P2-06.07所有literal接入/共享预算/恢复及native验收。后续阶段进入前继续细化，完整P0～P8 goal active。
 
 ## 1. 结论与项目定位
 

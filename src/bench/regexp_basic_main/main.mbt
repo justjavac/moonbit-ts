@@ -4,7 +4,6 @@ fn status_name(status : @ts.RegExpStatus) -> String {
     Valid => "Valid"
     Invalid => "Invalid"
     Limited => "Limited"
-    Unsupported => "Unsupported"
   }
 }
 

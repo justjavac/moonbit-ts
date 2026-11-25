@@ -1,0 +1,285 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8",
+}
+----
+
+///|
+fn field(value : Json, key : String, fallback~ : Json = @json.null) -> Json {
+  match value {
+    Object(fields) => fields.get(key).unwrap_or(fallback)
+    _ => fallback
+  }
+}
+
+///|
+fn shifted(issue : Json, offset : Int32) -> Json {
+  match issue {
+    { "code": code, "start": Number(start, ..), "end": Number(end, ..), .. } =>
+      {
+        "code": code,
+        "start": start + offset.to_double(),
+        "end": end + offset.to_double(),
+      }
+    _ => @json.null
+  }
+}
+
+///|
+fn pending_v(pattern : String) -> Bool raise {
+  if [
+      "[]", "[^]", "[a-z]", "[\\b-\\t]", "[\\d]", "[\\uD800-\\uDFFF]", "[\\x00-\\x7F]",
+      "[😀-😁]",
+    ].contains(pattern) {
+    return true
+  }
+  assert_true(
+    [
+      "[\\c8]", "[\\c_]", "[\\d-a]", "[a-\\d]", "[\\d-\\w]", "[a-]", "[-a]", "[--a]",
+      "[a-b-c]", "[[\\]]", "[", "[^", "[a", "[z-a]", "[a--]", "[\\", "[\\uD800\\uDC00-\\uE000]",
+    ].contains(pattern),
+    msg="unregistered historical v probe: " + pattern,
+  )
+  false
+}
+
+///|
+fn add(
+  cases : Array[Json],
+  pattern : String,
+  flags : Int32,
+  status : String,
+  origin : String,
+  original : Json,
+  prefix~ : String = "",
+  suffix~ : String = "",
+) -> Unit {
+  let start = @utf8.encode(prefix).length()
+  let length = @utf8.encode(pattern).length()
+  let source = prefix + pattern + suffix
+  let diagnostic = if status == "Valid" {
+    @json.null
+  } else {
+    shifted(field(original, "expected_diagnostic"), start)
+  }
+  let acceptance = field(original, "syntax_acceptance")
+  let acceptance = if acceptance is (True | False) {
+    acceptance
+  } else {
+    @json.to_json(status == "Valid")
+  }
+  cases.push({
+    "index": cases.length(),
+    "family": origin,
+    "source": source,
+    "start": start,
+    "end": start + length,
+    "flags": flags,
+    "limits": { "work": 1000000, "depth": 4096, "captures": 65536 },
+    "expected": {
+      "status": status,
+      "captures": field(original, "expected_captures"),
+      "peak_depth": field(original, "expected_peak_depth"),
+      "diagnostic": diagnostic,
+      "source_bytes": @utf8.encode(source).length(),
+      "input_bytes": length,
+      "raw_bytes": @utf8.encode(pattern)
+      .iter()
+      .map(byte => @json.to_json(byte.to_int()))
+      .to_array(),
+      "file_id": cases.length(),
+      "generation": "71",
+      "revision_generation": "72",
+    },
+    "reference": {
+      "pattern": pattern,
+      "flags": flags,
+      "accepted": acceptance,
+      "original": original,
+    },
+  })
+}
+
+///|
+async fn main {
+  let (path, check_only) = match @env.args()[1:] {
+    [path] => (path, false)
+    ["--check", path] => (path, true)
+    _ => abort("generate_regexp_validation_cases [--check] <registry.json>")
+  }
+  if !check_only {
+    assert_false(@fs.exists(path))
+  }
+  let cases : Array[Json] = []
+  let counts : Map[String, Int32] = Map([])
+  for
+    (origin, input) in [
+      ("fixed", "docs/evidence/p2-06-03-final-reference-fixed-cases.json"),
+      ("captures-model", "docs/evidence/p2-06-03-generated-second-cases.json"),
+      ("properties-model", "docs/evidence/p2-06-04-property-cases-second.json"),
+      ("sets-model", "docs/evidence/p2-06-05-set-cases-second.json"),
+    ] {
+    guard @json.parse(@fs.read_file(input).text())
+      is { "cases": Array(entries), .. } else {
+      abort("normative registry absent: " + input)
+    }
+    counts.set(origin, entries.length())
+    for index, entry in entries {
+      guard entry
+        is {
+          "pattern": String(pattern),
+          "flags": Number(mask, ..),
+          "expected_native": String(old_status),
+          ..
+        } else {
+        abort("normative case fields absent")
+      }
+      let status = if old_status == "Unsupported" {
+        match field(entry, "syntax_acceptance") {
+          True => "Valid"
+          False => "Invalid"
+          _ => if pending_v(pattern) { "Valid" } else { "Invalid" }
+        }
+      } else {
+        old_status
+      }
+      assert_true(status is ("Valid" | "Invalid"))
+      add(cases, pattern, mask.to_int(), status, origin, entry)
+      if origin == "fixed" || index % 64 == 0 {
+        add(
+          cases,
+          pattern,
+          mask.to_int(),
+          status,
+          origin + "-subview",
+          entry,
+          prefix="π😀\r\n/",
+          suffix="/tail😀",
+        )
+      }
+    }
+  }
+  // Grammar-built combinations carry explicit capture/depth/acceptance facts.
+  let atoms : Array[String] = [
+    "a", "😀", ".", "\\d", "[a-z]", "\\x41", "\\uD800\\uDC00",
+  ]
+  for flags in [0, 32, 64] {
+    for left in atoms {
+      for right in atoms {
+        for quantifier in ["", "*", "+?", "{0,2}", "{0001,0002}?"] {
+          for
+            pattern in [
+              "(" + left + "|" + right + ")" + quantifier,
+              "\\1(" + left + right + ")" + quantifier,
+              "(?<name>" + left + right + ")" + quantifier + "\\k<name>",
+              "(?i-m:(?:" + left + "|" + right + "))" + quantifier,
+            ] {
+            let captures = if pattern.has_prefix("(?i") { 0 } else { 1 }
+            let depth = if pattern.has_prefix("(?i") { 2 } else { 1 }
+            let class_depth = if left.has_prefix("[") || right.has_prefix("[") {
+              1
+            } else {
+              0
+            }
+            let depth = depth + class_depth
+            add(
+              cases,
+              pattern,
+              flags,
+              "Valid",
+              "composed-grammar",
+              {
+                "syntax_acceptance": true,
+                "expected_captures": captures,
+                "expected_peak_depth": depth,
+                "contains_modifier": pattern.has_prefix("(?i"),
+              },
+              prefix="α😀/",
+              suffix="/suffix",
+            )
+          }
+        }
+      }
+    }
+  }
+  // Source encoding is checked only inside the input view; errors have exact bytes.
+  for flags in [0, 32, 64] {
+    for
+      (raw, start, end, error_start) in [
+        ([0xff], 0, 1, 0),
+        ([0x61, 0xc0, 0xaf], 0, 3, 1),
+        ([0x70, 0x72, 0x65, 0x61, 0xf0, 0x9f], 3, 6, 4),
+        ([0x61, 0xed, 0xa0, 0x80], 0, 4, 1),
+      ] {
+      let raw : Array[Int32] = raw
+      cases.push({
+        "index": cases.length(),
+        "family": "source-encoding",
+        "source": raw,
+        "start": start,
+        "end": end,
+        "flags": flags,
+        "limits": { "work": 1000000, "depth": 4, "captures": 0 },
+        "expected": {
+          "status": "Invalid",
+          "captures": 0,
+          "peak_depth": 0,
+          "diagnostic": {
+            "code": "InvalidUtf8",
+            "start": error_start,
+            "end": error_start + 1,
+          },
+          "source_bytes": raw.length(),
+          "input_bytes": end - start,
+          "raw_bytes": raw[start:end],
+          "file_id": cases.length(),
+          "generation": "71",
+          "revision_generation": "72",
+        },
+        "reference": { "accepted": @json.null },
+      })
+    }
+    for
+      (source, start, end) in [([0xff, 0x61, 0xfe], 1, 2), ([0xff, 0xfe], 1, 1)] {
+      let source : Array[Int32] = source
+      cases.push({
+        "index": cases.length(),
+        "family": "source-outside-view",
+        "source": source,
+        "start": start,
+        "end": end,
+        "flags": flags,
+        "limits": { "work": 1000, "depth": 0, "captures": 0 },
+        "expected": {
+          "status": "Valid",
+          "captures": 0,
+          "peak_depth": 0,
+          "diagnostic": @json.null,
+          "source_bytes": source.length(),
+          "input_bytes": end - start,
+          "raw_bytes": source[start:end],
+          "file_id": cases.length(),
+          "generation": "71",
+          "revision_generation": "72",
+        },
+        "reference": { "accepted": @json.null },
+      })
+    }
+  }
+  let report : Json = {
+    "task": "P2-06.06",
+    "ecma_edition": "16.0/2025",
+    "unicode_version": "17.0.0",
+    "inherited_counts": @json.to_json(counts),
+    "cases": cases,
+    "count": cases.length(),
+    "boundary": "Independent fixed/capture/property/set normative models are carried forward, replacing only historical capability states with registered grammar outcomes. Explicit v probes use complete class productions, positive string properties follow table71, composed grammar carries capture/depth facts. Source subviews shift registered byte diagnostics without using native/VM outputs; source errors and bytes outside the selected view have separate contracts.",
+  }
+  if check_only {
+    assert_eq(@json.parse(@fs.read_file(path).text()), report)
+  } else {
+    @fs.write_file(path, report.stringify(indent=2), create_mode=CreateNew)
+  }
+  println("Complete RegExp independent registry cases=\{cases.length()}")
+}

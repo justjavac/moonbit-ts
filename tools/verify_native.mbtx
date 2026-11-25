@@ -91,7 +91,8 @@ async fn main {
       "tools/generate_regexp_set_cases.mbtx", "tools/verify_regexp_sets.mbtx", "tools/audit_regexp_sets_c.mbtx",
       "tools/retain_set_pop_before.mbtx", "tools/profile_regexp_set_pop.mbtx", "tools/measure_regexp_set_memory.mbtx",
       "tools/freeze_regexp_set_inputs.mbtx", "tools/run_regexp_set_acceptance.mbtx",
-      "tools/review_regexp_set_acceptance.mbtx",
+      "tools/review_regexp_set_acceptance.mbtx", "tools/inspect_regexp_pending.mbtx",
+      "tools/generate_regexp_validation_cases.mbtx", "tools/verify_regexp_validation.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
@@ -155,6 +156,13 @@ async fn main {
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/generate_regexp_set_cases.mbtx",
       "--check",
+    ],
+    [
+      "test", "--target", "native", "--deny-warn", "tools/verify_regexp_validation.mbtx",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/generate_regexp_validation_cases.mbtx",
+      "--check", "docs/evidence/p2-06-06-validation-cases-first.json",
     ],
   ]
   let results : Array[CheckResult] = []

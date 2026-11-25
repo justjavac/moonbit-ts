@@ -14,7 +14,7 @@ P2-06.02 DONE；794双模式native测试、315固定矩阵/263必需VM对照、1
 | Escapes | control、hex、Unicode fixed/code-point、octal/decimal与identity模式政策；u/v拒绝malformed或普通identity escape |
 | Quantifiers | greedy/lazy、有限/开放上界；去前导零后比较decimal长度与字节，覆盖超Int32/UInt64的MV，拒绝反向界而不展开重复 |
 
-命名组/引用和modifier groups已在.03源码中实现，固定/独立生成检查通过；完整native性能与生命周期验收见[命名规则](REGEXP_CAPTURES.md)和其当前证据。Unicode properties和v classes保持显式Unsupported，分别由.04/.05实施，不能将该状态视为有效或语言错误。完整语言验收会移除Unsupported状态。
+命名组/引用和modifier groups已在.03验收；完整native性能与生命周期证据见[命名规则](REGEXP_CAPTURES.md)。Unicode properties和v classes已分别由.04/.05验收；.06源码移除临时Unsupported及四个占位诊断，公开结果统一为Valid/Invalid/Limited，完整oracle复核见[P2-06.06](evidence/P2-06.06.md)。parser literal接入和恢复继续.07。
 
 ## 坐标、预算和存储
 

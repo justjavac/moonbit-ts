@@ -1,0 +1,26 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn main {
+  for
+    path in [
+      "docs/evidence/p2-06-03-final-reference-fixed-cases.json", "docs/evidence/p2-06-04-property-cases-second.json",
+    ] {
+    guard @json.parse(@fs.read_file(path).text())
+      is { "cases": Array(cases), .. } else {
+      abort("case registry absent")
+    }
+    let pending : Array[Json] = []
+    for entry in cases {
+      if entry is { "expected_native": String("Unsupported"), .. } {
+        pending.push(entry)
+      }
+    }
+    println(({ "source": path, "cases": pending } : Json).stringify(indent=2))
+  }
+}

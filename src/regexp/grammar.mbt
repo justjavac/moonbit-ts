@@ -195,8 +195,8 @@ fn Engine::grammar(self : Engine) -> Unit raise Halt {
 /// units, u/v read code points. No pattern String, per-character AST or matching
 /// engine is constructed. Negative limits raise InvalidLimits; exhaustion returns
 /// Limited with successful work preserved. Named groups/references and modifiers
-/// and exact Unicode property aliases are checked; v string properties and v
-/// classes remain Unsupported pending their complete set-grammar task.
+/// and exact Unicode property aliases are checked, including v nested classes,
+/// string properties, q disjunctions and MayContainStrings early errors.
 ///
 /// ```mbt check
 /// test {

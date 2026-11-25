@@ -1,18 +1,17 @@
 ///|
-/// A syntax decision, a finite resource stop, or a rule awaiting a later P2-06 task.
-/// Unsupported never certifies a pattern as valid and is removed by the complete
-/// validator milestone. Invalid includes raw source encoding failures.
+/// A syntax decision or a finite resource stop for native source validation.
+/// Valid certifies grammar, Invalid includes raw source encoding failures, and
+/// Limited preserves successful work before a configured resource limit.
 #derive(Debug, Eq)
 pub(all) enum RegExpStatus {
   Valid
   Invalid
   Limited
-  Unsupported
 }
 
 ///|
 /// Stable structured reasons in UTF-8 source coordinates, independent of a VM's
-/// error text. Budget stops and temporary unsupported rules are separate from
+/// error text. Budget stops are separate from
 /// syntax errors; exact spelling and decoded character values stay in the source.
 #derive(Debug, Eq)
 pub(all) enum RegExpCode {
@@ -31,10 +30,6 @@ pub(all) enum RegExpCode {
   WorkLimit
   DepthLimit
   CaptureLimit
-  UnsupportedGroup
-  UnsupportedReference
-  UnsupportedProperty
-  UnsupportedUnicodeSet
   InvalidName
   UnboundName
   DuplicateName
@@ -56,7 +51,7 @@ pub struct RegExpDiagnostic {
 }
 
 ///|
-/// An owning validation result. Invalid/Limited/Unsupported stop at the first
+/// An owning validation result. Invalid/Limited stop at the first
 /// issue; work and captures describe completed work, and peak_depth is the
 /// deepest successfully entered frame. No matching or regexp AST is produced.
 pub struct RegExpValidation {

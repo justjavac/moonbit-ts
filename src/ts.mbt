@@ -95,8 +95,8 @@ pub using @regexp {
 /// Validate an owning native pattern span with explicit work/depth/capture limits.
 ///
 /// Only a Valid status certifies the implemented grammar. Limited preserves the
-/// work already consumed, Invalid includes syntax and raw UTF-8 failures, and
-/// Unsupported identifies a rule awaiting the remaining P2-06 tasks. Negative
+/// work already consumed, and Invalid includes syntax and raw UTF-8 failures. All
+/// Legacy/u/v rules use these three outcomes without a placeholder state. Negative
 /// limits raise InvalidLimits. Literal parser integration is a later milestone.
 ///
 /// ```mbt check

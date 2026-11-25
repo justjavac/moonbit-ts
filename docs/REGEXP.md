@@ -1,6 +1,6 @@
 # RegExp native 输入、完整语法与验收合同
 
-状态：P2-06.01 DONE。19份完整原件、输入/模式/预算、784双模式测试及native C/接口成本已验收，见[evidence](evidence/P2-06.01.md)。完整pattern grammar及parser接入在P2-06.02～.07验收；输入对象构造成功只表示输入合同成立。
+状态：P2-06.01～.06 DONE。完整standalone Legacy/u/v validator已通过817双模式/100196独立cases/39316spans、47C/15ABI、2400samples/767SHA最终复核，见[当前证据](evidence/P2-06.06.md)。19份原件与输入/模式/预算合同见[.01证据](evidence/P2-06.01.md)；parser literal接入继续.07，输入对象构造成功只表示输入合同成立。
 
 ## 来源与语言边界
 
@@ -54,9 +54,9 @@ validate(
 ) -> RegExpValidation raise RegExpInputError
 ```
 
-三个资源限额由调用者明确提供。公开结果持有input、Valid/Invalid/Limited/Unsupported状态、诊断、实际work、capture count与peak depth；`RegExpValidation::input/status/diagnostics/work/captures/peak_depth`由regexp包拥有，facade转出并提供`validate_regexp`。Unsupported是逐项实施时的能力状态，不能被消费者当成Valid或语法错误。.03/.04命名与精确属性已验收；.05源码已实现v strings/classes并关闭相应Unsupported路径，当前验收状态见[REGEXP_SETS.md](REGEXP_SETS.md)。完整validator验收时移除该临时状态；parser接入.07才提供当前剩余预算并把实际work计入Context::charge。
+三个资源限额由调用者明确提供。公开结果持有input、Valid/Invalid/Limited状态、诊断、实际work、capture count与peak depth；`RegExpValidation::input/status/diagnostics/work/captures/peak_depth`由regexp包拥有，facade转出并提供`validate_regexp`。.06源码已移除临时Unsupported及四个占位诊断，全部Legacy/u/v规则使用这三种结果。.03/.04命名与精确属性、.05 v strings/classes的验收见各自合同；.06完整100196项独立registry及当前复核见[evidence](evidence/P2-06.06.md)。parser接入.07才提供当前剩余预算并把实际work计入Context::charge。
 
-每个读取pass、UTF-16 pending unit、栈动作、reference处理、名字与属性比较都收费。前向capture预扫描和完整grammar校验分别计算成本；验证不会展开巨大quantifier、执行pattern或为每个字符分配通用AST节点。输入/栈/记录的实际C表示、容量与动态分配需由原件测量证明。
+每个读取pass、UTF-16 pending unit、栈动作、reference处理、名字与属性比较都收费。一次charge可以为多个动作原子收费；所需amount超过余量时保留先前成功work，因此Limited的work可能小于max_work。前向capture预扫描和完整grammar校验分别计算成本；验证不会展开巨大quantifier、执行pattern或为每个字符分配通用AST节点。输入/栈/记录的实际C表示、容量与动态分配需由原件测量证明。
 
 ## 完整grammar责任
 

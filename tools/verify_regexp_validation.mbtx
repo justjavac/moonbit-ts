@@ -1,0 +1,399 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+fn field(value : Json, key : String, fallback~ : Json = @json.null) -> Json {
+  match value {
+    Object(fields) => fields.get(key).unwrap_or(fallback)
+    _ => fallback
+  }
+}
+
+///|
+fn number(value : Json) -> Double raise {
+  guard value is Number(result, ..) && result.is_finite() else {
+    fail("numeric observation absent")
+  }
+  result
+}
+
+///|
+async fn record(
+  path : String,
+  program : String,
+  arguments : Array[String],
+) -> String {
+  assert_false(@fs.exists(path))
+  let output = @shell.Cmd(program, arguments).output(
+    max_output_bytes=256 * 1024 * 1024,
+  )
+  let command = [program, ..arguments]
+  @fs.write_file(
+    path,
+    (
+      {
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  output.check()
+  output.stdout()
+}
+
+///|
+fn native_matches(entry : Json, observed : Json, index : Int32) -> Bool raise {
+  let expected = field(entry, "expected")
+  if field(observed, "index") != @json.to_json(index) ||
+    field(observed, "status") != field(expected, "status") {
+    return false
+  }
+  for
+    key in [
+      "source_bytes", "input_bytes", "raw_bytes", "file_id", "generation", "revision_generation",
+    ] {
+    if field(expected, key) != field(observed, key) {
+      return false
+    }
+  }
+  for key in ["start", "end", "flags"] {
+    if field(entry, key) != field(observed, key) {
+      return false
+    }
+  }
+  for key in ["captures", "peak_depth"] {
+    let expected_value = field(expected, key)
+    if !(expected_value is Null) && expected_value != field(observed, key) {
+      return false
+    }
+  }
+  let limits = field(entry, "limits")
+  for
+    (actual, limit) in [
+      ("work", "work"),
+      ("peak_depth", "depth"),
+      ("captures", "captures"),
+    ] {
+    let value = number(field(observed, actual))
+    if value < 0.0 || value > number(field(limits, limit)) {
+      return false
+    }
+  }
+  guard field(observed, "diagnostics") is Array(issues) else { return false }
+  let count = if field(expected, "status") is String("Valid") { 0 } else { 1 }
+  if issues.length() != count ||
+    field(observed, "retained_diagnostics") != @json.to_json(count) {
+    return false
+  }
+  for issue in issues {
+    let start = number(field(issue, "start"))
+    let end = number(field(issue, "end"))
+    if start < number(field(entry, "start")) ||
+      start > end ||
+      end > number(field(entry, "end")) {
+      return false
+    }
+  }
+  let diagnostic = field(expected, "diagnostic")
+  if !(diagnostic is Null) && (issues.length() != 1 || issues[0] != diagnostic) {
+    return false
+  }
+  true
+}
+
+///|
+fn duplicate_proof(entry : Json) -> Bool {
+  guard entry
+    is {
+      "spelling_slots": Array(slots),
+      "duplicate_witness": {
+        "left_capture": Number(left, ..),
+        "right_capture": Number(right, ..),
+        "left_path": Array(left_path),
+        "right_path": Array(right_path),
+        ..
+      },
+      ..
+    } else {
+    return false
+  }
+  let left = left.to_int()
+  let right = right.to_int()
+  guard left >= 0 && left < right && right < slots.length() else {
+    return false
+  }
+  guard slots[left] is Number(left_slot, ..) &&
+    slots[right] is Number(right_slot, ..) else {
+    return false
+  }
+  if left_slot.to_int() / 2 != right_slot.to_int() / 2 {
+    return false
+  }
+  for left_step in left_path {
+    for right_step in right_path {
+      guard left_step is [Number(left_owner, ..), Number(left_branch, ..)] &&
+        right_step is [Number(right_owner, ..), Number(right_branch, ..)] else {
+        return false
+      }
+      if left_owner == right_owner && left_branch != right_branch {
+        return false
+      }
+    }
+  }
+  true
+}
+
+///|
+fn reference_matches(expected : Json, observed : Json) -> Bool {
+  expected is (True | False) && observed == expected
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [executable, path, prefix] else {
+    abort(
+      "verify_regexp_validation <native-full-probe> <registry.json> <new-prefix>",
+    )
+  }
+  assert_false(@fs.exists(prefix + "-oracle.json"))
+  guard @json.parse(@fs.read_file(path).text()) is { "cases": Array(cases), .. } else {
+    abort("registry absent")
+  }
+  let native_output = record(prefix + "-native-command.json", executable, [
+    "oracle", path,
+  ])
+  guard @json.parse(native_output)
+    is { "backend": String("native"), "records": Array(native), .. } else {
+    abort("native records absent")
+  }
+  let expression =
+    #|const fs = require('node:fs');
+    #|const input = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+    #|const supports = (pattern, flags = '') => { try { new RegExp(pattern, flags); return true; } catch { return false; } };
+    #|const features = { v: supports('', 'v'), modifiers: supports('(?i-m:a)'), duplicates: supports('(?<x>a)|(?<x>b)'), rejects_nested_conflict: !supports('(?<a>x)(?:(?<b>x)|(?:(?<a>x)|(?<a>x)))') };
+    #|const scripts = Object.fromEntries(['Berf','Beria_Erfe','Sidt','Sidetic','Tayo','Tai_Yo','Tols','Tolong_Siki','Hrkt','Katakana_Or_Hiragana'].map(value => [value, supports('\\p{Script='+value+'}', 'u')]));
+    #|const records = input.cases.map((entry, index) => {
+    #|  const ref = entry.reference;
+    #|  if (ref.accepted === null) return { index, skipped: true };
+    #|  let accepted = false, error = null;
+    #|  try { new RegExp(ref.pattern, ref.flags === 64 ? 'v' : ref.flags === 32 ? 'u' : ''); accepted = true; }
+    #|  catch (failure) { error = { name: failure.name, message: failure.message }; }
+    #|  return { index, accepted, error };
+    #|});
+    #|process.stdout.write(JSON.stringify({ node: process.version, v8: process.versions.v8, unicode: process.versions.unicode, features, scripts, records }));
+  let engine_output = record(prefix + "-engine-command.json", "node", [
+    "-e", expression, path,
+  ])
+  guard @json.parse(engine_output)
+    is {
+      "features": features,
+      "scripts": Object(scripts),
+      "records": Array(engine),
+      ..
+    } else {
+    abort("engine observations absent")
+  }
+  assert_eq(native.length(), cases.length())
+  assert_eq(engine.length(), cases.length())
+  let html = @fs.read_file("third_party/regexp/spec/ecma262-2025.html").text()
+  let binary_table = html
+  .split("id=\"table-binary-unicode-properties\"")
+  .to_array()[1]
+  .split("</emu-table>")
+  .to_array()[0].to_owned()
+  assert_true(
+    binary_table.contains("<code>White_Space</code>") &&
+    binary_table.contains("<code>space</code>"),
+  )
+  assert_false(binary_table.contains("<code>WSpace</code>"))
+  let aliases = @fs.read_file(
+    "third_party/regexp/unicode/17.0.0/PropertyValueAliases.txt",
+  ).text()
+  assert_true(
+    aliases.contains("sc ; Hrkt") && aliases.contains("Katakana_Or_Hiragana"),
+  )
+  let failures : Array[Json] = []
+  let records : Array[Json] = []
+  let mut matched = 0
+  let mut vm_matches = 0
+  let mut explained = 0
+  let mut skipped = 0
+  for index, entry in cases {
+    let native_match = native_matches(entry, native[index], index)
+    if native_match {
+      matched += 1
+    } else {
+      failures.push({ "index": index, "case": entry, "native": native[index] })
+    }
+    let reference = field(entry, "reference")
+    let acceptance = field(reference, "accepted")
+    let original = field(reference, "original")
+    let accepted = field(engine[index], "accepted")
+    let mask = field(reference, "flags")
+    let vm_match = reference_matches(acceptance, accepted)
+    let mut reason = ""
+    let unsupported = acceptance is Null ||
+      (mask == @json.to_json(64) && field(features, "v") is False) ||
+      (
+        field(original, "contains_modifier") is True &&
+        field(features, "modifiers") is False
+      ) ||
+      (
+        field(original, "uses_exclusive_duplicate") is True &&
+        field(features, "duplicates") is False
+      )
+    let mv_outside = field(original, "reference_required") is False &&
+      !(field(original, "expected_native") is String("Unsupported")) &&
+      !(field(original, "contains_modifier") is True) &&
+      !(field(original, "uses_exclusive_duplicate") is True)
+    if unsupported || mv_outside {
+      skipped += 1
+    } else if vm_match {
+      vm_matches += 1
+    } else {
+      let script = field(original, "script_value")
+      if acceptance is True &&
+        accepted is False &&
+        script is String(value) &&
+        scripts.get(value) is Some(False) &&
+        mask != @json.to_json(0) {
+        reason = if value is ("Hrkt" | "Katakana_Or_Hiragana") {
+          "ECMA requires pinned Hrkt row rejected by separately probed VM alias"
+        } else {
+          "Pinned Unicode17 script absent in separately probed VM alias"
+        }
+      } else if acceptance is False &&
+        accepted is True &&
+        mask == @json.to_json(32) &&
+        field(reference, "pattern") is String("α😀()\\p{WSpace}(x)") {
+        reason = "ECMA table70 excludes WSpace accepted by VM"
+      } else if acceptance is False &&
+        accepted is True &&
+        field(features, "rejects_nested_conflict") is False &&
+        duplicate_proof(original) {
+        reason = "Independent disjunction path/name witness proves nested duplicate conflict accepted by VM"
+      }
+      if reason != "" {
+        explained += 1
+      } else {
+        failures.push({
+          "index": index,
+          "case": entry,
+          "engine": engine[index],
+          "native": native[index],
+        })
+      }
+    }
+    records.push({
+      "index": index,
+      "native_matched": native_match,
+      "vm_matched": vm_match,
+      "reference_skipped": unsupported || mv_outside,
+      "vm_divergence_reason": reason,
+    })
+  }
+  @fs.write_file(
+    prefix + "-oracle.json",
+    (
+      {
+        "task": "P2-06.06",
+        "input": path,
+        "cases": cases.length(),
+        "native_matches": matched,
+        "vm_matches": vm_matches,
+        "explained_vm_divergences": explained,
+        "skipped_reference": skipped,
+        "failures": failures,
+        "records": records,
+        "boundary": "Native source/input bytes, file/generation/revision, captures/depth, budget bounds and diagnostics checked against independent registries. Compile-only VM metadata/features and pinned spec witnesses classify exact known differences; no native or VM outputs generate expectations. Source encoding/unsupported VM features/out-of-range MV remain explicit reference exclusions.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "Complete RegExp oracle cases=\{cases.length()} native=\{matched} VM=\{vm_matches} explained=\{explained} skipped=\{skipped} failures=\{failures.length()}",
+  )
+  assert_eq(matched, cases.length())
+  assert_eq(failures.length(), 0)
+}
+
+///|
+fn matcher_fixture() -> (Json, Json) {
+  let expected : Json = {
+    "start": 1,
+    "end": 2,
+    "flags": 64,
+    "limits": { "work": 32, "depth": 4, "captures": 4 },
+    "expected": {
+      "status": "Valid",
+      "captures": 0,
+      "peak_depth": 0,
+      "source_bytes": 3,
+      "input_bytes": 1,
+      "raw_bytes": [97],
+      "file_id": 0,
+      "generation": "71",
+      "revision_generation": "72",
+      "diagnostic": @json.null,
+    },
+  }
+  let actual : Json = {
+    "index": 0,
+    "status": "Valid",
+    "captures": 0,
+    "peak_depth": 0,
+    "work": 7,
+    "source_bytes": 3,
+    "input_bytes": 1,
+    "raw_bytes": [97],
+    "file_id": 0,
+    "generation": "71",
+    "revision_generation": "72",
+    "start": 1,
+    "end": 2,
+    "flags": 64,
+    "diagnostics": [],
+    "retained_diagnostics": 0,
+  }
+  (expected, actual)
+}
+
+///|
+test "native registry matcher rejects corrupted source ownership counters and coordinates" {
+  let (expected, actual) = matcher_fixture()
+  assert_true(native_matches(expected, actual, 0))
+  for
+    key in [
+      "index", "start", "end", "flags", "source_bytes", "input_bytes", "file_id",
+      "captures", "peak_depth", "retained_diagnostics", "work",
+    ] {
+    let (expected, actual) = matcher_fixture()
+    guard actual is Object(fields) else { fail("fixture absent") }
+    fields.set(key, @json.to_json(99))
+    assert_false(native_matches(expected, actual, 0), msg=key)
+  }
+  for key in ["generation", "revision_generation"] {
+    let (expected, actual) = matcher_fixture()
+    guard actual is Object(fields) else { fail("fixture absent") }
+    fields.set(key, @json.to_json("0"))
+    assert_false(native_matches(expected, actual, 0), msg=key)
+  }
+  let (expected, actual) = matcher_fixture()
+  guard actual is Object(fields) else { fail("fixture absent") }
+  fields.set("raw_bytes", [98])
+  assert_false(native_matches(expected, actual, 0))
+}
+
+///|
+test "a skipped raw-byte reference does not claim a VM match" {
+  assert_true(reference_matches(true, true))
+  assert_true(reference_matches(false, false))
+  assert_false(reference_matches(true, false))
+  assert_false(reference_matches(@json.null, @json.null))
+  assert_false(reference_matches(@json.null, false))
+}

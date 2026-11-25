@@ -35,10 +35,6 @@ pub(all) enum RegExpCode {
   WorkLimit
   DepthLimit
   CaptureLimit
-  UnsupportedGroup
-  UnsupportedReference
-  UnsupportedProperty
-  UnsupportedUnicodeSet
   InvalidName
   UnboundName
   DuplicateName
@@ -78,7 +74,6 @@ pub(all) enum RegExpStatus {
   Valid
   Invalid
   Limited
-  Unsupported
 }
 
 pub struct RegExpValidation {
