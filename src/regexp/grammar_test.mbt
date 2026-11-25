@@ -169,14 +169,10 @@ test "regexp decisions preserve source coordinates ownership and unsupported rul
   assert_eq(bad.status(), @regexp.RegExpStatus::Invalid)
   assert_eq(bad.diagnostics()[0].code, @regexp.RegExpCode::InvalidUtf8)
   assert_eq(bad.diagnostics()[0].span, { start: 2, end: 3, })
-  for
-    (pattern, code) in [
-      (b"\\p{ASCII}", @regexp.RegExpCode::UnsupportedProperty),
-    ] {
-    let pending = check_pattern(pattern, 32U)
-    assert_eq(pending.status(), @regexp.RegExpStatus::Unsupported)
-    assert_eq(pending.diagnostics()[0].code, code)
-  }
+  assert_eq(
+    check_pattern(b"\\p{ASCII}", 32U).status(),
+    @regexp.RegExpStatus::Valid,
+  )
 }
 
 ///|

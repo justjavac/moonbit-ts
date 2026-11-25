@@ -1,0 +1,103 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8",
+}
+----
+
+///|
+async fn save(
+  records : Array[Json],
+  directory : String,
+  family : String,
+  units : Int32,
+  pattern : String,
+  status : String,
+) -> Unit {
+  let path = directory + "/" + family + "-" + units.to_string() + ".regex"
+  assert_false(@fs.exists(path))
+  let bytes = @utf8.encode(pattern)
+  @fs.write_file(path, bytes, create_mode=CreateNew)
+  records.push({
+    "family": family,
+    "units": units,
+    "path": path,
+    "bytes": bytes.length(),
+    "status": status,
+    "modes": ["u", "v"],
+  })
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [cases_path, directory, report] else {
+    abort(
+      "prepare_regexp_property_fixtures <independent-cases> <new-directory> <new-manifest>",
+    )
+  }
+  assert_false(@fs.exists(directory))
+  assert_false(@fs.exists(report))
+  @fs.mkdir(directory, recursive=true)
+  guard @json.parse(@fs.read_file(cases_path).text())
+    is { "cases": Array(cases), .. } else {
+    abort("independent cases absent")
+  }
+  let atoms : Map[String, Unit] = Map([])
+  for entry in cases {
+    if entry
+      is {
+        "family": String(family),
+        "flags": Number(32.0, ..),
+        "pattern": String(pattern),
+        "expected_native": String("Valid"),
+        ..
+      } &&
+      family is ("lone-gc" | "explicit-gc" | "script" | "binary") {
+      let atom = pattern
+        .strip_prefix("α😀()")
+        .unwrap()
+        .strip_suffix("(x)")
+        .unwrap()
+        .to_owned()
+      atoms.set(atom, ())
+    }
+  }
+  assert_eq(atoms.length(), 3444)
+  let complete = StringBuilder()
+  for atom in atoms.keys() {
+    complete.write_string(atom)
+  }
+  let records : Array[Json] = []
+  for units in [1, 32, 1024] {
+    for
+      (family, atom) in [
+        ("short", "\\p{L}"),
+        ("long", "\\p{General_Category=Uppercase_Letter}"),
+      ] {
+      let text = StringBuilder()
+      for _ in 0..<units {
+        text.write_string(atom)
+      }
+      save(records, directory, family, units, text.to_string(), "Valid")
+    }
+  }
+  save(records, directory, "all-aliases", 3444, complete.to_string(), "Valid")
+  let late = StringBuilder()
+  for _ in 0..<1024 {
+    late.write_string("\\p{L}")
+  }
+  late.write_string("\\p{WSpace}")
+  save(records, directory, "late-invalid", 1024, late.to_string(), "Invalid")
+  @fs.write_file(
+    report,
+    (
+      {
+        "task": "P2-06.04",
+        "independent_cases": cases_path,
+        "fixtures": records,
+        "boundary": "Pure property atoms; complete pinned allowed vocabulary in both polarities; no captures/classes/groups. Input bytes are saved and created before native timing. Short/long work and byte lengths differ and are reported explicitly.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println("Saved \{records.length()} property fixtures; all aliases=3444")
+}

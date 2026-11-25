@@ -43,6 +43,7 @@ pub(all) enum RegExpCode {
   UnboundName
   DuplicateName
   InvalidModifiers
+  InvalidProperty
 }
 
 #derive(Eq, @debug.Debug)

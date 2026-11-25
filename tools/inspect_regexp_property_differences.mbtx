@@ -1,0 +1,47 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [prefix] else {
+    abort("inspect_regexp_property_differences <prefix>")
+  }
+  guard @json.parse(@fs.read_file(prefix + "-oracle.json").text())
+    is { "input": String(path), "results": Array(results), .. } else {
+    abort("oracle absent")
+  }
+  guard @json.parse(@fs.read_file(path).text()) is { "cases": Array(cases), .. } else {
+    abort("cases absent")
+  }
+  guard @json.parse(@fs.read_file(prefix + "-engine-command.json").text())
+    is { "stdout": String(output), .. } else {
+    abort("engine command absent")
+  }
+  guard @json.parse(output)
+    is {
+      "records": Array(engine),
+      "node": node,
+      "v8": v8,
+      "unicode": unicode,
+      "script_support": support,
+      ..
+    } else {
+    abort("engine observations absent")
+  }
+  println(
+    (
+      { "node": node, "v8": v8, "unicode": unicode, "script_support": support } :
+      Json).stringify(),
+  )
+  for index, result in results {
+    if result is { "vm_matched": False, "vm_divergence_reason": String(""), .. } {
+      println(
+        ({ "case": cases[index], "engine": engine[index] } : Json).stringify(),
+      )
+    }
+  }
+}

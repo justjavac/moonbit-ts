@@ -1,0 +1,3274 @@
+{
+  "ecma_edition": "16.0/2025",
+  "unicode_version": "17.0.0",
+  "sources": [
+    {
+      "path": "third_party/regexp/spec/ecma262-2025.html",
+      "bytes": 8169822,
+      "sha256": "6a28f9423133ed7b7c59a40baf620c2740f12f0bc9c251042f2a85b9cc5ed713"
+    },
+    {
+      "path": "third_party/regexp/unicode/17.0.0/PropertyAliases.txt",
+      "bytes": 9619,
+      "sha256": "4441f573caf952ffece1d7c892e7715bd7136dfc26f96eb6f268bf1e474715fb"
+    },
+    {
+      "path": "third_party/regexp/unicode/17.0.0/PropertyValueAliases.txt",
+      "bytes": 81858,
+      "sha256": "64e9a5f76f7a1e8b5a47d6a1f9a26522a251208f5276bdfa1559dac7cf2e827a"
+    },
+    {
+      "path": "third_party/unicode/17.0.0/LICENSE.txt",
+      "bytes": 1995,
+      "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+    }
+  ],
+  "record_fields": [
+    "start: Int32",
+    "length: Int32",
+    "roles: UInt32"
+  ],
+  "ordering": "ASCII byte length first, then exact ASCII bytes (shortlex)",
+  "role_bits": {
+    "general_category_name": 1,
+    "script_name": 2,
+    "script_extensions_name": 4,
+    "general_category_value": 8,
+    "script_value": 16,
+    "binary_property": 32,
+    "string_property": 64
+  },
+  "general_category_rows": 38,
+  "script_rows": 176,
+  "general_category_values": 80,
+  "script_values": 346,
+  "binary_spellings": 98,
+  "string_spellings": 7,
+  "unique_spellings": 537,
+  "pool_bytes": 3888,
+  "entries": [
+    {
+      "spelling": "C",
+      "roles": 8,
+      "start": 0,
+      "length": 1
+    },
+    {
+      "spelling": "L",
+      "roles": 8,
+      "start": 1,
+      "length": 1
+    },
+    {
+      "spelling": "M",
+      "roles": 8,
+      "start": 2,
+      "length": 1
+    },
+    {
+      "spelling": "N",
+      "roles": 8,
+      "start": 3,
+      "length": 1
+    },
+    {
+      "spelling": "P",
+      "roles": 8,
+      "start": 4,
+      "length": 1
+    },
+    {
+      "spelling": "S",
+      "roles": 8,
+      "start": 5,
+      "length": 1
+    },
+    {
+      "spelling": "Z",
+      "roles": 8,
+      "start": 6,
+      "length": 1
+    },
+    {
+      "spelling": "CI",
+      "roles": 32,
+      "start": 7,
+      "length": 2
+    },
+    {
+      "spelling": "Cc",
+      "roles": 8,
+      "start": 9,
+      "length": 2
+    },
+    {
+      "spelling": "Cf",
+      "roles": 8,
+      "start": 11,
+      "length": 2
+    },
+    {
+      "spelling": "Cn",
+      "roles": 8,
+      "start": 13,
+      "length": 2
+    },
+    {
+      "spelling": "Co",
+      "roles": 8,
+      "start": 15,
+      "length": 2
+    },
+    {
+      "spelling": "Cs",
+      "roles": 8,
+      "start": 17,
+      "length": 2
+    },
+    {
+      "spelling": "DI",
+      "roles": 32,
+      "start": 19,
+      "length": 2
+    },
+    {
+      "spelling": "LC",
+      "roles": 8,
+      "start": 21,
+      "length": 2
+    },
+    {
+      "spelling": "Ll",
+      "roles": 8,
+      "start": 23,
+      "length": 2
+    },
+    {
+      "spelling": "Lm",
+      "roles": 8,
+      "start": 25,
+      "length": 2
+    },
+    {
+      "spelling": "Lo",
+      "roles": 8,
+      "start": 27,
+      "length": 2
+    },
+    {
+      "spelling": "Lt",
+      "roles": 8,
+      "start": 29,
+      "length": 2
+    },
+    {
+      "spelling": "Lu",
+      "roles": 8,
+      "start": 31,
+      "length": 2
+    },
+    {
+      "spelling": "Mc",
+      "roles": 8,
+      "start": 33,
+      "length": 2
+    },
+    {
+      "spelling": "Me",
+      "roles": 8,
+      "start": 35,
+      "length": 2
+    },
+    {
+      "spelling": "Mn",
+      "roles": 8,
+      "start": 37,
+      "length": 2
+    },
+    {
+      "spelling": "Nd",
+      "roles": 8,
+      "start": 39,
+      "length": 2
+    },
+    {
+      "spelling": "Nl",
+      "roles": 8,
+      "start": 41,
+      "length": 2
+    },
+    {
+      "spelling": "No",
+      "roles": 8,
+      "start": 43,
+      "length": 2
+    },
+    {
+      "spelling": "Pc",
+      "roles": 8,
+      "start": 45,
+      "length": 2
+    },
+    {
+      "spelling": "Pd",
+      "roles": 8,
+      "start": 47,
+      "length": 2
+    },
+    {
+      "spelling": "Pe",
+      "roles": 8,
+      "start": 49,
+      "length": 2
+    },
+    {
+      "spelling": "Pf",
+      "roles": 8,
+      "start": 51,
+      "length": 2
+    },
+    {
+      "spelling": "Pi",
+      "roles": 8,
+      "start": 53,
+      "length": 2
+    },
+    {
+      "spelling": "Po",
+      "roles": 8,
+      "start": 55,
+      "length": 2
+    },
+    {
+      "spelling": "Ps",
+      "roles": 8,
+      "start": 57,
+      "length": 2
+    },
+    {
+      "spelling": "RI",
+      "roles": 32,
+      "start": 59,
+      "length": 2
+    },
+    {
+      "spelling": "SD",
+      "roles": 32,
+      "start": 61,
+      "length": 2
+    },
+    {
+      "spelling": "Sc",
+      "roles": 8,
+      "start": 63,
+      "length": 2
+    },
+    {
+      "spelling": "Sk",
+      "roles": 8,
+      "start": 65,
+      "length": 2
+    },
+    {
+      "spelling": "Sm",
+      "roles": 8,
+      "start": 67,
+      "length": 2
+    },
+    {
+      "spelling": "So",
+      "roles": 8,
+      "start": 69,
+      "length": 2
+    },
+    {
+      "spelling": "VS",
+      "roles": 32,
+      "start": 71,
+      "length": 2
+    },
+    {
+      "spelling": "Yi",
+      "roles": 16,
+      "start": 73,
+      "length": 2
+    },
+    {
+      "spelling": "Zl",
+      "roles": 8,
+      "start": 75,
+      "length": 2
+    },
+    {
+      "spelling": "Zp",
+      "roles": 8,
+      "start": 77,
+      "length": 2
+    },
+    {
+      "spelling": "Zs",
+      "roles": 8,
+      "start": 79,
+      "length": 2
+    },
+    {
+      "spelling": "gc",
+      "roles": 1,
+      "start": 81,
+      "length": 2
+    },
+    {
+      "spelling": "sc",
+      "roles": 2,
+      "start": 83,
+      "length": 2
+    },
+    {
+      "spelling": "Any",
+      "roles": 32,
+      "start": 85,
+      "length": 3
+    },
+    {
+      "spelling": "CWL",
+      "roles": 32,
+      "start": 88,
+      "length": 3
+    },
+    {
+      "spelling": "CWT",
+      "roles": 32,
+      "start": 91,
+      "length": 3
+    },
+    {
+      "spelling": "CWU",
+      "roles": 32,
+      "start": 94,
+      "length": 3
+    },
+    {
+      "spelling": "Dep",
+      "roles": 32,
+      "start": 97,
+      "length": 3
+    },
+    {
+      "spelling": "Dia",
+      "roles": 32,
+      "start": 100,
+      "length": 3
+    },
+    {
+      "spelling": "Ext",
+      "roles": 32,
+      "start": 103,
+      "length": 3
+    },
+    {
+      "spelling": "Han",
+      "roles": 16,
+      "start": 106,
+      "length": 3
+    },
+    {
+      "spelling": "Hex",
+      "roles": 32,
+      "start": 109,
+      "length": 3
+    },
+    {
+      "spelling": "IDC",
+      "roles": 32,
+      "start": 112,
+      "length": 3
+    },
+    {
+      "spelling": "IDS",
+      "roles": 32,
+      "start": 115,
+      "length": 3
+    },
+    {
+      "spelling": "LOE",
+      "roles": 32,
+      "start": 118,
+      "length": 3
+    },
+    {
+      "spelling": "Lao",
+      "roles": 16,
+      "start": 121,
+      "length": 3
+    },
+    {
+      "spelling": "Mro",
+      "roles": 16,
+      "start": 124,
+      "length": 3
+    },
+    {
+      "spelling": "Nko",
+      "roles": 16,
+      "start": 127,
+      "length": 3
+    },
+    {
+      "spelling": "Vai",
+      "roles": 16,
+      "start": 130,
+      "length": 3
+    },
+    {
+      "spelling": "scx",
+      "roles": 4,
+      "start": 133,
+      "length": 3
+    },
+    {
+      "spelling": "AHex",
+      "roles": 32,
+      "start": 136,
+      "length": 4
+    },
+    {
+      "spelling": "Adlm",
+      "roles": 16,
+      "start": 140,
+      "length": 4
+    },
+    {
+      "spelling": "Aghb",
+      "roles": 16,
+      "start": 144,
+      "length": 4
+    },
+    {
+      "spelling": "Ahom",
+      "roles": 16,
+      "start": 148,
+      "length": 4
+    },
+    {
+      "spelling": "Arab",
+      "roles": 16,
+      "start": 152,
+      "length": 4
+    },
+    {
+      "spelling": "Armi",
+      "roles": 16,
+      "start": 156,
+      "length": 4
+    },
+    {
+      "spelling": "Armn",
+      "roles": 16,
+      "start": 160,
+      "length": 4
+    },
+    {
+      "spelling": "Avst",
+      "roles": 16,
+      "start": 164,
+      "length": 4
+    },
+    {
+      "spelling": "Bali",
+      "roles": 16,
+      "start": 168,
+      "length": 4
+    },
+    {
+      "spelling": "Bamu",
+      "roles": 16,
+      "start": 172,
+      "length": 4
+    },
+    {
+      "spelling": "Bass",
+      "roles": 16,
+      "start": 176,
+      "length": 4
+    },
+    {
+      "spelling": "Batk",
+      "roles": 16,
+      "start": 180,
+      "length": 4
+    },
+    {
+      "spelling": "Beng",
+      "roles": 16,
+      "start": 184,
+      "length": 4
+    },
+    {
+      "spelling": "Berf",
+      "roles": 16,
+      "start": 188,
+      "length": 4
+    },
+    {
+      "spelling": "Bhks",
+      "roles": 16,
+      "start": 192,
+      "length": 4
+    },
+    {
+      "spelling": "Bopo",
+      "roles": 16,
+      "start": 196,
+      "length": 4
+    },
+    {
+      "spelling": "Brah",
+      "roles": 16,
+      "start": 200,
+      "length": 4
+    },
+    {
+      "spelling": "Brai",
+      "roles": 16,
+      "start": 204,
+      "length": 4
+    },
+    {
+      "spelling": "Bugi",
+      "roles": 16,
+      "start": 208,
+      "length": 4
+    },
+    {
+      "spelling": "Buhd",
+      "roles": 16,
+      "start": 212,
+      "length": 4
+    },
+    {
+      "spelling": "CWCF",
+      "roles": 32,
+      "start": 216,
+      "length": 4
+    },
+    {
+      "spelling": "CWCM",
+      "roles": 32,
+      "start": 220,
+      "length": 4
+    },
+    {
+      "spelling": "Cakm",
+      "roles": 16,
+      "start": 224,
+      "length": 4
+    },
+    {
+      "spelling": "Cans",
+      "roles": 16,
+      "start": 228,
+      "length": 4
+    },
+    {
+      "spelling": "Cari",
+      "roles": 16,
+      "start": 232,
+      "length": 4
+    },
+    {
+      "spelling": "Cham",
+      "roles": 16,
+      "start": 236,
+      "length": 4
+    },
+    {
+      "spelling": "Cher",
+      "roles": 16,
+      "start": 240,
+      "length": 4
+    },
+    {
+      "spelling": "Chrs",
+      "roles": 16,
+      "start": 244,
+      "length": 4
+    },
+    {
+      "spelling": "Copt",
+      "roles": 16,
+      "start": 248,
+      "length": 4
+    },
+    {
+      "spelling": "Cpmn",
+      "roles": 16,
+      "start": 252,
+      "length": 4
+    },
+    {
+      "spelling": "Cprt",
+      "roles": 16,
+      "start": 256,
+      "length": 4
+    },
+    {
+      "spelling": "Cyrl",
+      "roles": 16,
+      "start": 260,
+      "length": 4
+    },
+    {
+      "spelling": "Dash",
+      "roles": 32,
+      "start": 264,
+      "length": 4
+    },
+    {
+      "spelling": "Deva",
+      "roles": 16,
+      "start": 268,
+      "length": 4
+    },
+    {
+      "spelling": "Diak",
+      "roles": 16,
+      "start": 272,
+      "length": 4
+    },
+    {
+      "spelling": "Dogr",
+      "roles": 16,
+      "start": 276,
+      "length": 4
+    },
+    {
+      "spelling": "Dsrt",
+      "roles": 16,
+      "start": 280,
+      "length": 4
+    },
+    {
+      "spelling": "Dupl",
+      "roles": 16,
+      "start": 284,
+      "length": 4
+    },
+    {
+      "spelling": "EMod",
+      "roles": 32,
+      "start": 288,
+      "length": 4
+    },
+    {
+      "spelling": "Egyp",
+      "roles": 16,
+      "start": 292,
+      "length": 4
+    },
+    {
+      "spelling": "Elba",
+      "roles": 16,
+      "start": 296,
+      "length": 4
+    },
+    {
+      "spelling": "Elym",
+      "roles": 16,
+      "start": 300,
+      "length": 4
+    },
+    {
+      "spelling": "Ethi",
+      "roles": 16,
+      "start": 304,
+      "length": 4
+    },
+    {
+      "spelling": "Gara",
+      "roles": 16,
+      "start": 308,
+      "length": 4
+    },
+    {
+      "spelling": "Geor",
+      "roles": 16,
+      "start": 312,
+      "length": 4
+    },
+    {
+      "spelling": "Glag",
+      "roles": 16,
+      "start": 316,
+      "length": 4
+    },
+    {
+      "spelling": "Gong",
+      "roles": 16,
+      "start": 320,
+      "length": 4
+    },
+    {
+      "spelling": "Gonm",
+      "roles": 16,
+      "start": 324,
+      "length": 4
+    },
+    {
+      "spelling": "Goth",
+      "roles": 16,
+      "start": 328,
+      "length": 4
+    },
+    {
+      "spelling": "Gran",
+      "roles": 16,
+      "start": 332,
+      "length": 4
+    },
+    {
+      "spelling": "Grek",
+      "roles": 16,
+      "start": 336,
+      "length": 4
+    },
+    {
+      "spelling": "Gujr",
+      "roles": 16,
+      "start": 340,
+      "length": 4
+    },
+    {
+      "spelling": "Gukh",
+      "roles": 16,
+      "start": 344,
+      "length": 4
+    },
+    {
+      "spelling": "Guru",
+      "roles": 16,
+      "start": 348,
+      "length": 4
+    },
+    {
+      "spelling": "Hang",
+      "roles": 16,
+      "start": 352,
+      "length": 4
+    },
+    {
+      "spelling": "Hani",
+      "roles": 16,
+      "start": 356,
+      "length": 4
+    },
+    {
+      "spelling": "Hano",
+      "roles": 16,
+      "start": 360,
+      "length": 4
+    },
+    {
+      "spelling": "Hatr",
+      "roles": 16,
+      "start": 364,
+      "length": 4
+    },
+    {
+      "spelling": "Hebr",
+      "roles": 16,
+      "start": 368,
+      "length": 4
+    },
+    {
+      "spelling": "Hira",
+      "roles": 16,
+      "start": 372,
+      "length": 4
+    },
+    {
+      "spelling": "Hluw",
+      "roles": 16,
+      "start": 376,
+      "length": 4
+    },
+    {
+      "spelling": "Hmng",
+      "roles": 16,
+      "start": 380,
+      "length": 4
+    },
+    {
+      "spelling": "Hmnp",
+      "roles": 16,
+      "start": 384,
+      "length": 4
+    },
+    {
+      "spelling": "Hrkt",
+      "roles": 16,
+      "start": 388,
+      "length": 4
+    },
+    {
+      "spelling": "Hung",
+      "roles": 16,
+      "start": 392,
+      "length": 4
+    },
+    {
+      "spelling": "IDSB",
+      "roles": 32,
+      "start": 396,
+      "length": 4
+    },
+    {
+      "spelling": "IDST",
+      "roles": 32,
+      "start": 400,
+      "length": 4
+    },
+    {
+      "spelling": "Ideo",
+      "roles": 32,
+      "start": 404,
+      "length": 4
+    },
+    {
+      "spelling": "Ital",
+      "roles": 16,
+      "start": 408,
+      "length": 4
+    },
+    {
+      "spelling": "Java",
+      "roles": 16,
+      "start": 412,
+      "length": 4
+    },
+    {
+      "spelling": "Kali",
+      "roles": 16,
+      "start": 416,
+      "length": 4
+    },
+    {
+      "spelling": "Kana",
+      "roles": 16,
+      "start": 420,
+      "length": 4
+    },
+    {
+      "spelling": "Kawi",
+      "roles": 16,
+      "start": 424,
+      "length": 4
+    },
+    {
+      "spelling": "Khar",
+      "roles": 16,
+      "start": 428,
+      "length": 4
+    },
+    {
+      "spelling": "Khmr",
+      "roles": 16,
+      "start": 432,
+      "length": 4
+    },
+    {
+      "spelling": "Khoj",
+      "roles": 16,
+      "start": 436,
+      "length": 4
+    },
+    {
+      "spelling": "Kits",
+      "roles": 16,
+      "start": 440,
+      "length": 4
+    },
+    {
+      "spelling": "Knda",
+      "roles": 16,
+      "start": 444,
+      "length": 4
+    },
+    {
+      "spelling": "Krai",
+      "roles": 16,
+      "start": 448,
+      "length": 4
+    },
+    {
+      "spelling": "Kthi",
+      "roles": 16,
+      "start": 452,
+      "length": 4
+    },
+    {
+      "spelling": "Lana",
+      "roles": 16,
+      "start": 456,
+      "length": 4
+    },
+    {
+      "spelling": "Laoo",
+      "roles": 16,
+      "start": 460,
+      "length": 4
+    },
+    {
+      "spelling": "Latn",
+      "roles": 16,
+      "start": 464,
+      "length": 4
+    },
+    {
+      "spelling": "Lepc",
+      "roles": 16,
+      "start": 468,
+      "length": 4
+    },
+    {
+      "spelling": "Limb",
+      "roles": 16,
+      "start": 472,
+      "length": 4
+    },
+    {
+      "spelling": "Lina",
+      "roles": 16,
+      "start": 476,
+      "length": 4
+    },
+    {
+      "spelling": "Linb",
+      "roles": 16,
+      "start": 480,
+      "length": 4
+    },
+    {
+      "spelling": "Lisu",
+      "roles": 16,
+      "start": 484,
+      "length": 4
+    },
+    {
+      "spelling": "Lyci",
+      "roles": 16,
+      "start": 488,
+      "length": 4
+    },
+    {
+      "spelling": "Lydi",
+      "roles": 16,
+      "start": 492,
+      "length": 4
+    },
+    {
+      "spelling": "Mahj",
+      "roles": 16,
+      "start": 496,
+      "length": 4
+    },
+    {
+      "spelling": "Maka",
+      "roles": 16,
+      "start": 500,
+      "length": 4
+    },
+    {
+      "spelling": "Mand",
+      "roles": 16,
+      "start": 504,
+      "length": 4
+    },
+    {
+      "spelling": "Mani",
+      "roles": 16,
+      "start": 508,
+      "length": 4
+    },
+    {
+      "spelling": "Marc",
+      "roles": 16,
+      "start": 512,
+      "length": 4
+    },
+    {
+      "spelling": "Mark",
+      "roles": 8,
+      "start": 516,
+      "length": 4
+    },
+    {
+      "spelling": "Math",
+      "roles": 32,
+      "start": 520,
+      "length": 4
+    },
+    {
+      "spelling": "Medf",
+      "roles": 16,
+      "start": 524,
+      "length": 4
+    },
+    {
+      "spelling": "Mend",
+      "roles": 16,
+      "start": 528,
+      "length": 4
+    },
+    {
+      "spelling": "Merc",
+      "roles": 16,
+      "start": 532,
+      "length": 4
+    },
+    {
+      "spelling": "Mero",
+      "roles": 16,
+      "start": 536,
+      "length": 4
+    },
+    {
+      "spelling": "Miao",
+      "roles": 16,
+      "start": 540,
+      "length": 4
+    },
+    {
+      "spelling": "Mlym",
+      "roles": 16,
+      "start": 544,
+      "length": 4
+    },
+    {
+      "spelling": "Modi",
+      "roles": 16,
+      "start": 548,
+      "length": 4
+    },
+    {
+      "spelling": "Mong",
+      "roles": 16,
+      "start": 552,
+      "length": 4
+    },
+    {
+      "spelling": "Mroo",
+      "roles": 16,
+      "start": 556,
+      "length": 4
+    },
+    {
+      "spelling": "Mtei",
+      "roles": 16,
+      "start": 560,
+      "length": 4
+    },
+    {
+      "spelling": "Mult",
+      "roles": 16,
+      "start": 564,
+      "length": 4
+    },
+    {
+      "spelling": "Mymr",
+      "roles": 16,
+      "start": 568,
+      "length": 4
+    },
+    {
+      "spelling": "Nagm",
+      "roles": 16,
+      "start": 572,
+      "length": 4
+    },
+    {
+      "spelling": "Nand",
+      "roles": 16,
+      "start": 576,
+      "length": 4
+    },
+    {
+      "spelling": "Narb",
+      "roles": 16,
+      "start": 580,
+      "length": 4
+    },
+    {
+      "spelling": "Nbat",
+      "roles": 16,
+      "start": 584,
+      "length": 4
+    },
+    {
+      "spelling": "Newa",
+      "roles": 16,
+      "start": 588,
+      "length": 4
+    },
+    {
+      "spelling": "Nkoo",
+      "roles": 16,
+      "start": 592,
+      "length": 4
+    },
+    {
+      "spelling": "Nshu",
+      "roles": 16,
+      "start": 596,
+      "length": 4
+    },
+    {
+      "spelling": "Ogam",
+      "roles": 16,
+      "start": 600,
+      "length": 4
+    },
+    {
+      "spelling": "Olck",
+      "roles": 16,
+      "start": 604,
+      "length": 4
+    },
+    {
+      "spelling": "Onao",
+      "roles": 16,
+      "start": 608,
+      "length": 4
+    },
+    {
+      "spelling": "Orkh",
+      "roles": 16,
+      "start": 612,
+      "length": 4
+    },
+    {
+      "spelling": "Orya",
+      "roles": 16,
+      "start": 616,
+      "length": 4
+    },
+    {
+      "spelling": "Osge",
+      "roles": 16,
+      "start": 620,
+      "length": 4
+    },
+    {
+      "spelling": "Osma",
+      "roles": 16,
+      "start": 624,
+      "length": 4
+    },
+    {
+      "spelling": "Ougr",
+      "roles": 16,
+      "start": 628,
+      "length": 4
+    },
+    {
+      "spelling": "Palm",
+      "roles": 16,
+      "start": 632,
+      "length": 4
+    },
+    {
+      "spelling": "Pauc",
+      "roles": 16,
+      "start": 636,
+      "length": 4
+    },
+    {
+      "spelling": "Perm",
+      "roles": 16,
+      "start": 640,
+      "length": 4
+    },
+    {
+      "spelling": "Phag",
+      "roles": 16,
+      "start": 644,
+      "length": 4
+    },
+    {
+      "spelling": "Phli",
+      "roles": 16,
+      "start": 648,
+      "length": 4
+    },
+    {
+      "spelling": "Phlp",
+      "roles": 16,
+      "start": 652,
+      "length": 4
+    },
+    {
+      "spelling": "Phnx",
+      "roles": 16,
+      "start": 656,
+      "length": 4
+    },
+    {
+      "spelling": "Plrd",
+      "roles": 16,
+      "start": 660,
+      "length": 4
+    },
+    {
+      "spelling": "Prti",
+      "roles": 16,
+      "start": 664,
+      "length": 4
+    },
+    {
+      "spelling": "Qaac",
+      "roles": 16,
+      "start": 668,
+      "length": 4
+    },
+    {
+      "spelling": "Qaai",
+      "roles": 16,
+      "start": 672,
+      "length": 4
+    },
+    {
+      "spelling": "Rjng",
+      "roles": 16,
+      "start": 676,
+      "length": 4
+    },
+    {
+      "spelling": "Rohg",
+      "roles": 16,
+      "start": 680,
+      "length": 4
+    },
+    {
+      "spelling": "Runr",
+      "roles": 16,
+      "start": 684,
+      "length": 4
+    },
+    {
+      "spelling": "Samr",
+      "roles": 16,
+      "start": 688,
+      "length": 4
+    },
+    {
+      "spelling": "Sarb",
+      "roles": 16,
+      "start": 692,
+      "length": 4
+    },
+    {
+      "spelling": "Saur",
+      "roles": 16,
+      "start": 696,
+      "length": 4
+    },
+    {
+      "spelling": "Sgnw",
+      "roles": 16,
+      "start": 700,
+      "length": 4
+    },
+    {
+      "spelling": "Shaw",
+      "roles": 16,
+      "start": 704,
+      "length": 4
+    },
+    {
+      "spelling": "Shrd",
+      "roles": 16,
+      "start": 708,
+      "length": 4
+    },
+    {
+      "spelling": "Sidd",
+      "roles": 16,
+      "start": 712,
+      "length": 4
+    },
+    {
+      "spelling": "Sidt",
+      "roles": 16,
+      "start": 716,
+      "length": 4
+    },
+    {
+      "spelling": "Sind",
+      "roles": 16,
+      "start": 720,
+      "length": 4
+    },
+    {
+      "spelling": "Sinh",
+      "roles": 16,
+      "start": 724,
+      "length": 4
+    },
+    {
+      "spelling": "Sogd",
+      "roles": 16,
+      "start": 728,
+      "length": 4
+    },
+    {
+      "spelling": "Sogo",
+      "roles": 16,
+      "start": 732,
+      "length": 4
+    },
+    {
+      "spelling": "Sora",
+      "roles": 16,
+      "start": 736,
+      "length": 4
+    },
+    {
+      "spelling": "Soyo",
+      "roles": 16,
+      "start": 740,
+      "length": 4
+    },
+    {
+      "spelling": "Sund",
+      "roles": 16,
+      "start": 744,
+      "length": 4
+    },
+    {
+      "spelling": "Sunu",
+      "roles": 16,
+      "start": 748,
+      "length": 4
+    },
+    {
+      "spelling": "Sylo",
+      "roles": 16,
+      "start": 752,
+      "length": 4
+    },
+    {
+      "spelling": "Syrc",
+      "roles": 16,
+      "start": 756,
+      "length": 4
+    },
+    {
+      "spelling": "Tagb",
+      "roles": 16,
+      "start": 760,
+      "length": 4
+    },
+    {
+      "spelling": "Takr",
+      "roles": 16,
+      "start": 764,
+      "length": 4
+    },
+    {
+      "spelling": "Tale",
+      "roles": 16,
+      "start": 768,
+      "length": 4
+    },
+    {
+      "spelling": "Talu",
+      "roles": 16,
+      "start": 772,
+      "length": 4
+    },
+    {
+      "spelling": "Taml",
+      "roles": 16,
+      "start": 776,
+      "length": 4
+    },
+    {
+      "spelling": "Tang",
+      "roles": 16,
+      "start": 780,
+      "length": 4
+    },
+    {
+      "spelling": "Tavt",
+      "roles": 16,
+      "start": 784,
+      "length": 4
+    },
+    {
+      "spelling": "Tayo",
+      "roles": 16,
+      "start": 788,
+      "length": 4
+    },
+    {
+      "spelling": "Telu",
+      "roles": 16,
+      "start": 792,
+      "length": 4
+    },
+    {
+      "spelling": "Term",
+      "roles": 32,
+      "start": 796,
+      "length": 4
+    },
+    {
+      "spelling": "Tfng",
+      "roles": 16,
+      "start": 800,
+      "length": 4
+    },
+    {
+      "spelling": "Tglg",
+      "roles": 16,
+      "start": 804,
+      "length": 4
+    },
+    {
+      "spelling": "Thaa",
+      "roles": 16,
+      "start": 808,
+      "length": 4
+    },
+    {
+      "spelling": "Thai",
+      "roles": 16,
+      "start": 812,
+      "length": 4
+    },
+    {
+      "spelling": "Tibt",
+      "roles": 16,
+      "start": 816,
+      "length": 4
+    },
+    {
+      "spelling": "Tirh",
+      "roles": 16,
+      "start": 820,
+      "length": 4
+    },
+    {
+      "spelling": "Tnsa",
+      "roles": 16,
+      "start": 824,
+      "length": 4
+    },
+    {
+      "spelling": "Todr",
+      "roles": 16,
+      "start": 828,
+      "length": 4
+    },
+    {
+      "spelling": "Tols",
+      "roles": 16,
+      "start": 832,
+      "length": 4
+    },
+    {
+      "spelling": "Toto",
+      "roles": 16,
+      "start": 836,
+      "length": 4
+    },
+    {
+      "spelling": "Tutg",
+      "roles": 16,
+      "start": 840,
+      "length": 4
+    },
+    {
+      "spelling": "Ugar",
+      "roles": 16,
+      "start": 844,
+      "length": 4
+    },
+    {
+      "spelling": "Vaii",
+      "roles": 16,
+      "start": 848,
+      "length": 4
+    },
+    {
+      "spelling": "Vith",
+      "roles": 16,
+      "start": 852,
+      "length": 4
+    },
+    {
+      "spelling": "Wara",
+      "roles": 16,
+      "start": 856,
+      "length": 4
+    },
+    {
+      "spelling": "Wcho",
+      "roles": 16,
+      "start": 860,
+      "length": 4
+    },
+    {
+      "spelling": "XIDC",
+      "roles": 32,
+      "start": 864,
+      "length": 4
+    },
+    {
+      "spelling": "XIDS",
+      "roles": 32,
+      "start": 868,
+      "length": 4
+    },
+    {
+      "spelling": "Xpeo",
+      "roles": 16,
+      "start": 872,
+      "length": 4
+    },
+    {
+      "spelling": "Xsux",
+      "roles": 16,
+      "start": 876,
+      "length": 4
+    },
+    {
+      "spelling": "Yezi",
+      "roles": 16,
+      "start": 880,
+      "length": 4
+    },
+    {
+      "spelling": "Yiii",
+      "roles": 16,
+      "start": 884,
+      "length": 4
+    },
+    {
+      "spelling": "Zanb",
+      "roles": 16,
+      "start": 888,
+      "length": 4
+    },
+    {
+      "spelling": "Zinh",
+      "roles": 16,
+      "start": 892,
+      "length": 4
+    },
+    {
+      "spelling": "Zyyy",
+      "roles": 16,
+      "start": 896,
+      "length": 4
+    },
+    {
+      "spelling": "Zzzz",
+      "roles": 16,
+      "start": 900,
+      "length": 4
+    },
+    {
+      "spelling": "ASCII",
+      "roles": 32,
+      "start": 904,
+      "length": 5
+    },
+    {
+      "spelling": "Adlam",
+      "roles": 16,
+      "start": 909,
+      "length": 5
+    },
+    {
+      "spelling": "Alpha",
+      "roles": 32,
+      "start": 914,
+      "length": 5
+    },
+    {
+      "spelling": "Bamum",
+      "roles": 16,
+      "start": 919,
+      "length": 5
+    },
+    {
+      "spelling": "Batak",
+      "roles": 16,
+      "start": 924,
+      "length": 5
+    },
+    {
+      "spelling": "Buhid",
+      "roles": 16,
+      "start": 929,
+      "length": 5
+    },
+    {
+      "spelling": "CWKCF",
+      "roles": 32,
+      "start": 934,
+      "length": 5
+    },
+    {
+      "spelling": "Cased",
+      "roles": 32,
+      "start": 939,
+      "length": 5
+    },
+    {
+      "spelling": "Dogra",
+      "roles": 16,
+      "start": 944,
+      "length": 5
+    },
+    {
+      "spelling": "EBase",
+      "roles": 32,
+      "start": 949,
+      "length": 5
+    },
+    {
+      "spelling": "EComp",
+      "roles": 32,
+      "start": 954,
+      "length": 5
+    },
+    {
+      "spelling": "EPres",
+      "roles": 32,
+      "start": 959,
+      "length": 5
+    },
+    {
+      "spelling": "Emoji",
+      "roles": 32,
+      "start": 964,
+      "length": 5
+    },
+    {
+      "spelling": "Garay",
+      "roles": 16,
+      "start": 969,
+      "length": 5
+    },
+    {
+      "spelling": "Greek",
+      "roles": 16,
+      "start": 974,
+      "length": 5
+    },
+    {
+      "spelling": "Khmer",
+      "roles": 16,
+      "start": 979,
+      "length": 5
+    },
+    {
+      "spelling": "Latin",
+      "roles": 16,
+      "start": 984,
+      "length": 5
+    },
+    {
+      "spelling": "Limbu",
+      "roles": 16,
+      "start": 989,
+      "length": 5
+    },
+    {
+      "spelling": "Lower",
+      "roles": 32,
+      "start": 994,
+      "length": 5
+    },
+    {
+      "spelling": "NChar",
+      "roles": 32,
+      "start": 999,
+      "length": 5
+    },
+    {
+      "spelling": "Nushu",
+      "roles": 16,
+      "start": 1004,
+      "length": 5
+    },
+    {
+      "spelling": "Ogham",
+      "roles": 16,
+      "start": 1009,
+      "length": 5
+    },
+    {
+      "spelling": "Oriya",
+      "roles": 16,
+      "start": 1014,
+      "length": 5
+    },
+    {
+      "spelling": "Osage",
+      "roles": 16,
+      "start": 1019,
+      "length": 5
+    },
+    {
+      "spelling": "Other",
+      "roles": 8,
+      "start": 1024,
+      "length": 5
+    },
+    {
+      "spelling": "QMark",
+      "roles": 32,
+      "start": 1029,
+      "length": 5
+    },
+    {
+      "spelling": "Runic",
+      "roles": 16,
+      "start": 1034,
+      "length": 5
+    },
+    {
+      "spelling": "STerm",
+      "roles": 32,
+      "start": 1039,
+      "length": 5
+    },
+    {
+      "spelling": "Takri",
+      "roles": 16,
+      "start": 1044,
+      "length": 5
+    },
+    {
+      "spelling": "Tamil",
+      "roles": 16,
+      "start": 1049,
+      "length": 5
+    },
+    {
+      "spelling": "UIdeo",
+      "roles": 32,
+      "start": 1054,
+      "length": 5
+    },
+    {
+      "spelling": "Upper",
+      "roles": 32,
+      "start": 1059,
+      "length": 5
+    },
+    {
+      "spelling": "cntrl",
+      "roles": 8,
+      "start": 1064,
+      "length": 5
+    },
+    {
+      "spelling": "digit",
+      "roles": 8,
+      "start": 1069,
+      "length": 5
+    },
+    {
+      "spelling": "punct",
+      "roles": 8,
+      "start": 1074,
+      "length": 5
+    },
+    {
+      "spelling": "space",
+      "roles": 32,
+      "start": 1079,
+      "length": 5
+    },
+    {
+      "spelling": "Arabic",
+      "roles": 16,
+      "start": 1084,
+      "length": 6
+    },
+    {
+      "spelling": "Bidi_C",
+      "roles": 32,
+      "start": 1090,
+      "length": 6
+    },
+    {
+      "spelling": "Bidi_M",
+      "roles": 32,
+      "start": 1096,
+      "length": 6
+    },
+    {
+      "spelling": "Brahmi",
+      "roles": 16,
+      "start": 1102,
+      "length": 6
+    },
+    {
+      "spelling": "Carian",
+      "roles": 16,
+      "start": 1108,
+      "length": 6
+    },
+    {
+      "spelling": "Chakma",
+      "roles": 16,
+      "start": 1114,
+      "length": 6
+    },
+    {
+      "spelling": "Common",
+      "roles": 16,
+      "start": 1120,
+      "length": 6
+    },
+    {
+      "spelling": "Coptic",
+      "roles": 16,
+      "start": 1126,
+      "length": 6
+    },
+    {
+      "spelling": "Format",
+      "roles": 8,
+      "start": 1132,
+      "length": 6
+    },
+    {
+      "spelling": "Gothic",
+      "roles": 16,
+      "start": 1138,
+      "length": 6
+    },
+    {
+      "spelling": "Gr_Ext",
+      "roles": 32,
+      "start": 1144,
+      "length": 6
+    },
+    {
+      "spelling": "Hangul",
+      "roles": 16,
+      "start": 1150,
+      "length": 6
+    },
+    {
+      "spelling": "Hatran",
+      "roles": 16,
+      "start": 1156,
+      "length": 6
+    },
+    {
+      "spelling": "Hebrew",
+      "roles": 16,
+      "start": 1162,
+      "length": 6
+    },
+    {
+      "spelling": "Join_C",
+      "roles": 32,
+      "start": 1168,
+      "length": 6
+    },
+    {
+      "spelling": "Kaithi",
+      "roles": 16,
+      "start": 1174,
+      "length": 6
+    },
+    {
+      "spelling": "Khojki",
+      "roles": 16,
+      "start": 1180,
+      "length": 6
+    },
+    {
+      "spelling": "Lepcha",
+      "roles": 16,
+      "start": 1186,
+      "length": 6
+    },
+    {
+      "spelling": "Letter",
+      "roles": 8,
+      "start": 1192,
+      "length": 6
+    },
+    {
+      "spelling": "Lycian",
+      "roles": 16,
+      "start": 1198,
+      "length": 6
+    },
+    {
+      "spelling": "Lydian",
+      "roles": 16,
+      "start": 1204,
+      "length": 6
+    },
+    {
+      "spelling": "Number",
+      "roles": 8,
+      "start": 1210,
+      "length": 6
+    },
+    {
+      "spelling": "Pat_WS",
+      "roles": 32,
+      "start": 1216,
+      "length": 6
+    },
+    {
+      "spelling": "Rejang",
+      "roles": 16,
+      "start": 1222,
+      "length": 6
+    },
+    {
+      "spelling": "Script",
+      "roles": 2,
+      "start": 1228,
+      "length": 6
+    },
+    {
+      "spelling": "Symbol",
+      "roles": 8,
+      "start": 1234,
+      "length": 6
+    },
+    {
+      "spelling": "Syriac",
+      "roles": 16,
+      "start": 1240,
+      "length": 6
+    },
+    {
+      "spelling": "Tai_Le",
+      "roles": 16,
+      "start": 1246,
+      "length": 6
+    },
+    {
+      "spelling": "Tai_Yo",
+      "roles": 16,
+      "start": 1252,
+      "length": 6
+    },
+    {
+      "spelling": "Tangsa",
+      "roles": 16,
+      "start": 1258,
+      "length": 6
+    },
+    {
+      "spelling": "Tangut",
+      "roles": 16,
+      "start": 1264,
+      "length": 6
+    },
+    {
+      "spelling": "Telugu",
+      "roles": 16,
+      "start": 1270,
+      "length": 6
+    },
+    {
+      "spelling": "Thaana",
+      "roles": 16,
+      "start": 1276,
+      "length": 6
+    },
+    {
+      "spelling": "Todhri",
+      "roles": 16,
+      "start": 1282,
+      "length": 6
+    },
+    {
+      "spelling": "Wancho",
+      "roles": 16,
+      "start": 1288,
+      "length": 6
+    },
+    {
+      "spelling": "Yezidi",
+      "roles": 16,
+      "start": 1294,
+      "length": 6
+    },
+    {
+      "spelling": "Avestan",
+      "roles": 16,
+      "start": 1300,
+      "length": 7
+    },
+    {
+      "spelling": "Bengali",
+      "roles": 16,
+      "start": 1307,
+      "length": 7
+    },
+    {
+      "spelling": "Braille",
+      "roles": 16,
+      "start": 1314,
+      "length": 7
+    },
+    {
+      "spelling": "Control",
+      "roles": 8,
+      "start": 1321,
+      "length": 7
+    },
+    {
+      "spelling": "Cypriot",
+      "roles": 16,
+      "start": 1328,
+      "length": 7
+    },
+    {
+      "spelling": "Deseret",
+      "roles": 16,
+      "start": 1335,
+      "length": 7
+    },
+    {
+      "spelling": "Elbasan",
+      "roles": 16,
+      "start": 1342,
+      "length": 7
+    },
+    {
+      "spelling": "Elymaic",
+      "roles": 16,
+      "start": 1349,
+      "length": 7
+    },
+    {
+      "spelling": "ExtPict",
+      "roles": 32,
+      "start": 1356,
+      "length": 7
+    },
+    {
+      "spelling": "Gr_Base",
+      "roles": 32,
+      "start": 1363,
+      "length": 7
+    },
+    {
+      "spelling": "Grantha",
+      "roles": 16,
+      "start": 1370,
+      "length": 7
+    },
+    {
+      "spelling": "Hanunoo",
+      "roles": 16,
+      "start": 1377,
+      "length": 7
+    },
+    {
+      "spelling": "Kannada",
+      "roles": 16,
+      "start": 1384,
+      "length": 7
+    },
+    {
+      "spelling": "Makasar",
+      "roles": 16,
+      "start": 1391,
+      "length": 7
+    },
+    {
+      "spelling": "Mandaic",
+      "roles": 16,
+      "start": 1398,
+      "length": 7
+    },
+    {
+      "spelling": "Marchen",
+      "roles": 16,
+      "start": 1405,
+      "length": 7
+    },
+    {
+      "spelling": "Multani",
+      "roles": 16,
+      "start": 1412,
+      "length": 7
+    },
+    {
+      "spelling": "Myanmar",
+      "roles": 16,
+      "start": 1419,
+      "length": 7
+    },
+    {
+      "spelling": "Ol_Onal",
+      "roles": 16,
+      "start": 1426,
+      "length": 7
+    },
+    {
+      "spelling": "Osmanya",
+      "roles": 16,
+      "start": 1433,
+      "length": 7
+    },
+    {
+      "spelling": "Pat_Syn",
+      "roles": 32,
+      "start": 1440,
+      "length": 7
+    },
+    {
+      "spelling": "Radical",
+      "roles": 32,
+      "start": 1447,
+      "length": 7
+    },
+    {
+      "spelling": "Sharada",
+      "roles": 16,
+      "start": 1454,
+      "length": 7
+    },
+    {
+      "spelling": "Shavian",
+      "roles": 16,
+      "start": 1461,
+      "length": 7
+    },
+    {
+      "spelling": "Siddham",
+      "roles": 16,
+      "start": 1468,
+      "length": 7
+    },
+    {
+      "spelling": "Sidetic",
+      "roles": 16,
+      "start": 1475,
+      "length": 7
+    },
+    {
+      "spelling": "Sinhala",
+      "roles": 16,
+      "start": 1482,
+      "length": 7
+    },
+    {
+      "spelling": "Sogdian",
+      "roles": 16,
+      "start": 1489,
+      "length": 7
+    },
+    {
+      "spelling": "Soyombo",
+      "roles": 16,
+      "start": 1496,
+      "length": 7
+    },
+    {
+      "spelling": "Sunuwar",
+      "roles": 16,
+      "start": 1503,
+      "length": 7
+    },
+    {
+      "spelling": "Tagalog",
+      "roles": 16,
+      "start": 1510,
+      "length": 7
+    },
+    {
+      "spelling": "Tibetan",
+      "roles": 16,
+      "start": 1517,
+      "length": 7
+    },
+    {
+      "spelling": "Tirhuta",
+      "roles": 16,
+      "start": 1524,
+      "length": 7
+    },
+    {
+      "spelling": "Unknown",
+      "roles": 16,
+      "start": 1531,
+      "length": 7
+    },
+    {
+      "spelling": "Armenian",
+      "roles": 16,
+      "start": 1538,
+      "length": 8
+    },
+    {
+      "spelling": "Assigned",
+      "roles": 32,
+      "start": 1546,
+      "length": 8
+    },
+    {
+      "spelling": "Balinese",
+      "roles": 16,
+      "start": 1554,
+      "length": 8
+    },
+    {
+      "spelling": "Bopomofo",
+      "roles": 16,
+      "start": 1562,
+      "length": 8
+    },
+    {
+      "spelling": "Buginese",
+      "roles": 16,
+      "start": 1570,
+      "length": 8
+    },
+    {
+      "spelling": "Cherokee",
+      "roles": 16,
+      "start": 1578,
+      "length": 8
+    },
+    {
+      "spelling": "Cyrillic",
+      "roles": 16,
+      "start": 1586,
+      "length": 8
+    },
+    {
+      "spelling": "Duployan",
+      "roles": 16,
+      "start": 1594,
+      "length": 8
+    },
+    {
+      "spelling": "Ethiopic",
+      "roles": 16,
+      "start": 1602,
+      "length": 8
+    },
+    {
+      "spelling": "Extender",
+      "roles": 32,
+      "start": 1610,
+      "length": 8
+    },
+    {
+      "spelling": "Georgian",
+      "roles": 16,
+      "start": 1618,
+      "length": 8
+    },
+    {
+      "spelling": "Gujarati",
+      "roles": 16,
+      "start": 1626,
+      "length": 8
+    },
+    {
+      "spelling": "Gurmukhi",
+      "roles": 16,
+      "start": 1634,
+      "length": 8
+    },
+    {
+      "spelling": "Hiragana",
+      "roles": 16,
+      "start": 1642,
+      "length": 8
+    },
+    {
+      "spelling": "ID_Start",
+      "roles": 32,
+      "start": 1650,
+      "length": 8
+    },
+    {
+      "spelling": "Javanese",
+      "roles": 16,
+      "start": 1658,
+      "length": 8
+    },
+    {
+      "spelling": "Katakana",
+      "roles": 16,
+      "start": 1666,
+      "length": 8
+    },
+    {
+      "spelling": "Kayah_Li",
+      "roles": 16,
+      "start": 1674,
+      "length": 8
+    },
+    {
+      "spelling": "Linear_A",
+      "roles": 16,
+      "start": 1682,
+      "length": 8
+    },
+    {
+      "spelling": "Linear_B",
+      "roles": 16,
+      "start": 1690,
+      "length": 8
+    },
+    {
+      "spelling": "Mahajani",
+      "roles": 16,
+      "start": 1698,
+      "length": 8
+    },
+    {
+      "spelling": "Ol_Chiki",
+      "roles": 16,
+      "start": 1706,
+      "length": 8
+    },
+    {
+      "spelling": "Phags_Pa",
+      "roles": 16,
+      "start": 1714,
+      "length": 8
+    },
+    {
+      "spelling": "Tagbanwa",
+      "roles": 16,
+      "start": 1722,
+      "length": 8
+    },
+    {
+      "spelling": "Tai_Tham",
+      "roles": 16,
+      "start": 1730,
+      "length": 8
+    },
+    {
+      "spelling": "Tai_Viet",
+      "roles": 16,
+      "start": 1738,
+      "length": 8
+    },
+    {
+      "spelling": "Tifinagh",
+      "roles": 16,
+      "start": 1746,
+      "length": 8
+    },
+    {
+      "spelling": "Ugaritic",
+      "roles": 16,
+      "start": 1754,
+      "length": 8
+    },
+    {
+      "spelling": "Vithkuqi",
+      "roles": 16,
+      "start": 1762,
+      "length": 8
+    },
+    {
+      "spelling": "Bassa_Vah",
+      "roles": 16,
+      "start": 1770,
+      "length": 9
+    },
+    {
+      "spelling": "Bhaiksuki",
+      "roles": 16,
+      "start": 1779,
+      "length": 9
+    },
+    {
+      "spelling": "Cuneiform",
+      "roles": 16,
+      "start": 1788,
+      "length": 9
+    },
+    {
+      "spelling": "Diacritic",
+      "roles": 32,
+      "start": 1797,
+      "length": 9
+    },
+    {
+      "spelling": "Hex_Digit",
+      "roles": 32,
+      "start": 1806,
+      "length": 9
+    },
+    {
+      "spelling": "Inherited",
+      "roles": 16,
+      "start": 1815,
+      "length": 9
+    },
+    {
+      "spelling": "Khudawadi",
+      "roles": 16,
+      "start": 1824,
+      "length": 9
+    },
+    {
+      "spelling": "Kirat_Rai",
+      "roles": 16,
+      "start": 1833,
+      "length": 9
+    },
+    {
+      "spelling": "Lowercase",
+      "roles": 32,
+      "start": 1842,
+      "length": 9
+    },
+    {
+      "spelling": "Malayalam",
+      "roles": 16,
+      "start": 1851,
+      "length": 9
+    },
+    {
+      "spelling": "Mongolian",
+      "roles": 16,
+      "start": 1860,
+      "length": 9
+    },
+    {
+      "spelling": "Nabataean",
+      "roles": 16,
+      "start": 1869,
+      "length": 9
+    },
+    {
+      "spelling": "Palmyrene",
+      "roles": 16,
+      "start": 1878,
+      "length": 9
+    },
+    {
+      "spelling": "RGI_Emoji",
+      "roles": 64,
+      "start": 1887,
+      "length": 9
+    },
+    {
+      "spelling": "Samaritan",
+      "roles": 16,
+      "start": 1896,
+      "length": 9
+    },
+    {
+      "spelling": "Separator",
+      "roles": 8,
+      "start": 1905,
+      "length": 9
+    },
+    {
+      "spelling": "Sundanese",
+      "roles": 16,
+      "start": 1914,
+      "length": 9
+    },
+    {
+      "spelling": "Surrogate",
+      "roles": 8,
+      "start": 1923,
+      "length": 9
+    },
+    {
+      "spelling": "Uppercase",
+      "roles": 32,
+      "start": 1932,
+      "length": 9
+    },
+    {
+      "spelling": "XID_Start",
+      "roles": 32,
+      "start": 1941,
+      "length": 9
+    },
+    {
+      "spelling": "Alphabetic",
+      "roles": 32,
+      "start": 1950,
+      "length": 10
+    },
+    {
+      "spelling": "Beria_Erfe",
+      "roles": 16,
+      "start": 1960,
+      "length": 10
+    },
+    {
+      "spelling": "Chorasmian",
+      "roles": 16,
+      "start": 1970,
+      "length": 10
+    },
+    {
+      "spelling": "Deprecated",
+      "roles": 32,
+      "start": 1980,
+      "length": 10
+    },
+    {
+      "spelling": "Devanagari",
+      "roles": 16,
+      "start": 1990,
+      "length": 10
+    },
+    {
+      "spelling": "Glagolitic",
+      "roles": 16,
+      "start": 2000,
+      "length": 10
+    },
+    {
+      "spelling": "Kharoshthi",
+      "roles": 16,
+      "start": 2010,
+      "length": 10
+    },
+    {
+      "spelling": "Manichaean",
+      "roles": 16,
+      "start": 2020,
+      "length": 10
+    },
+    {
+      "spelling": "Old_Italic",
+      "roles": 16,
+      "start": 2030,
+      "length": 10
+    },
+    {
+      "spelling": "Old_Permic",
+      "roles": 16,
+      "start": 2040,
+      "length": 10
+    },
+    {
+      "spelling": "Old_Turkic",
+      "roles": 16,
+      "start": 2050,
+      "length": 10
+    },
+    {
+      "spelling": "Old_Uyghur",
+      "roles": 16,
+      "start": 2060,
+      "length": 10
+    },
+    {
+      "spelling": "Phoenician",
+      "roles": 16,
+      "start": 2070,
+      "length": 10
+    },
+    {
+      "spelling": "Saurashtra",
+      "roles": 16,
+      "start": 2080,
+      "length": 10
+    },
+    {
+      "spelling": "Unassigned",
+      "roles": 8,
+      "start": 2090,
+      "length": 10
+    },
+    {
+      "spelling": "Basic_Emoji",
+      "roles": 64,
+      "start": 2100,
+      "length": 11
+    },
+    {
+      "spelling": "Dives_Akuru",
+      "roles": 16,
+      "start": 2111,
+      "length": 11
+    },
+    {
+      "spelling": "ID_Continue",
+      "roles": 32,
+      "start": 2122,
+      "length": 11
+    },
+    {
+      "spelling": "Ideographic",
+      "roles": 32,
+      "start": 2133,
+      "length": 11
+    },
+    {
+      "spelling": "Math_Symbol",
+      "roles": 8,
+      "start": 2144,
+      "length": 11
+    },
+    {
+      "spelling": "Medefaidrin",
+      "roles": 16,
+      "start": 2155,
+      "length": 11
+    },
+    {
+      "spelling": "Nag_Mundari",
+      "roles": 16,
+      "start": 2166,
+      "length": 11
+    },
+    {
+      "spelling": "Nandinagari",
+      "roles": 16,
+      "start": 2177,
+      "length": 11
+    },
+    {
+      "spelling": "New_Tai_Lue",
+      "roles": 16,
+      "start": 2188,
+      "length": 11
+    },
+    {
+      "spelling": "Old_Persian",
+      "roles": 16,
+      "start": 2199,
+      "length": 11
+    },
+    {
+      "spelling": "Old_Sogdian",
+      "roles": 16,
+      "start": 2210,
+      "length": 11
+    },
+    {
+      "spelling": "Pau_Cin_Hau",
+      "roles": 16,
+      "start": 2221,
+      "length": 11
+    },
+    {
+      "spelling": "Private_Use",
+      "roles": 8,
+      "start": 2232,
+      "length": 11
+    },
+    {
+      "spelling": "Punctuation",
+      "roles": 8,
+      "start": 2243,
+      "length": 11
+    },
+    {
+      "spelling": "SignWriting",
+      "roles": 16,
+      "start": 2254,
+      "length": 11
+    },
+    {
+      "spelling": "Soft_Dotted",
+      "roles": 32,
+      "start": 2265,
+      "length": 11
+    },
+    {
+      "spelling": "Tolong_Siki",
+      "roles": 16,
+      "start": 2276,
+      "length": 11
+    },
+    {
+      "spelling": "Warang_Citi",
+      "roles": 16,
+      "start": 2287,
+      "length": 11
+    },
+    {
+      "spelling": "White_Space",
+      "roles": 32,
+      "start": 2298,
+      "length": 11
+    },
+    {
+      "spelling": "Bidi_Control",
+      "roles": 32,
+      "start": 2309,
+      "length": 12
+    },
+    {
+      "spelling": "Cased_Letter",
+      "roles": 8,
+      "start": 2321,
+      "length": 12
+    },
+    {
+      "spelling": "Cypro_Minoan",
+      "roles": 16,
+      "start": 2333,
+      "length": 12
+    },
+    {
+      "spelling": "Gurung_Khema",
+      "roles": 16,
+      "start": 2345,
+      "length": 12
+    },
+    {
+      "spelling": "Join_Control",
+      "roles": 32,
+      "start": 2357,
+      "length": 12
+    },
+    {
+      "spelling": "Meetei_Mayek",
+      "roles": 16,
+      "start": 2369,
+      "length": 12
+    },
+    {
+      "spelling": "Other_Letter",
+      "roles": 8,
+      "start": 2381,
+      "length": 12
+    },
+    {
+      "spelling": "Other_Number",
+      "roles": 8,
+      "start": 2393,
+      "length": 12
+    },
+    {
+      "spelling": "Other_Symbol",
+      "roles": 8,
+      "start": 2405,
+      "length": 12
+    },
+    {
+      "spelling": "Pahawh_Hmong",
+      "roles": 16,
+      "start": 2417,
+      "length": 12
+    },
+    {
+      "spelling": "Sora_Sompeng",
+      "roles": 16,
+      "start": 2429,
+      "length": 12
+    },
+    {
+      "spelling": "Spacing_Mark",
+      "roles": 8,
+      "start": 2441,
+      "length": 12
+    },
+    {
+      "spelling": "Syloti_Nagri",
+      "roles": 16,
+      "start": 2453,
+      "length": 12
+    },
+    {
+      "spelling": "XID_Continue",
+      "roles": 32,
+      "start": 2465,
+      "length": 12
+    },
+    {
+      "spelling": "Bidi_Mirrored",
+      "roles": 32,
+      "start": 2477,
+      "length": 13
+    },
+    {
+      "spelling": "Grapheme_Base",
+      "roles": 32,
+      "start": 2490,
+      "length": 13
+    },
+    {
+      "spelling": "Gunjala_Gondi",
+      "roles": 16,
+      "start": 2503,
+      "length": 13
+    },
+    {
+      "spelling": "Letter_Number",
+      "roles": 8,
+      "start": 2516,
+      "length": 13
+    },
+    {
+      "spelling": "Masaram_Gondi",
+      "roles": 16,
+      "start": 2529,
+      "length": 13
+    },
+    {
+      "spelling": "Mende_Kikakui",
+      "roles": 16,
+      "start": 2542,
+      "length": 13
+    },
+    {
+      "spelling": "Old_Hungarian",
+      "roles": 16,
+      "start": 2555,
+      "length": 13
+    },
+    {
+      "spelling": "Tulu_Tigalari",
+      "roles": 16,
+      "start": 2568,
+      "length": 13
+    },
+    {
+      "spelling": "Case_Ignorable",
+      "roles": 32,
+      "start": 2581,
+      "length": 14
+    },
+    {
+      "spelling": "Combining_Mark",
+      "roles": 8,
+      "start": 2595,
+      "length": 14
+    },
+    {
+      "spelling": "Decimal_Number",
+      "roles": 8,
+      "start": 2609,
+      "length": 14
+    },
+    {
+      "spelling": "Emoji_Modifier",
+      "roles": 32,
+      "start": 2623,
+      "length": 14
+    },
+    {
+      "spelling": "Enclosing_Mark",
+      "roles": 8,
+      "start": 2637,
+      "length": 14
+    },
+    {
+      "spelling": "Line_Separator",
+      "roles": 8,
+      "start": 2651,
+      "length": 14
+    },
+    {
+      "spelling": "Pattern_Syntax",
+      "roles": 32,
+      "start": 2665,
+      "length": 14
+    },
+    {
+      "spelling": "Quotation_Mark",
+      "roles": 32,
+      "start": 2679,
+      "length": 14
+    },
+    {
+      "spelling": "ASCII_Hex_Digit",
+      "roles": 32,
+      "start": 2693,
+      "length": 15
+    },
+    {
+      "spelling": "Currency_Symbol",
+      "roles": 8,
+      "start": 2708,
+      "length": 15
+    },
+    {
+      "spelling": "Emoji_Component",
+      "roles": 32,
+      "start": 2723,
+      "length": 15
+    },
+    {
+      "spelling": "Grapheme_Extend",
+      "roles": 32,
+      "start": 2738,
+      "length": 15
+    },
+    {
+      "spelling": "Hanifi_Rohingya",
+      "roles": 16,
+      "start": 2753,
+      "length": 15
+    },
+    {
+      "spelling": "Modifier_Letter",
+      "roles": 8,
+      "start": 2768,
+      "length": 15
+    },
+    {
+      "spelling": "Modifier_Symbol",
+      "roles": 8,
+      "start": 2783,
+      "length": 15
+    },
+    {
+      "spelling": "Nonspacing_Mark",
+      "roles": 8,
+      "start": 2798,
+      "length": 15
+    },
+    {
+      "spelling": "Psalter_Pahlavi",
+      "roles": 16,
+      "start": 2813,
+      "length": 15
+    },
+    {
+      "spelling": "Space_Separator",
+      "roles": 8,
+      "start": 2828,
+      "length": 15
+    },
+    {
+      "spelling": "Dash_Punctuation",
+      "roles": 8,
+      "start": 2843,
+      "length": 16
+    },
+    {
+      "spelling": "General_Category",
+      "roles": 1,
+      "start": 2859,
+      "length": 16
+    },
+    {
+      "spelling": "Imperial_Aramaic",
+      "roles": 16,
+      "start": 2875,
+      "length": 16
+    },
+    {
+      "spelling": "Lowercase_Letter",
+      "roles": 8,
+      "start": 2891,
+      "length": 16
+    },
+    {
+      "spelling": "Meroitic_Cursive",
+      "roles": 16,
+      "start": 2907,
+      "length": 16
+    },
+    {
+      "spelling": "Open_Punctuation",
+      "roles": 8,
+      "start": 2923,
+      "length": 16
+    },
+    {
+      "spelling": "Titlecase_Letter",
+      "roles": 8,
+      "start": 2939,
+      "length": 16
+    },
+    {
+      "spelling": "Uppercase_Letter",
+      "roles": 8,
+      "start": 2955,
+      "length": 16
+    },
+    {
+      "spelling": "Zanabazar_Square",
+      "roles": 16,
+      "start": 2971,
+      "length": 16
+    },
+    {
+      "spelling": "Close_Punctuation",
+      "roles": 8,
+      "start": 2987,
+      "length": 17
+    },
+    {
+      "spelling": "Final_Punctuation",
+      "roles": 8,
+      "start": 3004,
+      "length": 17
+    },
+    {
+      "spelling": "Old_North_Arabian",
+      "roles": 16,
+      "start": 3021,
+      "length": 17
+    },
+    {
+      "spelling": "Old_South_Arabian",
+      "roles": 16,
+      "start": 3038,
+      "length": 17
+    },
+    {
+      "spelling": "Other_Punctuation",
+      "roles": 8,
+      "start": 3055,
+      "length": 17
+    },
+    {
+      "spelling": "Script_Extensions",
+      "roles": 4,
+      "start": 3072,
+      "length": 17
+    },
+    {
+      "spelling": "Sentence_Terminal",
+      "roles": 32,
+      "start": 3089,
+      "length": 17
+    },
+    {
+      "spelling": "Unified_Ideograph",
+      "roles": 32,
+      "start": 3106,
+      "length": 17
+    },
+    {
+      "spelling": "Caucasian_Albanian",
+      "roles": 16,
+      "start": 3123,
+      "length": 18
+    },
+    {
+      "spelling": "Emoji_Presentation",
+      "roles": 32,
+      "start": 3141,
+      "length": 18
+    },
+    {
+      "spelling": "Regional_Indicator",
+      "roles": 32,
+      "start": 3159,
+      "length": 18
+    },
+    {
+      "spelling": "Variation_Selector",
+      "roles": 32,
+      "start": 3177,
+      "length": 18
+    },
+    {
+      "spelling": "Canadian_Aboriginal",
+      "roles": 16,
+      "start": 3195,
+      "length": 19
+    },
+    {
+      "spelling": "Emoji_Modifier_Base",
+      "roles": 32,
+      "start": 3214,
+      "length": 19
+    },
+    {
+      "spelling": "IDS_Binary_Operator",
+      "roles": 32,
+      "start": 3233,
+      "length": 19
+    },
+    {
+      "spelling": "Initial_Punctuation",
+      "roles": 8,
+      "start": 3252,
+      "length": 19
+    },
+    {
+      "spelling": "Khitan_Small_Script",
+      "roles": 16,
+      "start": 3271,
+      "length": 19
+    },
+    {
+      "spelling": "Paragraph_Separator",
+      "roles": 8,
+      "start": 3290,
+      "length": 19
+    },
+    {
+      "spelling": "Pattern_White_Space",
+      "roles": 32,
+      "start": 3309,
+      "length": 19
+    },
+    {
+      "spelling": "Egyptian_Hieroglyphs",
+      "roles": 16,
+      "start": 3328,
+      "length": 20
+    },
+    {
+      "spelling": "IDS_Trinary_Operator",
+      "roles": 32,
+      "start": 3348,
+      "length": 20
+    },
+    {
+      "spelling": "Katakana_Or_Hiragana",
+      "roles": 16,
+      "start": 3368,
+      "length": 20
+    },
+    {
+      "spelling": "Meroitic_Hieroglyphs",
+      "roles": 16,
+      "start": 3388,
+      "length": 20
+    },
+    {
+      "spelling": "Terminal_Punctuation",
+      "roles": 32,
+      "start": 3408,
+      "length": 20
+    },
+    {
+      "spelling": "Anatolian_Hieroglyphs",
+      "roles": 16,
+      "start": 3428,
+      "length": 21
+    },
+    {
+      "spelling": "Connector_Punctuation",
+      "roles": 8,
+      "start": 3449,
+      "length": 21
+    },
+    {
+      "spelling": "Emoji_Keycap_Sequence",
+      "roles": 64,
+      "start": 3470,
+      "length": 21
+    },
+    {
+      "spelling": "Extended_Pictographic",
+      "roles": 32,
+      "start": 3491,
+      "length": 21
+    },
+    {
+      "spelling": "Inscriptional_Pahlavi",
+      "roles": 16,
+      "start": 3512,
+      "length": 21
+    },
+    {
+      "spelling": "Inscriptional_Parthian",
+      "roles": 16,
+      "start": 3533,
+      "length": 22
+    },
+    {
+      "spelling": "Nyiakeng_Puachue_Hmong",
+      "roles": 16,
+      "start": 3555,
+      "length": 22
+    },
+    {
+      "spelling": "RGI_Emoji_Tag_Sequence",
+      "roles": 64,
+      "start": 3577,
+      "length": 22
+    },
+    {
+      "spelling": "RGI_Emoji_ZWJ_Sequence",
+      "roles": 64,
+      "start": 3599,
+      "length": 22
+    },
+    {
+      "spelling": "Changes_When_Casefolded",
+      "roles": 32,
+      "start": 3621,
+      "length": 23
+    },
+    {
+      "spelling": "Changes_When_Casemapped",
+      "roles": 32,
+      "start": 3644,
+      "length": 23
+    },
+    {
+      "spelling": "Changes_When_Lowercased",
+      "roles": 32,
+      "start": 3667,
+      "length": 23
+    },
+    {
+      "spelling": "Changes_When_Titlecased",
+      "roles": 32,
+      "start": 3690,
+      "length": 23
+    },
+    {
+      "spelling": "Changes_When_Uppercased",
+      "roles": 32,
+      "start": 3713,
+      "length": 23
+    },
+    {
+      "spelling": "Logical_Order_Exception",
+      "roles": 32,
+      "start": 3736,
+      "length": 23
+    },
+    {
+      "spelling": "Noncharacter_Code_Point",
+      "roles": 32,
+      "start": 3759,
+      "length": 23
+    },
+    {
+      "spelling": "RGI_Emoji_Flag_Sequence",
+      "roles": 64,
+      "start": 3782,
+      "length": 23
+    },
+    {
+      "spelling": "RGI_Emoji_Modifier_Sequence",
+      "roles": 64,
+      "start": 3805,
+      "length": 27
+    },
+    {
+      "spelling": "Changes_When_NFKC_Casefolded",
+      "roles": 32,
+      "start": 3832,
+      "length": 28
+    },
+    {
+      "spelling": "Default_Ignorable_Code_Point",
+      "roles": 32,
+      "start": 3860,
+      "length": 28
+    }
+  ],
+  "boundary": "Exact ECMA table 69/70/71 names/aliases; GC and Script values are all exact pinned PropertyValueAliases fields. Script_Extensions shares the Script value vocabulary. No loose matching, additional UCD binary aliases, matching ranges, per-query String or current validator-derived expectations."
+}

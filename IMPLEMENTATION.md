@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
 > 更新：2026-11-25。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前36项及P2-01～P2-05父项。P2-06.03 names/canonical refs/modifiers已通过802双模式、独立oracle、37完整C、32400samples/36PID/721SHA与最终review；下一P2-06.04，正式合同见docs/REGEXP.md/REGEXP_CAPTURES.md及Accepted ADR-0009。实际状态以PROGRESS任务表为准；P3～P8进入前继续拆工作包。
+> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前37项及P2-01～P2-05父项。P2-06.04全部精确Unicode属性已通过808双模式、51101独立cases、30完整C、33600samples/32PID/748SHA及7200交错plain样本最终review；下一P2-06.05，正式合同见docs/REGEXP.md/REGEXP_CAPTURES.md/REGEXP_PROPERTIES.md及Accepted ADR-0009。实际状态以PROGRESS任务表为准；P3～P8进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -376,7 +376,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2前36/47子项及P2-01～P2-05父项DONE，下一P2-06.04。P2-06.03 canonical names/refs/互斥分支及modifier已通过802双模式、2247fixed/24576generated、37完整C、32400samples/36PID/721SHA与最终review，ADR-0009 Accepted。继续按REGEXP合同生成并核对GC/script/binary精确别名，再完成.05～.07；完整JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
+P0原型、Windows G0/G1与P1全项已验收；P2前37/47子项及P2-01～P2-05父项DONE，下一P2-06.05。P2-06.04全部精确Unicode属性已通过808双模式、51101独立cases、30完整C、33600samples/32PID/748SHA及7200交错plain样本最终复核，ADR-0009 Accepted。继续按REGEXP合同完成v sets/strings的MayContainStrings与.06/.07；完整JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
 
 
 

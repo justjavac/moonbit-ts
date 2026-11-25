@@ -39,6 +39,7 @@ pub(all) enum RegExpCode {
   UnboundName
   DuplicateName
   InvalidModifiers
+  InvalidProperty
 }
 
 ///|

@@ -1,0 +1,46 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [prefix] else {
+    abort("summarize_regexp_properties <verified-prefix>")
+  }
+  guard @json.parse(@fs.read_file(prefix + "-review.json").text())
+    is {
+      "verified": True,
+      "timing": Array(timing),
+      "plain_before_after": Array(plain),
+      "memory": Array(memory),
+      ..
+    } else {
+    abort("verified review missing")
+  }
+  for entry in timing {
+    if entry
+      is {
+        "mode": String("u"),
+        "path": String(path),
+        "statistics": { "operation": String(operation), .. },
+        ..
+      } &&
+      path.contains("-timing-") &&
+      (path.contains("-1024.json") || path.contains("-3444.json")) {
+      println(({ "operation": operation, "record": entry } : Json).stringify())
+    }
+  }
+  for entry in plain {
+    if entry is { "groups": Number(1024.0, ..), .. } {
+      println(entry.stringify())
+    }
+  }
+  for entry in memory {
+    if entry is { "retained_count": Number(16384.0, ..), .. } {
+      println(entry.stringify())
+    }
+  }
+}

@@ -1,0 +1,383 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8",
+}
+----
+
+///|
+struct Vocabulary {
+  gc_names : Array[String]
+  script_names : Array[String]
+  gc_values : Map[String, Unit]
+  script_values : Map[String, Unit]
+  binary : Map[String, Unit]
+}
+
+///|
+// Read the normative table directly, without the production schema or generator.
+fn table(html : String, identifier : String) -> Array[String] raise {
+  let fragments = html.split("id=\"" + identifier + "\"").to_array()
+  assert_eq(fragments.length(), 2)
+  let section = fragments[1].split("</emu-table>").to_array()[0]
+  let codes = section
+    .split("<code>")
+    .drop(1)
+    .map(fragment => fragment.split("</code>").to_array()[0].to_owned())
+    .to_array()
+  let unique : Map[String, Unit] = Map([])
+  for code in codes {
+    unique.set(code, ())
+  }
+  unique.keys().to_array()
+}
+
+///|
+fn ucd_row(line : StringView) -> Array[String] {
+  let text = line.split("#").to_array()[0].trim()
+  if text.is_empty() {
+    []
+  } else {
+    text.split(";").map(field => field.trim().to_owned()).to_array()
+  }
+}
+
+///|
+fn dictionary(names : Array[String]) -> Map[String, Unit] {
+  let result : Map[String, Unit] = Map([])
+  for name in names {
+    result.set(name, ())
+  }
+  result
+}
+
+///|
+fn exact(vocabulary : Vocabulary, payload : String) -> Bool {
+  let parts = payload.split("=").map(part => part.to_owned()).to_array()
+  match parts[:] {
+    [value] =>
+      vocabulary.gc_values.contains(value) || vocabulary.binary.contains(value)
+    [name, value] =>
+      if vocabulary.gc_names.contains(name) {
+        vocabulary.gc_values.contains(value)
+      } else if vocabulary.script_names.contains(name) {
+        vocabulary.script_values.contains(value)
+      } else {
+        false
+      }
+    _ => false
+  }
+}
+
+///|
+fn ascii_token(unit : Byte) -> Bool {
+  unit is (65..<91 | 97..<123 | 48..<58 | 95)
+}
+
+///|
+// The diagnostic ends at the first non-grammar token, or the complete rejected escape.
+fn property_end(atom : String) -> Int32 {
+  let bytes = @utf8.encode(atom)
+  if bytes.length() < 3 || bytes[2] != 123 {
+    return 2
+  }
+  let mut cursor = 3
+  let name_start = cursor
+  while cursor < bytes.length() && ascii_token(bytes[cursor]) {
+    cursor += 1
+  }
+  if cursor == name_start {
+    return cursor
+  }
+  if cursor < bytes.length() && bytes[cursor] == 61 {
+    cursor += 1
+    let value_start = cursor
+    while cursor < bytes.length() && ascii_token(bytes[cursor]) {
+      cursor += 1
+    }
+    if cursor == value_start {
+      return cursor
+    }
+  }
+  if cursor < bytes.length() && bytes[cursor] == 125 {
+    cursor + 1
+  } else {
+    cursor
+  }
+}
+
+///|
+fn add(
+  cases : Array[Json],
+  atom : String,
+  mask : Int32,
+  accepted : Bool,
+  family : String,
+  script~ : String = "",
+  class~ : Bool = false,
+  pending_strings~ : Bool = false,
+) -> Unit {
+  let prefix = "α😀()"
+  let body = if class { "[" + atom + "]" } else { atom }
+  let pattern = prefix + body + "(x)"
+  let start = @utf8.encode(prefix).length() + (if class { 1 } else { 0 })
+  let unsupported_class = class && mask == 64
+  let unsupported_string = pending_strings && mask == 64 && accepted
+  let status = if unsupported_class || unsupported_string {
+    "Unsupported"
+  } else if accepted {
+    "Valid"
+  } else {
+    "Invalid"
+  }
+  let diagnostic : Json = if unsupported_class {
+    { "code": "UnsupportedUnicodeSet", "start": start - 1, "end": start }
+  } else if unsupported_string {
+    {
+      "code": "UnsupportedProperty",
+      "start": start,
+      "end": start + property_end(atom),
+    }
+  } else if !accepted {
+    {
+      "code": "InvalidProperty",
+      "start": start,
+      "end": start + property_end(atom),
+    }
+  } else {
+    @json.null
+  }
+  cases.push({
+    "index": cases.length(),
+    "family": family,
+    "pattern": pattern,
+    "flags": mask,
+    "syntax_acceptance": accepted,
+    "expected_native": status,
+    "expected_captures": 2,
+    "expected_peak_depth": 1,
+    "expected_source_bytes": @utf8.encode(pattern).length(),
+    "expected_diagnostic": diagnostic,
+    "script_value": script,
+  })
+}
+
+///|
+fn ordered(values : Map[String, Unit]) -> Array[String] {
+  let result = values.keys().to_array()
+  result.sort_by((left, right) => left.compare(right))
+  result
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [path] else {
+    abort("generate_regexp_property_cases <new-cases.json>")
+  }
+  assert_false(@fs.exists(path))
+  let html = @fs.read_file("third_party/regexp/spec/ecma262-2025.html").text()
+  let names = table(html, "table-nonbinary-unicode-properties")
+  assert_eq(names.length(), 6)
+  let gc_names = names.filter(name => name is ("gc" | "General_Category"))
+  let script_names = names.filter(name => {
+    name is ("sc" | "Script" | "scx" | "Script_Extensions")
+  })
+  assert_eq(gc_names.length(), 2)
+  assert_eq(script_names.length(), 4)
+  let binary = dictionary(table(html, "table-binary-unicode-properties"))
+  let strings = dictionary(
+    table(html, "table-binary-unicode-properties-of-strings"),
+  )
+  let gc_values : Map[String, Unit] = Map([])
+  let script_values : Map[String, Unit] = Map([])
+  let values = @fs.read_file(
+    "third_party/regexp/unicode/17.0.0/PropertyValueAliases.txt",
+  ).text()
+  let mut gc_rows = 0
+  let mut script_rows = 0
+  for line in values.split("\n") {
+    let row = ucd_row(line)
+    if row.length() < 3 {
+      continue
+    }
+    let destination = match row[0] {
+      "gc" => {
+        gc_rows += 1
+        gc_values
+      }
+      "sc" => {
+        script_rows += 1
+        script_values
+      }
+      _ => continue
+    }
+    for value in row[1:] {
+      destination.set(value, ())
+    }
+  }
+  assert_eq(gc_rows, 38)
+  assert_eq(script_rows, 176)
+  assert_eq(gc_values.length(), 80)
+  assert_eq(script_values.length(), 346)
+  assert_eq(binary.length(), 98)
+  assert_eq(strings.length(), 7)
+  assert_false(binary.contains("WSpace"))
+  let vocabulary = { gc_names, script_names, gc_values, script_values, binary, }
+  let payloads : Array[(String, String, String)] = []
+  for value in ordered(gc_values) {
+    payloads.push((value, "lone-gc", ""))
+    for name in gc_names {
+      payloads.push((name + "=" + value, "explicit-gc", ""))
+    }
+  }
+  for value in ordered(script_values) {
+    for name in script_names {
+      payloads.push((name + "=" + value, "script", value))
+    }
+  }
+  for value in ordered(binary) {
+    payloads.push((value, "binary", ""))
+  }
+  let cases : Array[Json] = []
+  for (payload, family, script) in payloads {
+    assert_true(exact(vocabulary, payload))
+    for sign in ["p", "P"] {
+      let atom = "\\" + sign + "{" + payload + "}"
+      for mask in [0, 32, 64] {
+        add(cases, atom, mask, true, family, script~)
+      }
+      add(cases, atom, 32, true, family + "-class", script~, class=true)
+    }
+    let mutations = [
+      payload.to_lower(),
+      payload.to_upper(),
+      payload.replace_all(old="_", new=""),
+      payload.replace_all(old="_", new="-"),
+      payload + " ",
+      " " + payload,
+      payload + "_",
+      payload + "=Yes",
+      payload.replace_all(old="=", new=" ="),
+      payload.replace_all(old="=", new="= "),
+      payload.replace_all(old="=", new="=="),
+      payload.replace_all(old="=", new="=\\u0041"),
+    ]
+    let seen : Map[String, Unit] = Map([])
+    for mutation in mutations {
+      if mutation == payload || seen.contains(mutation) {
+        continue
+      }
+      seen.set(mutation, ())
+      // Mutations may form another real alias: the normative vocabulary decides.
+      let accepted = exact(vocabulary, mutation)
+      for mask in [32, 64] {
+        add(cases, "\\p{" + mutation + "}", mask, accepted, "exact-mutation")
+      }
+    }
+  }
+  for value in ordered(script_values) {
+    add(
+      cases,
+      "\\p{" + value + "}",
+      32,
+      exact(vocabulary, value),
+      "script-is-not-lone",
+    )
+    for name in gc_names {
+      let payload = name + "=" + value
+      add(
+        cases,
+        "\\P{" + payload + "}",
+        64,
+        exact(vocabulary, payload),
+        "wrong-gc-value",
+      )
+    }
+  }
+  for value in ordered(gc_values) {
+    for name in script_names {
+      let payload = name + "=" + value
+      add(
+        cases,
+        "\\p{" + payload + "}",
+        32,
+        exact(vocabulary, payload),
+        "wrong-script-value",
+      )
+    }
+  }
+  let properties = @fs.read_file(
+    "third_party/regexp/unicode/17.0.0/PropertyAliases.txt",
+  ).text()
+  let other_names : Map[String, Unit] = Map([])
+  for line in properties.split("\n") {
+    for name in ucd_row(line) {
+      if !binary.contains(name) {
+        other_names.set(name, ())
+      }
+    }
+  }
+  for name in ordered(other_names) {
+    add(
+      cases,
+      "\\p{" + name + "}",
+      32,
+      exact(vocabulary, name),
+      "unlisted-ucd-name",
+    )
+  }
+  for value in ordered(strings) {
+    for mask in [0, 32, 64] {
+      add(
+        cases,
+        "\\p{" + value + "}",
+        mask,
+        mask != 32,
+        "string-capability",
+        pending_strings=true,
+      )
+      add(cases, "\\P{" + value + "}", mask, mask == 0, "string-complement")
+    }
+  }
+  for
+    atom in [
+      "\\p", "\\P", "\\pL", "\\p{", "\\p{}", "\\p{=Lu}", "\\p{gc=}", "\\p{sc==Latn}",
+      "\\p{gc=Lu=Ll}", "\\p{gc=Lu", "\\p{sc=Latin]", "\\p{\\u0067c=Lu}", "\\p{gc=\\u004C}",
+      "\\p{gc=Lu\\u007D}", "\\p{sc=Gréek}", "\\p{sc=Grek\t}", "\\p{gc=Lu\n}",
+    ] {
+    for mask in [32, 64] {
+      add(cases, atom, mask, false, "malformed")
+    }
+  }
+  // .05 owns v classes. Preserve their capability boundary rather than infer acceptance.
+  for (payload, _, script) in payloads[:16] {
+    add(
+      cases,
+      "\\p{" + payload + "}",
+      64,
+      true,
+      "v-class-capability",
+      script~,
+      class=true,
+    )
+  }
+  let report : Json = {
+    "task": "P2-06.04",
+    "ecma_edition": "16.0/2025",
+    "unicode_version": "17.0.0",
+    "general_category_rows": gc_rows,
+    "script_rows": script_rows,
+    "gc_values": gc_values.length(),
+    "script_values": script_values.length(),
+    "binary_spellings": binary.length(),
+    "string_spellings": strings.length(),
+    "legal_payloads": payloads.length(),
+    "count": cases.length(),
+    "cases": cases,
+    "boundary": "Independent exact vocabularies from full ECMA/UCD originals; no production schema, generated tables, validator or VM supplies expectations. Both polarities/modes, every GC/Script/SCX name/value and ECMA binary spelling; u classes, Legacy identities, mutations, wrong roles and precise property spans. Positive v string/class support remains the .05 boundary.",
+  }
+  @fs.write_file(path, report.stringify(indent=2), create_mode=CreateNew)
+  println(
+    "regexp-property cases=\{cases.length()} legal-payloads=\{payloads.length()} GC=80 scripts=346 binary=98",
+  )
+}

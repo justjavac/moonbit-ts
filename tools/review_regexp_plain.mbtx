@@ -1,0 +1,203 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+fn median(values : Array[Double]) -> Double {
+  let sorted = values.copy()
+  sorted.sort()
+  let count = sorted.length()
+  if count % 2 == 0 {
+    sorted[count / 2 - 1] + (sorted[count / 2] - sorted[count / 2 - 1]) / 2.0
+  } else {
+    sorted[count / 2]
+  }
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [prefix] else {
+    abort("review_regexp_plain <completed-resample-prefix>")
+  }
+  assert_false(@fs.exists(prefix + "-review.json"))
+  guard @json.parse(@fs.read_file(prefix + "-raw.json").text())
+    is Array(records) else {
+    abort("paired raw records absent")
+  }
+  guard @json.parse(@fs.read_file(prefix + "-summary.json").text())
+    is {
+      "raw_samples": Number(7200.0, ..),
+      "pairs": Number(36.0, ..),
+      "large_inputs_within_5_percent": True,
+      "comparisons": Array(comparisons),
+      ..
+    } else {
+    abort("resample stability gate failed")
+  }
+  assert_eq(records.length(), 72)
+  assert_eq(comparisons.length(), 12)
+  let raw : Map[String, Array[Double]] = Map([])
+  let batches : Map[String, Double] = Map([])
+  let unique : Map[String, Unit] = Map([])
+  for entry in records {
+    guard entry
+      is {
+        "iteration": Number(iteration, ..),
+        "mode": String(mode),
+        "groups": Number(groups, ..),
+        "version": String(version),
+        "report": {
+          "groups": actual_groups,
+          "mode": String(actual_mode),
+          "measurements": Array(measurements),
+          ..
+        },
+        ..
+      } else {
+      abort("paired fields absent")
+    }
+    assert_eq(actual_groups, @json.to_json(groups))
+    assert_eq(actual_mode, mode)
+    assert_true(
+      iteration >= 1.0 && iteration <= 6.0 && groups is (1.0 | 1024.0),
+    )
+    assert_true(
+      mode is ("legacy" | "u" | "v") && version is ("before" | "after"),
+    )
+    let key = mode + ":" + groups.to_string()
+    let record_key = iteration.to_string() + ":" + key + ":" + version
+    assert_false(unique.contains(record_key))
+    unique.set(record_key, ())
+    assert_eq(measurements.length(), 2)
+    for measurement in measurements {
+      guard measurement
+        is {
+          "name": String(operation),
+          "raw_samples": Array(samples),
+          "statistics": { "median": Number(batch_median, ..), .. },
+          ..
+        } else {
+        abort("raw samples absent")
+      }
+      assert_true(operation is ("validate-core" | "validate-observe-release"))
+      assert_eq(samples.length(), 50)
+      let values : Array[Double] = []
+      for sample in samples {
+        guard sample is Number(value, ..) else {
+          abort("numeric samples absent")
+        }
+        assert_true(value.is_finite() && value >= 0.0)
+        values.push(value)
+      }
+      assert_eq(median(values), batch_median)
+      batches.set(
+        iteration.to_string() + ":" + key + ":" + operation + ":" + version,
+        batch_median,
+      )
+      let group_key = key + ":" + operation + ":" + version
+      let collection = raw
+        .get(group_key)
+        .unwrap_or_else(() => {
+          let result : Array[Double] = []
+          raw.set(group_key, result)
+          result
+        })
+      collection.append(values)
+    }
+  }
+  let summaries : Array[Json] = []
+  for entry in comparisons {
+    guard entry
+      is {
+        "mode": String(mode),
+        "groups": Number(groups, ..),
+        "operation": String(operation),
+        "before": { "median": Number(before, ..), .. },
+        "after": { "median": Number(after, ..), .. },
+        "after_over_before": Number(ratio, ..),
+        "paired_ratios": Array(ratios),
+        "paired_ratio_statistics": { "median": Number(paired, ..), .. },
+        ..
+      } else {
+      abort("comparison fields absent")
+    }
+    let key = mode + ":" + groups.to_string() + ":" + operation
+    let before_values = raw.get(key + ":before").unwrap()
+    let after_values = raw.get(key + ":after").unwrap()
+    assert_eq(before_values.length(), 300)
+    assert_eq(after_values.length(), 300)
+    assert_eq(median(before_values), before)
+    assert_eq(median(after_values), after)
+    assert_eq(after / before, ratio)
+    let actual_ratios : Array[Double] = []
+    for iteration in 1..<=6 {
+      let before_median = batches
+        .get(iteration.to_double().to_string() + ":" + key + ":before")
+        .unwrap()
+      let after_median = batches
+        .get(iteration.to_double().to_string() + ":" + key + ":after")
+        .unwrap()
+      actual_ratios.push(after_median / before_median)
+    }
+    assert_eq(@json.to_json(actual_ratios), @json.to_json(ratios))
+    assert_eq(median(actual_ratios), paired)
+    if groups == 1024.0 {
+      assert_true(ratio <= 1.05 && paired <= 1.05)
+    }
+    let summary : Json = {
+      "mode": mode,
+      "groups": groups,
+      "operation": operation,
+      "before_median_us": before,
+      "after_median_us": after,
+      "after_over_before": ratio,
+      "paired_median_ratio": paired,
+    }
+    summaries.push(summary)
+    println(summary.stringify())
+  }
+  let mut waits = 0
+  for pair in 1..<=36 {
+    let mut quiet = false
+    for attempt in 1..<=8 {
+      let path = prefix + "-load-\{pair}-\{attempt}.json"
+      guard @json.parse(@fs.read_file(path).text())
+        is { "exit_code": Number(0.0, ..), "stdout": String(output), .. } else {
+        abort("load inventory command failed")
+      }
+      if output.trim().is_empty() {
+        quiet = true
+        break
+      }
+      waits += 1
+    }
+    assert_true(quiet)
+  }
+  guard @json.parse(@fs.read_file(prefix + "-post-hashes.json").text())
+    is { "checked": Number(748.0, ..), .. } else {
+    abort("post-sampling hashes absent")
+  }
+  @fs.write_file(
+    prefix + "-review.json",
+    (
+      {
+        "task": "P2-06.04",
+        "verified": true,
+        "raw_samples": 7200,
+        "unique_records": unique.length(),
+        "quiet_pairs": 36,
+        "busy_wait_observations": waits,
+        "post_sampling_unchanged_inputs": 748,
+        "comparisons": summaries,
+        "large_inputs_within_5_percent": true,
+        "boundary": "Independent regrouping and recomputation from all 72 raw paired reports, every inventory and final 748 fingerprints. Initial 54%/15% inconsistencies did not persist in paired aggregate/median observations. No exact causal attribution, P8 performance or cross-system result inferred.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "paired plain review samples=7200 records=72 quiet-pairs=36 waits=\{waits} hashes=748",
+  )
+}

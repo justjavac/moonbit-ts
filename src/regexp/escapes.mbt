@@ -84,7 +84,7 @@ fn Engine::escape(
     return { value: 0, is_set: true, }
   }
   if unicode && next is (112 | 80) {
-    self.stop(UnsupportedProperty, start, (start + 2).min(self.raw.length()))
+    return self.property_escape(start)
   }
   if next == 107 && !in_class && (unicode || self.has_names) {
     ignore(self.read())
