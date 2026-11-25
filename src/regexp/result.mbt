@@ -40,6 +40,9 @@ pub(all) enum RegExpCode {
   DuplicateName
   InvalidModifiers
   InvalidProperty
+  InvalidUnicodeSet
+  InvalidClassString
+  InvalidStringNegation
 }
 
 ///|

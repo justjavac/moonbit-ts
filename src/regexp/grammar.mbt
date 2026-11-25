@@ -12,7 +12,7 @@ fn Engine::class_atom(self : Engine) -> Character raise Halt {
   if self.peek() == 92 {
     self.escape(true, self.input.mode() != Legacy)
   } else {
-    { value: self.read(), is_set: false, }
+    Character::scalar(self.read())
   }
 }
 
@@ -20,7 +20,8 @@ fn Engine::class_atom(self : Engine) -> Character raise Halt {
 fn Engine::character_class(self : Engine) -> Unit raise Halt {
   let start = self.cursor
   if self.input.mode() == UnicodeSets {
-    self.stop(UnsupportedUnicodeSet, start, start + 1)
+    ignore(self.unicode_class())
+    return
   }
   self.enter()
   ignore(self.read()) // [

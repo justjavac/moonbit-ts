@@ -86,7 +86,12 @@ async fn main {
       "tools/generate_regexp_property_cases.mbtx", "tools/verify_regexp_properties.mbtx",
       "tools/inspect_regexp_property_differences.mbtx", "tools/prepare_regexp_property_fixtures.mbtx",
       "tools/audit_regexp_properties_c.mbtx", "tools/run_regexp_properties.mbtx",
-      "tools/review_regexp_properties.mbtx",
+      "tools/review_regexp_properties.mbtx", "tools/summarize_regexp_properties.mbtx",
+      "tools/resample_regexp_plain.mbtx", "tools/review_regexp_plain.mbtx", "tools/retain_regexp_baseline.mbtx",
+      "tools/generate_regexp_set_cases.mbtx", "tools/verify_regexp_sets.mbtx", "tools/audit_regexp_sets_c.mbtx",
+      "tools/retain_set_pop_before.mbtx", "tools/profile_regexp_set_pop.mbtx", "tools/measure_regexp_set_memory.mbtx",
+      "tools/freeze_regexp_set_inputs.mbtx", "tools/run_regexp_set_acceptance.mbtx",
+      "tools/review_regexp_set_acceptance.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
@@ -145,6 +150,10 @@ async fn main {
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/generate_regexp_properties.mbtx",
+      "--check",
+    ],
+    [
+      "run", "--release", "--target", "native", "--deny-warn", "tools/generate_regexp_set_cases.mbtx",
       "--check",
     ],
   ]

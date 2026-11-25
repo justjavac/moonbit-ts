@@ -81,7 +81,7 @@ fn Engine::escape(
   }
   if next is (100 | 68 | 115 | 83 | 119 | 87) {
     ignore(self.read())
-    return { value: 0, is_set: true, }
+    return Character::set()
   }
   if unicode && next is (112 | 80) {
     return self.property_escape(start)
@@ -94,7 +94,7 @@ fn Engine::escape(
     ignore(self.read())
     let (name, _) = self.group_name()
     self.name_store().reference(self, name, { start, end: self.cursor, })
-    return { value: 0, is_set: true, }
+    return Character::set()
   }
   if next == 107 && in_class && self.has_names && !unicode {
     ignore(self.read())
@@ -107,9 +107,9 @@ fn Engine::escape(
         if decimal(self.peek()) {
           self.stop(InvalidEscape, start, self.cursor)
         }
-        return { value: 0, is_set: false, }
+        return Character::scalar(0)
       }
-      return { value: self.octal(), is_set: false, }
+      return Character::scalar(self.octal())
     }
     if !in_class {
       let digits_start = self.cursor
@@ -133,7 +133,7 @@ fn Engine::escape(
         ignore(self.read())
       }
       if !over {
-        return { value, is_set: true, }
+        return { value, is_set: true, may_strings: false, }
       }
       if unicode {
         self.stop(InvalidReference, start, self.cursor)
@@ -143,7 +143,7 @@ fn Engine::escape(
       ignore(self.read())
       self.stop(InvalidEscape, start, self.cursor)
     }
-    return { value: self.octal(), is_set: false, }
+    return Character::scalar(self.octal())
   }
   let control = match next {
     102 => 12
@@ -156,26 +156,26 @@ fn Engine::escape(
   }
   if control >= 0 {
     ignore(self.read())
-    return { value: control, is_set: false, }
+    return Character::scalar(control)
   }
   if next == 99 {
     let following = self.ascii_at(self.cursor + 1)
     if following is (65..<91 | 97..<123) ||
       (!unicode && in_class && (decimal(following) || following == 95)) {
       self.consume(2)
-      return { value: following % 32, is_set: false, }
+      return Character::scalar(following % 32)
     }
     if unicode {
       ignore(self.read())
       self.stop(InvalidEscape, start, self.cursor)
     }
-    return { value: 92, is_set: false, } // Annex B ExtendedAtom, c remains
+    return Character::scalar(92) // Annex B ExtendedAtom, c remains
   }
   if next == 120 {
     let value = self.fixed_hex(self.cursor + 1, 2)
     if value >= 0 {
       self.consume(3)
-      return { value, is_set: false, }
+      return Character::scalar(value)
     }
     if unicode {
       ignore(self.read())
@@ -210,7 +210,7 @@ fn Engine::escape(
       if over {
         self.stop(InvalidEscape, start, self.cursor)
       }
-      return { value, is_set: false, }
+      return Character::scalar(value)
     }
     let first = self.fixed_hex(self.cursor + 1, 4)
     if first >= 0 {
@@ -223,13 +223,12 @@ fn Engine::escape(
         let second = self.fixed_hex(self.cursor + 2, 4)
         if second >= 0xdc00 && second <= 0xdfff {
           self.consume(6)
-          return {
-            value: 0x10000 + ((first - 0xd800) << 10) + second - 0xdc00,
-            is_set: false,
-          }
+          return Character::scalar(
+            0x10000 + ((first - 0xd800) << 10) + second - 0xdc00,
+          )
         }
       }
-      return { value: first, is_set: false, }
+      return Character::scalar(first)
     }
     if unicode {
       ignore(self.read())
@@ -239,9 +238,13 @@ fn Engine::escape(
   if unicode &&
     !syntax_character(next) &&
     next != 47 &&
-    !(in_class && next == 45) {
+    !(in_class &&
+    (
+      next == 45 ||
+      (self.input.mode() == UnicodeSets && class_set_reserved(next))
+    )) {
     ignore(self.read())
     self.stop(InvalidEscape, start, self.cursor)
   }
-  { value: self.read(), is_set: false, }
+  Character::scalar(self.read())
 }

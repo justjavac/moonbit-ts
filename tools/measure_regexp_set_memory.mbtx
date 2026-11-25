@@ -1,0 +1,191 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/process", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+async fn snapshot(pid : Int32) -> Json {
+  let output = @shell.Cmd("powershell.exe", [
+    "-NoProfile",
+    "-NonInteractive",
+    "-Command",
+    "Get-Process -Id \{pid} | Select-Object Id,WorkingSet64,PrivateMemorySize64,PeakWorkingSet64 | ConvertTo-Json -Depth 10 -Compress",
+  ]).output()
+  output.check()
+  let record = @json.parse(output.stdout())
+  guard record is { "Id": Number(id, ..), .. } else {
+    abort("OS PID snapshot absent")
+  }
+  assert_eq(id, pid.to_double())
+  record
+}
+
+///|
+async fn observe(
+  executable : String,
+  family : String,
+  count : Int32,
+  retained_count : Int32,
+) -> Json {
+  @async.with_task_group(group => {
+    let (reader, stdout) = @process.read_from_process()
+    let (stdin, writer) = @process.write_to_process()
+    let child = @process.spawn(
+      group,
+      executable,
+      ["memory", family, count.to_string(), retained_count.to_string()],
+      stdin~,
+      stdout~,
+      no_console_window=true,
+    )
+    guard reader.read_until("\n") is Some(ready) &&
+      ready.trim().to_owned() == "ready" else {
+      abort("source-ready acknowledgement absent")
+    }
+    let baseline = snapshot(child.pid)
+    writer.write(b"b")
+    guard reader.read_until("\n") is Some(built) && built.has_prefix("built ") else {
+      abort("retained acknowledgement absent")
+    }
+    let ack = @json.parse(
+      built.strip_prefix("built ").unwrap().trim().to_owned(),
+    )
+    guard ack
+      is {
+        "retained_results": Number(actual, ..),
+        "peak_depth": Number(peak, ..),
+        ..
+      } else {
+      abort("retained metadata absent")
+    }
+    assert_eq(actual, retained_count.to_double())
+    assert_eq(
+      peak,
+      (if family == "nested" {
+        count
+      } else if family is ("flat" | "invalid") {
+        2
+      } else {
+        1
+      }).to_double(),
+    )
+    let retained = snapshot(child.pid)
+    writer.write(b"r")
+    guard reader.read_until("\n") is Some(released) &&
+      released.trim().to_owned() == "released" else {
+      abort("release acknowledgement absent")
+    }
+    let after_release = snapshot(child.pid)
+    writer.write(b"q")
+    let code = child.wait()
+    assert_eq(code, 0)
+    reader.close()
+    writer.close()
+    (
+      {
+        "pid": child.pid,
+        "family": family,
+        "count": count,
+        "retained_count": retained_count,
+        "baseline": baseline,
+        "retained": retained,
+        "after_release": after_release,
+        "ack": ack,
+        "exit_code": code,
+      } : Json)
+  })
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [path] else {
+    abort("measure_regexp_set_memory <new-report.json>")
+  }
+  assert_false(@fs.exists(path))
+  let records : Array[Json] = []
+  let pids : Map[Int32, Unit] = Map([])
+  let checksums : Map[String, String] = Map([])
+  for round in 1..<=2 {
+    for family in ["flat", "nested", "strings", "negative", "invalid"] {
+      for (count, retained_count) in [(1, 16384), (1024, 64)] {
+        let record = observe(
+          "_build/native/release/build/bench/regexp_sets_main/regexp_sets_main.exe",
+          family, count, retained_count,
+        )
+        guard record is { "pid": Number(pid, ..), "ack": ack, .. } else {
+          abort("memory PID absent")
+        }
+        assert_false(pids.contains(pid.to_int()))
+        pids.set(pid.to_int(), ())
+        let key = family +
+          ":" +
+          count.to_string() +
+          ":" +
+          retained_count.to_string()
+        match checksums.get(key) {
+          None => checksums.set(key, ack.stringify())
+          Some(previous) => assert_eq(previous, ack.stringify())
+        }
+        records.push({
+          "round": round,
+          "variant": "post-truncate",
+          "record": record,
+        })
+        @fs.write_file(
+          path,
+          (
+            {
+              "task": "P2-06.05",
+              "os": "Windows",
+              "records": records,
+              "distinct_pids": pids.length(),
+            } : Json).stringify(indent=2),
+        )
+        println(
+          "RegExp v memory round=\{round} family=\{family} count=\{count} results=\{retained_count}",
+        )
+      }
+    }
+    for family in ["flat", "nested"] {
+      let record = observe(
+        "_build/p2-06-05-pop-before/regexp_sets_main.exe", family, 1024, 64,
+      )
+      guard record is { "pid": Number(pid, ..), .. } else {
+        abort("baseline PID absent")
+      }
+      assert_false(pids.contains(pid.to_int()))
+      pids.set(pid.to_int(), ())
+      records.push({
+        "round": round,
+        "variant": "pre-truncate",
+        "record": record,
+      })
+      @fs.write_file(
+        path,
+        (
+          {
+            "task": "P2-06.05",
+            "os": "Windows",
+            "records": records,
+            "distinct_pids": pids.length(),
+          } : Json).stringify(indent=2),
+      )
+    }
+  }
+  assert_eq(pids.length(), 24)
+  assert_eq(records.length(), 24)
+  @fs.write_file(
+    path,
+    (
+      {
+        "task": "P2-06.05",
+        "os": "Windows",
+        "distinct_pids": 24,
+        "records": records,
+        "boundary": "Source/fixture ready before OS baseline, acknowledged full retained validation handles, explicit release and original source input consumed after q. Five current grammar families/two sizes/two rounds plus retained pre-pop large flat/nested. Allocator residual/peak working set are not exact live-object, allocation or leak counts.",
+      } : Json).stringify(indent=2),
+  )
+  println("RegExp v memory distinct-pids=24 source-retained-through-q=true")
+}

@@ -44,6 +44,9 @@ pub(all) enum RegExpCode {
   DuplicateName
   InvalidModifiers
   InvalidProperty
+  InvalidUnicodeSet
+  InvalidClassString
+  InvalidStringNegation
 }
 
 #derive(Eq, @debug.Debug)

@@ -72,6 +72,9 @@ test "regexp Annex B braces escapes assertion quantifiers and class endpoints" {
     b"[]", b"[^]", b"[a-z]", b"[a-]", b"[-a]", b"[--a]", b"[a-b-c]", b"[\\b-\\t]",
     b"[\\d]", b"[\\uD800-\\uDFFF]", b"[\\x00-\\x7F]", b"[[\\]]",
   ]
+  let v_classes = [
+    b"[]", b"[^]", b"[a-z]", b"[\\b-\\t]", b"[\\d]", b"[\\uD800-\\uDFFF]", b"[\\x00-\\x7F]",
+  ]
   for pattern in classes {
     for flags in [0U, 32U] {
       assert_eq(
@@ -82,7 +85,11 @@ test "regexp Annex B braces escapes assertion quantifiers and class endpoints" {
     }
     assert_eq(
       check_pattern(pattern, 64U).status(),
-      @regexp.RegExpStatus::Unsupported,
+      if v_classes.contains(pattern) {
+        @regexp.RegExpStatus::Valid
+      } else {
+        @regexp.RegExpStatus::Invalid
+      },
     )
   }
   for pattern in [b"[", b"[^", b"[a", b"[z-a]", b"[a--]", b"[\\"] {
@@ -95,7 +102,7 @@ test "regexp Annex B braces escapes assertion quantifiers and class endpoints" {
     }
   }
   println(
-    "regexp-basic Annex-B-pairs=\{legacy_only.length()} classes=\{classes.length()*2} v-pending=\{classes.length()}",
+    "regexp-basic Annex-B-pairs=\{legacy_only.length()} classes=\{classes.length()*2} v-classes=\{classes.length()}",
   )
 }
 

@@ -71,6 +71,7 @@ fn Engine::property_escape(
   start : Int32,
 ) -> Character raise Halt {
   let negative = self.read() == 80 // P; caller already consumed backslash
+  let mut may_strings = false
   if self.peek() != 123 {
     self.stop(InvalidProperty, start, self.cursor)
   }
@@ -106,10 +107,11 @@ fn Engine::property_escape(
     let roles = self.property_roles(name)
     if (roles & (8U | 32U)) == 0U {
       if (roles & 64U) != 0U && self.input.mode() == UnicodeSets && !negative {
-        self.stop(UnsupportedProperty, start, self.cursor)
+        may_strings = true
+      } else {
+        self.stop(InvalidProperty, start, self.cursor)
       }
-      self.stop(InvalidProperty, start, self.cursor)
     }
   }
-  { value: 0, is_set: true, }
+  Character::set(may_strings~)
 }

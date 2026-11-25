@@ -68,7 +68,11 @@ test "regexp property class endpoints legacy identities and string capability" {
     assert_eq(check_pattern(pattern, 32U).status(), @regexp.RegExpStatus::Valid)
     assert_eq(
       check_pattern(pattern, 64U).status(),
-      @regexp.RegExpStatus::Unsupported,
+      if pattern == b"[\\p{gc=Lu}-]" || pattern == b"[-\\p{scx=Latn}]" {
+        @regexp.RegExpStatus::Invalid
+      } else {
+        @regexp.RegExpStatus::Valid
+      },
     )
   }
   for pattern in [b"[a-\\p{L}]", b"[\\p{L}-z]", b"[\\P{ASCII}-\\p{ASCII}]"] {
@@ -88,10 +92,7 @@ test "regexp property class endpoints legacy identities and string capability" {
       check_pattern(pattern, 32U).status(),
       @regexp.RegExpStatus::Invalid,
     )
-    assert_eq(
-      check_pattern(pattern, 64U).status(),
-      @regexp.RegExpStatus::Unsupported,
-    )
+    assert_eq(check_pattern(pattern, 64U).status(), @regexp.RegExpStatus::Valid)
   }
   for
     pattern in [b"\\P{Basic_Emoji}", b"\\P{RGI_Emoji}", b"\\p{Basic_Emoji=Yes}"] {

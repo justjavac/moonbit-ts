@@ -1,0 +1,79 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+fn digest(output : String) -> String {
+  for line in output.split("\n") {
+    let text = line.trim().to_owned()
+    if text.length() == 64 &&
+      text.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      return text.to_lower()
+    }
+  }
+  abort("SHA256 output absent")
+}
+
+///|
+async fn main {
+  let (directory, variant, report, keep_profile) = match @env.args()[1:] {
+    [report] =>
+      (
+        "_build/p2-06-05-pop-before", "pre-truncate scalar ClassFrame pop boxing",
+        report, false,
+      )
+    [directory, variant, report] => (directory, variant, report, true)
+    _ => abort("retain_set_pop_before [new-directory variant] <new-report>")
+  }
+  assert_true(directory.has_prefix("_build/"))
+  assert_false(@fs.exists(directory))
+  assert_false(@fs.exists(report))
+  @fs.mkdir(directory, recursive=true)
+  let records : Array[Json] = []
+  let paths = [
+    (
+      "_build/native/release/build/bench/regexp_sets_main/regexp_sets_main.c",
+      directory + "/regexp_sets_main.c",
+    ),
+    (
+      "_build/native/release/build/bench/regexp_sets_main/regexp_sets_main.exe",
+      directory + "/regexp_sets_main.exe",
+    ),
+  ]
+  if keep_profile {
+    paths.push(
+      (
+        "tools/profile_regexp_set_pop.mbtx",
+        directory + "/profile-regexp-set-pop.mbtx",
+      ),
+    )
+  }
+  for (path, destination) in paths {
+    let bytes = @fs.read_file(path).binary()
+    let original = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+    original.check()
+    let sha = digest(original.stdout())
+    @fs.write_file(destination, bytes, create_mode=CreateNew)
+    let copied = @shell.Cmd("certutil.exe", ["-hashfile", destination, "SHA256"]).output()
+    copied.check()
+    assert_eq(digest(copied.stdout()), sha)
+    records.push({
+      "source": path,
+      "retained": destination,
+      "bytes": bytes.length(),
+      "sha256": sha,
+      "identical": true,
+    })
+  }
+  @fs.write_file(
+    report,
+    ({ "task": "P2-06.05", "variant": variant, "records": records } : Json).stringify(
+      indent=2,
+    ),
+    create_mode=CreateNew,
+  )
+  println("Retained actual " + variant + " artifacts with equal SHA")
+}

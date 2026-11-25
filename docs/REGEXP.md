@@ -54,7 +54,7 @@ validate(
 ) -> RegExpValidation raise RegExpInputError
 ```
 
-三个资源限额由调用者明确提供。公开结果持有input、Valid/Invalid/Limited/Unsupported状态、诊断、实际work、capture count与peak depth；`RegExpValidation::input/status/diagnostics/work/captures/peak_depth`由regexp包拥有，facade转出并提供`validate_regexp`。Unsupported是逐项实施时的能力状态，不能被消费者当成Valid或语法错误。.03已关闭命名组/引用的Unsupported路径；.04源码已实现表69/70的全部精确GC/script/binary属性，规则与验收状态见[REGEXP_PROPERTIES.md](REGEXP_PROPERTIES.md)。v字符串属性与v classes继续在.05关闭，完整validator验收时移除该临时状态。parser接入.07才提供当前剩余预算并把实际work计入Context::charge。
+三个资源限额由调用者明确提供。公开结果持有input、Valid/Invalid/Limited/Unsupported状态、诊断、实际work、capture count与peak depth；`RegExpValidation::input/status/diagnostics/work/captures/peak_depth`由regexp包拥有，facade转出并提供`validate_regexp`。Unsupported是逐项实施时的能力状态，不能被消费者当成Valid或语法错误。.03/.04命名与精确属性已验收；.05源码已实现v strings/classes并关闭相应Unsupported路径，当前验收状态见[REGEXP_SETS.md](REGEXP_SETS.md)。完整validator验收时移除该临时状态；parser接入.07才提供当前剩余预算并把实际work计入Context::charge。
 
 每个读取pass、UTF-16 pending unit、栈动作、reference处理、名字与属性比较都收费。前向capture预扫描和完整grammar校验分别计算成本；验证不会展开巨大quantifier、执行pattern或为每个字符分配通用AST节点。输入/栈/记录的实际C表示、容量与动态分配需由原件测量证明。
 

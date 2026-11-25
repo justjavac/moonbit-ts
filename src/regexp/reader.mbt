@@ -3,6 +3,17 @@
 priv struct Character {
   value : Int32
   is_set : Bool
+  may_strings : Bool
+}
+
+///|
+fn Character::scalar(value : Int32) -> Character {
+  { value, is_set: false, may_strings: false, }
+}
+
+///|
+fn Character::set(may_strings~ : Bool = false) -> Character {
+  { value: 0, is_set: true, may_strings, }
 }
 
 ///|

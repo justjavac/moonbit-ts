@@ -1,0 +1,179 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+async fn record(
+  path : String,
+  program : String,
+  arguments : Array[String],
+) -> String {
+  assert_false(@fs.exists(path))
+  let output = @shell.Cmd(program, arguments).output(
+    max_output_bytes=64 * 1024 * 1024,
+  )
+  let command = [program, ..arguments]
+  @fs.write_file(
+    path,
+    (
+      {
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  output.check()
+  output.stdout()
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [executable, path, prefix] else {
+    abort("verify_regexp_sets <native-oracle-probe> <cases.json> <new-prefix>")
+  }
+  assert_false(@fs.exists(prefix + "-oracle.json"))
+  guard @json.parse(@fs.read_file(path).text()) is { "cases": Array(cases), .. } else {
+    abort("normative cases absent")
+  }
+  let native_output = record(prefix + "-native-command.json", executable, [
+    "oracle", path,
+  ])
+  guard @json.parse(native_output) is { "records": Array(native), .. } else {
+    abort("native records absent")
+  }
+  let expression =
+    #|const fs = require('node:fs');
+    #|const input = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+    #|let supports_v = false; try { new RegExp('', 'v'); supports_v = true; } catch {}
+    #|const records = input.cases.map((entry, index) => {
+    #|  let accepted = false, error = null;
+    #|  try { new RegExp(entry.pattern, entry.flags === 64 ? 'v' : entry.flags === 32 ? 'u' : ''); accepted = true; }
+    #|  catch (failure) { error = { name: failure.name, message: failure.message }; }
+    #|  return { index, accepted, error };
+    #|});
+    #|process.stdout.write(JSON.stringify({ node: process.version, v8: process.versions.v8, unicode: process.versions.unicode, supports_v, records }));
+  let engine_output = record(prefix + "-engine-command.json", "node", [
+    "-e", expression, path,
+  ])
+  guard @json.parse(engine_output)
+    is { "records": Array(engine), "supports_v": support, .. } else {
+    abort("VM records absent")
+  }
+  assert_eq(native.length(), cases.length())
+  assert_eq(engine.length(), cases.length())
+  let failures : Array[Json] = []
+  let records : Array[Json] = []
+  let mut matched = 0
+  let mut vm_matched = 0
+  let mut vm_required = 0
+  let mut spans = 0
+  for index, entry in cases {
+    guard entry
+      is {
+        "expected_native": String(expected),
+        "expected_captures": captures,
+        "expected_source_bytes": bytes,
+        "expected_peak_depth": expected_peak,
+        "expected_diagnostic": expected_diagnostic,
+        "syntax_acceptance": syntax,
+        ..
+      } else {
+      abort("normative metadata absent")
+    }
+    guard native[index]
+      is {
+        "status": String(status),
+        "captures": actual_captures,
+        "source_bytes": actual_bytes,
+        "peak_depth": peak,
+        "diagnostics": Array(diagnostics),
+        ..
+      } else {
+      abort("native metadata absent")
+    }
+    let cardinality = if expected == "Valid" {
+      diagnostics.is_empty()
+    } else {
+      diagnostics.length() == 1
+    }
+    let exact_span = if expected_diagnostic is Null {
+      true
+    } else {
+      spans += 1
+      diagnostics.length() == 1 && diagnostics[0] == expected_diagnostic
+    }
+    let peak_matches = expected_peak is Null || expected_peak == peak
+    let bounded = diagnostics.all(issue => {
+      match (issue, bytes) {
+        (
+          { "start": Number(start, ..), "end": Number(end, ..), .. },
+          Number(size, ..),
+        ) => start >= 0.0 && start <= end && end <= size
+        _ => false
+      }
+    })
+    let valid = expected == status &&
+      captures == actual_captures &&
+      bytes == actual_bytes &&
+      cardinality &&
+      exact_span &&
+      peak_matches &&
+      bounded
+    if valid {
+      matched += 1
+    }
+    guard engine[index] is { "accepted": accepted, .. } else {
+      abort("VM acceptance absent")
+    }
+    let required = support is True
+    let vm_matches = accepted == syntax
+    if required {
+      vm_required += 1
+      if vm_matches {
+        vm_matched += 1
+      }
+    }
+    if !valid || (required && !vm_matches) {
+      failures.push({
+        "index": index,
+        "case": entry,
+        "native": native[index],
+        "engine": engine[index],
+        "native_matched": valid,
+        "vm_matched": vm_matches,
+      })
+    }
+    records.push({
+      "index": index,
+      "native_matched": valid,
+      "vm_required": required,
+      "vm_matched": vm_matches,
+    })
+  }
+  @fs.write_file(
+    prefix + "-oracle.json",
+    (
+      {
+        "task": "P2-06.05",
+        "cases": cases.length(),
+        "native_matches": matched,
+        "vm_required": vm_required,
+        "vm_matches": vm_matched,
+        "exact_root_negation_spans": spans,
+        "failures": failures,
+        "records": records,
+        "boundary": "Native decisions/captures/valid peak/source bytes/registered exact root-negation spans and all bounded diagnostic coordinates checked against independent grammar/boolean model. VM new RegExp is compile only, v support is separately probed; no VM-derived expectations or regexp matching performance.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "regexp-set oracle native=\{matched}/\{cases.length()} VM=\{vm_matched}/\{vm_required} exact-spans=\{spans} failures=\{failures.length()}",
+  )
+  assert_eq(matched, cases.length())
+  assert_eq(vm_matched, vm_required)
+}

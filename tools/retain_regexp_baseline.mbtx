@@ -1,0 +1,85 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+fn digest(text : String) -> String {
+  for line in text.split("\n") {
+    let value = line.trim().to_owned()
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F')) {
+      return value.to_lower()
+    }
+  }
+  abort("SHA256 output missing")
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [manifest, directory, report] else {
+    abort(
+      "retain_regexp_baseline <accepted-hashes> <new-directory> <new-report>",
+    )
+  }
+  assert_false(@fs.exists(directory))
+  assert_false(@fs.exists(report))
+  guard @json.parse(@fs.read_file(manifest).text()) is Array(files) else {
+    abort("accepted fingerprints missing")
+  }
+  @fs.mkdir(directory, recursive=true)
+  let records : Array[Json] = []
+  for entry in files {
+    guard entry
+      is {
+        "path": String(path),
+        "bytes": Number(size, ..),
+        "sha256": String(expected),
+        ..
+      } else {
+      abort("fingerprint fields missing")
+    }
+    if !(path.contains(
+        "_build/native/release/build/bench/regexp_captures_main/",
+      ) ||
+      path.contains("_build/native/release/build/bench/regexp_properties_main/")) ||
+      !(path.has_suffix(".c") || path.has_suffix(".exe")) {
+      continue
+    }
+    let content = @fs.read_file(path).binary()
+    assert_eq(content.length().to_double(), size)
+    let original = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+    original.check()
+    assert_eq(digest(original.stdout()), expected)
+    let components = path.split("/").to_array()
+    let destination = directory +
+      "/" +
+      components[components.length() - 1].to_owned()
+    @fs.write_file(destination, content, create_mode=CreateNew)
+    let copied = @shell.Cmd("certutil.exe", ["-hashfile", destination, "SHA256"]).output()
+    copied.check()
+    assert_eq(digest(copied.stdout()), expected)
+    records.push({
+      "source": path,
+      "retained": destination,
+      "bytes": size,
+      "sha256": expected,
+      "identical": true,
+    })
+  }
+  assert_eq(records.length(), 4)
+  @fs.write_file(
+    report,
+    (
+      {
+        "baseline": "510bbc7",
+        "task": "P2-06.05",
+        "accepted_manifest": manifest,
+        "records": records,
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println("Retained four accepted native C/EXE artifacts with exact SHA")
+}

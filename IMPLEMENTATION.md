@@ -376,7 +376,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2前37/47子项及P2-01～P2-05父项DONE，下一P2-06.05。P2-06.04全部精确Unicode属性已通过808双模式、51101独立cases、30完整C、33600samples/32PID/748SHA及7200交错plain样本最终复核，ADR-0009 Accepted。继续按REGEXP合同完成v sets/strings的MayContainStrings与.06/.07；完整JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
+P0原型、Windows G0/G1与P1全项已验收；P2前38/47子项及P2-01～P2-05父项DONE，下一P2-06.06。P2-06.05 v sets/strings/MayContainStrings已通过814双模式/24native链、15639独立cases/1371spans、31完整C、48000samples/160统计/24PID/1009当前SHA独立复核。轮次变慢、旧EXE替换与保留产物正式期均如实登记；继续完整validator/source恢复及parser接入.06/.07。完整JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
 
 
 
