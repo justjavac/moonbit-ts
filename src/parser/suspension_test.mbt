@@ -80,7 +80,7 @@ test "suspension diagnostics retain actual keyword expression duplicate and powe
       YieldInParameters,
       b"yield value",
     ),
-    (b"async function f(a,\\u0061){}", DuplicateParameter, b"\\u0061"),
+    (b"async function f(a=1,\\u0061){}", DuplicateParameter, b"\\u0061"),
     (b"async function f(){await value**2;}", InvalidExponentiation, b"**"),
     (
       b"async function f(){\\u0061wait value;}",
@@ -111,7 +111,7 @@ test "suspension diagnostics retain actual keyword expression duplicate and powe
       result.tree.validate()
     }
   }
-  let bytes = @utf8.encode("async function 函(𐐀,\\u{10400}){}")
+  let bytes = @utf8.encode("async function 函(𐐀=1,\\u{10400}){}")
   let result = @parser.parse(input(bytes), lang=JavaScript, source_type=Script)
   assert_eq(result.diagnostics().length(), 1)
   assert_eq(result.diagnostics()[0].code, DuplicateParameter)

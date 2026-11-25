@@ -57,7 +57,7 @@ fn empty_tree(
 /// and own expression-name/parameter/body Await/Yield permissions. Async prefix
 /// forbids intervening line terminators. Await is unary; Yield is assignment-level
 /// with nullable/delegated operands and newline/NoIn rules. Async/generator lists
-/// always reject canonical duplicates, and parameter expression islands reject
+/// reject canonical duplicates when strict or non-simple, and parameter expression islands reject
 /// Await/Yield while nested function/arrow boundaries keep their own obligations.
 /// Object methods/get/set use unique parameters, distinct async/generator frames
 /// and lexical HomeObject: super properties are allowed, direct super calls are

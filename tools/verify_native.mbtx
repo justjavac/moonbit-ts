@@ -41,7 +41,7 @@ async fn main {
   let commands = [
     ["fmt"],
     ["check", "--target", "native", "--deny-warn"],
-    ["test", "--target", "native"],
+    ["test", "--target", "native", "--deny-warn"],
     ["test", "--target", "native", "--deny-warn", "tools/analyze_coverage.mbtx"],
     ["build", "--release", "--target", "native"],
     ["info"],
@@ -95,6 +95,9 @@ async fn main {
       "tools/generate_regexp_validation_cases.mbtx", "tools/verify_regexp_validation.mbtx",
       "tools/retain_regexp_parser_before.mbtx", "tools/generate_regexp_literal_cases.mbtx",
       "tools/verify_regexp_literals.mbtx", "tools/capture_regexp_literal_checkpoint.mbtx",
+      "tools/capture_js_local_rules.mbtx", "tools/probe_js_early_errors.mbtx", "tools/probe_js_eager_reference.mbtx",
+      "tools/retain_task_baseline.mbtx", "tools/verify_js_local_rules.mbtx", "tools/audit_js_local_rules_c.mbtx",
+      "tools/collect_js_local_rules.mbtx", "tools/review_js_local_rules.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",
@@ -168,9 +171,34 @@ async fn main {
     ],
   ]
   let results : Array[CheckResult] = []
+  let mut completed_debug : CheckResult? = None
   @fs.mkdir("_build", recursive=true, allow_exist=true)
   match @env.args()[1:] {
     [] => ()
+    ["--reuse-completed-debug", debug_path] => {
+      guard @json.parse(@fs.read_file(debug_path).text())
+        is {
+          "command": Array(arguments),
+          "exit_code": Number(0.0, ..),
+          "stdout": String(stdout),
+          "stderr": String(stderr),
+          ..
+        } else {
+        abort("successful completed native debug command required")
+      }
+      let actual = json_arguments(arguments)
+      assert_eq(actual, ["moon", ..bounded(commands[2])])
+      assert_true(
+        stdout.contains("Total tests: ") && stdout.contains(", failed: 0."),
+      )
+      completed_debug = Some({
+        command: actual[1:].to_owned(),
+        exit_code: 0,
+        stdout,
+        stderr,
+        origin: Some(debug_path),
+      })
+    }
     ["--resume-sequence", sequence_path] => {
       guard @json.parse(@fs.read_file(sequence_path).text()) is Array(entries) &&
         entries.length() > 0 &&
@@ -270,11 +298,23 @@ async fn main {
     }
     _ =>
       abort(
-        "verify_native [--resume-debug <executed-debug-command.json> | --resume-sequence <executed-sequence.json>]",
+        "verify_native [--reuse-completed-debug <executed-debug-command.json> | --resume-debug <executed-debug-command.json> | --resume-sequence <executed-sequence.json>]",
       )
   }
   for index in results.length()..<commands.length() {
     let arguments = bounded(commands[index])
+    if index == 2 && completed_debug is Some(entry) {
+      assert_eq(entry.command, arguments)
+      results.push(entry)
+      @fs.write_file(
+        "_build/native-verification.json",
+        @json.to_json(results).stringify(indent=2),
+      )
+      println(
+        "Reused actually completed native debug tests from \{entry.origin.unwrap()}",
+      )
+      continue
+    }
     println("Running moon \{@json.to_json(arguments).stringify()}")
     let output = @shell.Cmd("moon", arguments).output()
     let code = output.exit_code()

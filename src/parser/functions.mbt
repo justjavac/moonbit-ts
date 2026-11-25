@@ -169,12 +169,7 @@ fn Context::function(
   if self.strict && name is Some(name) && self.builder.kind(name) == Identifier {
     self.strict_binding_name(name_token)
   }
-  self.validate_formals(
-    parameters,
-    parameter_base,
-    body.id,
-    unique=is_async || is_generator,
-  )
+  self.validate_formals(parameters, parameter_base, body.id, unique=false)
   self.parameter_scratch.truncate(parameter_base)
   self.restore_frame(frame)
   self.labels.truncate(label_length)

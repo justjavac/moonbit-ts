@@ -45,6 +45,7 @@ fn main raise {
     ["controls", .. args] => ("controls", args)
     ["clauses", .. args] => ("clauses", args)
     ["directives", .. args] => ("directives", args)
+    ["local-parameters", .. args] => ("local-parameters", args)
     ["all-statements", .. args] => ("all-statements", args)
     ["patterns", .. args] => ("patterns", args)
     ["functions", .. args] => ("functions", args)
@@ -81,6 +82,7 @@ fn main raise {
       "controls" => @frontend.control_corpus(groups).unwrap()
       "clauses" => @frontend.clause_corpus(groups).unwrap()
       "directives" => @frontend.directive_corpus(groups).unwrap()
+      "local-parameters" => @frontend.local_parameter_corpus(groups).unwrap()
       "all-statements" => @frontend.statement_all_corpus(groups).unwrap()
       "patterns" => @frontend.pattern_corpus(groups).unwrap()
       "functions" => @frontend.function_corpus(groups).unwrap()
@@ -108,7 +110,7 @@ fn main raise {
       file_id=@ts.FileId::from_index(0).unwrap(),
     )
     let source_type : @ts.SourceType = if mode
-      is ("directives" | "all-statements") {
+      is ("directives" | "all-statements" | "local-parameters") {
       Script
     } else {
       Module
@@ -155,7 +157,7 @@ fn main raise {
   }
   guard args is [groups, comments, tokens, samples] else {
     abort(
-      "usage: frontend_main [primary|operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|all-statements|patterns|functions|arrows|suspension|methods|heads] <groups> <collect|skip> <on|off> <samples>",
+      "usage: frontend_main [primary|operators|postfix|collections|templates|assignments|expressions|statements|declarations|controls|clauses|directives|local-parameters|all-statements|patterns|functions|arrows|suspension|methods|heads] <groups> <collect|skip> <on|off> <samples>",
     )
   }
   let groups = @string.parse_int(groups)
@@ -186,6 +188,7 @@ fn main raise {
     "controls" => @frontend.control_corpus(groups).unwrap()
     "clauses" => @frontend.clause_corpus(groups).unwrap()
     "directives" => @frontend.directive_corpus(groups).unwrap()
+    "local-parameters" => @frontend.local_parameter_corpus(groups).unwrap()
     "all-statements" => @frontend.statement_all_corpus(groups).unwrap()
     "patterns" => @frontend.pattern_corpus(groups).unwrap()
     "functions" => @frontend.function_corpus(groups).unwrap()
@@ -209,7 +212,7 @@ fn main raise {
   }
   let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
   let source_type : @ts.SourceType = if mode
-    is ("directives" | "all-statements") {
+    is ("directives" | "all-statements" | "local-parameters") {
     Script
   } else {
     Module
@@ -261,6 +264,7 @@ fn main raise {
     "controls" => 53
     "clauses" => 60
     "directives" => 71
+    "local-parameters" => 239
     "all-statements" => 258
     "patterns" => 87
     "functions" => 320
@@ -356,6 +360,8 @@ fn main raise {
       "clauses" => "p2-02-04-native-clause-jump-parser-and-printer-not-full-js"
       "directives" =>
         "p2-02-05-native-Script-directive-parser-and-printer-not-full-js"
+      "local-parameters" =>
+        "p2-07-01-native-Script-local-parameter-parser-and-printer"
       "all-statements" =>
         "p2-02-06-native-combined-Script-statement-parser-and-printer-not-full-js"
       "patterns" =>

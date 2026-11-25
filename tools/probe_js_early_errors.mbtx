@@ -1,0 +1,343 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8",
+}
+----
+
+///|
+fn field(value : Json, key : String) -> Json raise {
+  guard value is Object(fields) && fields.get(key) is Some(result) else {
+    fail("missing field " + key)
+  }
+  result
+}
+
+///|
+fn text(value : Json) -> String raise {
+  guard value is String(result) else { fail("string missing") }
+  result
+}
+
+///|
+fn array(value : Json) -> Array[Json] raise {
+  guard value is Array(result) else { fail("array missing") }
+  result
+}
+
+///|
+async fn record(
+  path : String,
+  program : String,
+  arguments : Array[String],
+) -> Json {
+  assert_false(@fs.exists(path))
+  let output = @shell.Cmd(program, arguments).output(
+    max_output_bytes=128 * 1024 * 1024,
+  )
+  let command : Array[String] = [program, ..arguments]
+  @fs.write_file(
+    path,
+    (
+      {
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  output.check()
+  @json.parse(output.stdout())
+}
+
+///|
+fn strict_name(name : String) -> Bool {
+  name is ("eval" | "arguments" | "let" | "yield" | "implements" | "static")
+}
+
+///|
+fn reserved(name : String) -> Bool {
+  name is ("enum" | "if")
+}
+
+///|
+fn permitted(
+  name : String,
+  role : String,
+  strict : Bool,
+  in_module : Bool,
+) -> Bool {
+  if role
+    is ("member-name"
+    | "property-name"
+    | "method-name"
+    | "class-method-name"
+    | "import-name"
+    | "export-name") {
+    return true
+  }
+  let reference = !reserved(name) &&
+    !(strict && name is ("let" | "yield" | "implements" | "static")) &&
+    !(in_module && name == "await")
+  if role is ("reference" | "label" | "shorthand") {
+    return reference
+  }
+  let binding = reference && !(strict && name is ("eval" | "arguments"))
+  match role {
+    "let-binding" | "destruct-let" => binding && name != "let"
+    "async-parameter" => binding && name != "await"
+    "generator-parameter" => binding && name != "yield"
+    "class-binding" | "late-parameter" =>
+      !reserved(name) && !strict_name(name) && !(in_module && name == "await")
+    _ => binding
+  }
+}
+
+///|
+fn source(role : String, spelling : String) -> String {
+  match role {
+    "var-binding" => "var " + spelling + "=1;"
+    "let-binding" => "let " + spelling + "=1;"
+    "destruct-var" => "var [" + spelling + "]=values;"
+    "destruct-let" => "let {x:" + spelling + "}=values;"
+    "parameter" => "function f(" + spelling + "){}"
+    "late-parameter" => "function f(" + spelling + "){\"use strict\";}"
+    "async-parameter" => "async function f(" + spelling + "){}"
+    "generator-parameter" => "function* f(" + spelling + "){}"
+    "arrow-parameter" => "const f=(" + spelling + ")=>0;"
+    "catch-binding" => "try{}catch(" + spelling + "){}"
+    "for-binding" => "for(var " + spelling + " in values){}"
+    "for-target" => "for(" + spelling + " in values){}"
+    "class-binding" => "class " + spelling + "{}"
+    "reference" => spelling + ";"
+    "label" => spelling + ":;"
+    "member-name" => "value." + spelling + ";"
+    "property-name" => "({" + spelling + ":0});"
+    "method-name" => "({" + spelling + "(){}});"
+    "class-method-name" => "class C{" + spelling + "(){}}"
+    "shorthand" => "({" + spelling + "});"
+    "import-binding" => "import {original as " + spelling + "} from 'm';"
+    "import-name" => "import {" + spelling + " as local} from 'm';"
+    "export-name" => "export {" + spelling + " as exposed} from 'm';"
+    _ => abort("unknown role")
+  }
+}
+
+///|
+fn add_case(
+  cases : Array[Json],
+  body : String,
+  rule : String,
+  goal : String,
+  strict : Bool,
+  valid : Bool,
+) -> Unit {
+  let source = "/*π😀*/" +
+    (if strict { "\"use strict\";" } else { "" }) +
+    body +
+    "\nlet tail=1;"
+  let index = cases.length()
+  cases.push({
+    "source": source,
+    "source_type": goal,
+    "rule": rule,
+    "expected_accepted": valid,
+    "comments": index % 2 == 0,
+    "tokens": index % 3 != 0,
+    "preserve_parens": index % 2 != 0,
+  })
+}
+
+///|
+fn cases() -> Array[Json] {
+  let cases : Array[Json] = []
+  let names : Array[(String, String)] = [
+    ("eval", "eval"),
+    ("arguments", "arguments"),
+    ("let", "let"),
+    ("yield", "yield"),
+    ("await", "await"),
+    ("implements", "implements"),
+    ("static", "static"),
+    ("enum", "enum"),
+    ("if", "if"),
+    ("async", "async"),
+    ("constructor", "constructor"),
+    ("π", "π"),
+    ("eval", "e\\u0076al"),
+    ("arguments", "arg\\u0075ments"),
+    ("yield", "y\\u0069eld"),
+    ("await", "a\\u0077ait"),
+    ("let", "l\\u0065t"),
+    ("if", "i\\u0066"),
+  ]
+  for goal in ["Module", "Script", "CommonJs"] {
+    for directive in [false, true] {
+      let strict = goal == "Module" || directive
+      for (name, spelling) in names {
+        for
+          role in [
+            "var-binding", "let-binding", "destruct-var", "destruct-let", "parameter",
+            "late-parameter", "async-parameter", "generator-parameter", "arrow-parameter",
+            "catch-binding", "for-binding", "for-target", "class-binding", "reference",
+            "label", "member-name", "property-name", "method-name", "class-method-name",
+            "shorthand", "import-binding", "import-name", "export-name",
+          ] {
+          let module_only = role
+            is ("import-binding" | "import-name" | "export-name")
+          let valid = (!module_only || goal == "Module") &&
+            permitted(name, role, strict, goal == "Module")
+          add_case(
+            cases,
+            source(role, spelling),
+            role + ":" + spelling,
+            goal,
+            directive,
+            valid,
+          )
+        }
+      }
+    }
+    for
+      (body, valid_sloppy, valid_module) in [
+        ("function* yield(){}", true, false),
+        ("const f=function* yield(){};", false, false),
+        ("async function await(){}", true, false),
+        ("const f=async function await(){};", false, false),
+        ("function* outer(){function yield(){}}", false, false),
+        ("async function outer(){function await(){}}", false, false),
+        ("async function outer(){const f=function await(){};}", true, false),
+        ("function* outer(){const f=function yield(){};}", true, false),
+        ("function f(a,a){}", true, false),
+        ("function f(a,a){'use\\x20strict';}", true, false),
+        ("function f(a,a){'use strict';}", false, false),
+        ("function* f(a,a){}", true, false),
+        ("async function f(a,a){}", true, false),
+        ("async function* f(a,a){}", true, false),
+        ("const f=function*(a,a){};", true, false),
+        ("const f=async function(a,a){};", true, false),
+        ("const f=async function*(a,a){};", true, false),
+        ("function* f(a,\\u0061){}", true, false),
+        ("async function f(a,\\u0061){}", true, false),
+        ("async function* f(a,\\u0061){}", true, false),
+        ("function* f([a],a){}", false, false),
+        ("async function f(a=1,a){}", false, false),
+        ("async function* f(a,a){'use strict';}", false, false),
+        ("({m(a,a){}});", false, false),
+        ("class C{m(a,a){}}", false, false),
+        ("(a,a)=>0;", false, false),
+        ("function f(a='\\1'){}", true, false),
+        ("function f(a=077){}", true, false),
+        ("function f(){'\\1';'use strict';}", false, false),
+        ("function f(a=1){'use strict';}", false, false),
+        ("class C{x=()=>arguments;}", false, false),
+        ("class C{x=function(){return arguments;};}", true, true),
+        ("class C{x=()=>((arguments));}", false, false),
+        ("async function f(){const g=()=>await;}", true, false),
+        ("function* f(){const g=()=>yield;}", true, false),
+      ] {
+      add_case(
+        cases,
+        body,
+        "boundary:" + body,
+        goal,
+        false,
+        if goal == "Module" {
+          valid_module
+        } else {
+          valid_sloppy
+        },
+      )
+    }
+  }
+  cases
+}
+
+///|
+/// Probe local rules against whole-source native ownership records and compile-only VM goals.
+async fn main {
+  guard @env.args()[1:] is [native, prefix] else {
+    abort("probe_js_early_errors <native-source-probe> <new-prefix>")
+  }
+  let cases = cases()
+  let registry = prefix + "-cases.json"
+  assert_false(@fs.exists(registry))
+  @fs.write_file(
+    registry,
+    ({ "task": "P2-07.01", "cases": cases } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  let native_result = record(prefix + "-native-command.json", native, [
+    "oracle", registry,
+  ])
+  let javascript =
+    #|const fs=require('node:fs'),vm=require('node:vm');
+    #|const rows=JSON.parse(fs.readFileSync(process.argv[1],'utf8')).cases.map((c,index)=>{
+    #|  try {
+    #|    if(c.source_type==='Module')new vm.SourceTextModule(c.source);
+    #|    else if(c.source_type==='CommonJs')vm.compileFunction(c.source,[]);
+    #|    else new vm.Script(c.source);
+    #|    return {index,accepted:true};
+    #|  } catch(e) {return {index,accepted:false,message:e.message};}
+    #|});
+    #|console.log(JSON.stringify({node:process.version,v8:process.versions.v8,exec_path:process.execPath,unicode:process.versions.unicode,records:rows}));
+  let engine = record(prefix + "-engine-command.json", "node", [
+    "--no-lazy", "--experimental-vm-modules", "-e", javascript, registry,
+  ])
+  let native_rows = array(field(native_result, "records"))
+  let engine_rows = array(field(engine, "records"))
+  assert_eq(native_rows.length(), cases.length())
+  assert_eq(engine_rows.length(), cases.length())
+  let differences : Array[Json] = []
+  let mut native_matches = 0
+  let mut engine_matches = 0
+  for index, entry in cases {
+    let actual = native_rows[index]
+    assert_eq(field(actual, "index"), @json.to_json(index))
+    assert_eq(field(actual, "file_id"), @json.to_json(index))
+    assert_eq(field(actual, "generation"), "91")
+    assert_eq(field(actual, "revision_generation"), "92")
+    assert_eq(
+      field(actual, "source_bytes"),
+      @json.to_json(@utf8.encode(text(field(entry, "source"))).length()),
+    )
+    let expected = field(entry, "expected_accepted")
+    let native_accepted = @json.to_json(field(actual, "has_errors") is False)
+    let reference = field(engine_rows[index], "accepted")
+    if native_accepted == expected {
+      native_matches += 1
+    }
+    if reference == expected {
+      engine_matches += 1
+    }
+    if native_accepted != expected || reference != expected {
+      differences.push({
+        "index": index,
+        "case": entry,
+        "native": actual,
+        "engine": engine_rows[index],
+      })
+    }
+  }
+  @fs.write_file(
+    prefix + "-probe.json",
+    (
+      {
+        "task": "P2-07.01",
+        "cases": cases.length(),
+        "native_matches": native_matches,
+        "engine_matches": engine_matches,
+        "differences": differences,
+        "node": field(engine, "node"),
+        "v8": field(engine, "v8"),
+        "unicode": field(engine, "unicode"),
+        "native_probe_provenance": "P2-06.07 owning whole-source probe reused without relabeling its output",
+        "boundary": "Independent local role/context expectations. Raw escaped spellings, automatic/explicit strict, three goals, inherited versus own Await/Yield name frames and class arguments boundaries. VM only constructs Script/Module or compiles CommonJS function body. Probe differences are preserved; neither model nor product acceptance is certified by this exploratory run.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "Local obligations probe cases=\{cases.length()} native=\{native_matches} engine=\{engine_matches} differences=\{differences.length()}",
+  )
+}

@@ -51,6 +51,8 @@ pub fn head_resource_corpus(Int32) -> Bytes?
 
 pub fn import_corpus(Int32) -> Bytes?
 
+pub fn local_parameter_corpus(Int32) -> Bytes?
+
 pub fn module_expression_corpus(Int32) -> Bytes?
 
 pub fn module_mixed_corpus(Int32, proposals? : Bool) -> Bytes?

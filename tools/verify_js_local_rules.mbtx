@@ -1,0 +1,122 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8",
+}
+----
+
+///|
+/// Verify current native results against unchanged normative cases and the retained eager VM output.
+async fn main {
+  guard @env.args()[1:] is [executable, registry, reference, prefix] else {
+    abort(
+      "verify_js_local_rules <native-probe> <cases.json> <eager-engine-command.json> <new-prefix>",
+    )
+  }
+  assert_false(@fs.exists(prefix + "-native-command.json"))
+  guard @json.parse(@fs.read_file(registry).text())
+    is { "cases": Array(cases), .. } else {
+    abort("cases absent")
+  }
+  guard @json.parse(@fs.read_file(reference).text())
+    is {
+      "exit_code": Number(0.0, ..),
+      "command": Array(engine_arguments),
+      "stdout": String(engine_output),
+      ..
+    } &&
+    @json.parse(engine_output) is { "records": Array(engine), .. } else {
+    abort("retained engine absent")
+  }
+  assert_true(engine_arguments.contains(@json.to_json("--no-lazy")))
+  let output = @shell.Cmd(executable, ["oracle", registry]).output(
+    max_output_bytes=64 * 1024 * 1024,
+  )
+  let command : Array[String] = [executable, "oracle", registry]
+  @fs.write_file(
+    prefix + "-native-command.json",
+    (
+      {
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  output.check()
+  guard @json.parse(output.stdout()) is { "records": Array(native), .. } else {
+    abort("native records absent")
+  }
+  assert_eq(native.length(), cases.length())
+  assert_eq(engine.length(), cases.length())
+  let failures : Array[Json] = []
+  let mut matches = 0
+  let mut diagnostics = 0
+  for index, entry in cases {
+    guard entry
+      is { "source": String(source), "expected_accepted": expected, .. } &&
+      native[index]
+      is {
+        "index": id,
+        "file_id": file_id,
+        "generation": generation,
+        "revision_generation": revision,
+        "source_bytes": bytes,
+        "has_errors": errors,
+        "diagnostics": Array(issues),
+        "retained_diagnostics": retained,
+        ..
+      } &&
+      engine[index] is { "index": engine_id, "accepted": engine_accepted, .. } else {
+      abort("complete local record absent")
+    }
+    assert_eq(id, @json.to_json(index))
+    assert_eq(engine_id, id)
+    assert_eq(file_id, id)
+    assert_eq(generation, "91")
+    assert_eq(revision, "92")
+    assert_eq(bytes, @json.to_json(@utf8.encode(source).length()))
+    assert_eq(retained, @json.to_json(issues.length()))
+    for issue in issues {
+      guard issue is { "start": Number(start, ..), "end": Number(end, ..), .. } else {
+        abort("source span absent")
+      }
+      assert_true(
+        start >= 0.0 &&
+        start <= end &&
+        end <= @utf8.encode(source).length().to_double(),
+      )
+      diagnostics += 1
+    }
+    let accepted = @json.to_json(errors is False)
+    if accepted == expected && engine_accepted == expected {
+      matches += 1
+    } else {
+      failures.push({
+        "index": index,
+        "case": entry,
+        "native": native[index],
+        "engine": engine[index],
+      })
+    }
+  }
+  @fs.write_file(
+    prefix + "-verification.json",
+    (
+      {
+        "task": "P2-07.01",
+        "cases": cases.length(),
+        "matches": matches,
+        "diagnostics_checked": diagnostics,
+        "failures": failures,
+        "reference": reference,
+        "boundary": "Current native whole-source/owning records and retained --no-lazy compile-only VM compared to the same independent normative inputs. Source bytes, FileId, revisions and every native diagnostic span checked; no VM input execution. Full stage, C, performance and G2 acceptance remain separate.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  assert_eq(failures.length(), 0)
+  println(
+    "Current local rules verified: cases=\{cases.length()} matches=\{matches} diagnostic spans=\{diagnostics}",
+  )
+}

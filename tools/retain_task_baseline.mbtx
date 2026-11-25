@@ -1,0 +1,95 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+async fn fingerprint(path : String) -> Json {
+  let output = @shell.Cmd("certutil.exe", ["-hashfile", path, "SHA256"]).output()
+  output.check()
+  let mut hash = ""
+  for line in output.stdout().split("\n") {
+    let value = line.trim().to_owned()
+    if value.length() == 64 &&
+      value.iter().all(c => c is ('a'..<='f' | 'A'..<='F' | '0'..<='9')) {
+      assert_eq(hash, "")
+      hash = value.to_lower()
+    }
+  }
+  assert_false(hash.is_empty())
+  {
+    "path": path,
+    "bytes": @fs.read_file(path).binary().length(),
+    "sha256": hash,
+  }
+}
+
+///|
+/// Retain immutable source and actual native bench artifacts before the next product edit.
+async fn main {
+  guard @env.args()[1:] is [task, prefix, .. names] && names.length() > 0 else {
+    abort("retain_task_baseline <task-id> <new-prefix> <native-bench-name>...")
+  }
+  assert_false(@fs.exists(prefix + ".json"))
+  let parts = prefix.split("/").to_array()
+  let directory = "_build/" + parts[parts.length() - 1].to_owned()
+  assert_false(@fs.exists(directory))
+  @fs.mkdir(directory, recursive=true)
+  let tracked = @shell.Cmd("git", [
+    "ls-files", "--cached", "--others", "--exclude-standard", "src", "moon.mod",
+    "toolchain.lock.json",
+  ]).output()
+  tracked.check()
+  let inputs : Array[Json] = []
+  for line in tracked.stdout().split("\n") {
+    let path = line.trim().to_owned()
+    if path != "" {
+      inputs.push(fingerprint(path))
+    }
+  }
+  let artifacts : Array[Json] = []
+  for name in names {
+    assert_true(name.iter().all(c => c is ('a'..<='z' | '0'..<='9' | '_')))
+    for suffix in [".c", ".exe"] {
+      let original = "_build/native/release/build/bench/" +
+        name +
+        "/" +
+        name +
+        suffix
+      let retained = directory + "/" + name + suffix
+      let before = fingerprint(original)
+      @fs.write_file(
+        retained,
+        @fs.read_file(original).binary(),
+        create_mode=CreateNew,
+      )
+      let after = fingerprint(retained)
+      guard before is { "bytes": bytes, "sha256": hash, .. } &&
+        after is { "bytes": copied_bytes, "sha256": copied_hash, .. } else {
+        abort("artifact fingerprint missing")
+      }
+      assert_eq(bytes, copied_bytes)
+      assert_eq(hash, copied_hash)
+      artifacts.push({ "original": before, "retained": after })
+    }
+  }
+  let revision = @shell.Cmd("git", ["rev-parse", "HEAD"]).output()
+  revision.check()
+  @fs.write_file(
+    prefix + ".json",
+    (
+      {
+        "task": task,
+        "baseline": revision.stdout().trim().to_owned(),
+        "directory": directory,
+        "source_inputs": inputs,
+        "artifacts": artifacts,
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "Retained baseline inputs=\{inputs.length()} native artifacts=\{artifacts.length()}",
+  )
+}

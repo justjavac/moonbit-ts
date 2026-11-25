@@ -1,7 +1,7 @@
 # moonbit-ts 详细实施方案
 
 > 更新：2026-11-25。约束：纯 MoonBit，编译器、CLI、测试与性能驱动使用 moon native。
-> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前40项及P2-01～P2-06父项。所有regexp literal接入已通过828双模式/106902完整literal/39302精确诊断、19968变异、35C/12ABI、19200samples/16PID/778SHA最终独立复核；下一P2-07.01。正式合同见docs/REGEXP.md及CAPTURES/PROPERTIES/SETS/INTEGRATION文档；实际状态以PROGRESS任务表为准，P3～P8进入前继续拆工作包。
+> 本文定义执行步骤；P0/P1与Windows G0/G1已验收，P2已拆47个必需子项并完成前41项及P2-01～P2-06父项。完整regexp/literal及strict/parameter/context局部义务通过；.01修正四种普通function的sloppy simple重复规则，832双模式/26native链、2589完整规范-VM-native、144存储、6ABI/8C、36000raw/6PID/738SHA独立验收。下一P2-07.02；正式合同见JS_EARLY_ERRORS及REGEXP相关文档，实际状态以PROGRESS任务表为准，P3～P8进入前继续拆工作包。
 
 ## 1. 这份方案如何使用
 
@@ -376,7 +376,7 @@ moon run --target native tools/progress.mbtx self-test
 
 ### 7.5 下一次实施的起点
 
-P0原型、Windows G0/G1与P1全项已验收；P2前40/47子项及P2-01～P2-06父项DONE，下一P2-07.01。所有regexp literal、共享预算/恢复/collector与owning及native验收已完成，见REGEXP_INTEGRATION与docs/evidence/P2-06.07.md。828双模式/26native链、106902完整literal/39302精确诊断、19968变异、35C/12ABI、19200raw/192统计/16PID/778SHA最终独立复核通过。全部失败与轮次/尾部/页面差异保留；完整JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
+P0原型、Windows G0/G1与P1全项已验收；P2前41/47子项及P2-01～P2-06父项DONE，下一P2-07.02。完整regexp/literal及strict/parameter/context局部义务完成，见REGEXP_INTEGRATION、JS_EARLY_ERRORS与docs/evidence/P2-07.01.md。832双模式/26native链、2589完整规范-VM-native、1858span、144存储、6ABI/8C、36000raw/6PID/738SHA独立复核通过；全部原始失败、版本差异、轮次/尾部/页面残留保留。完整JS、TS/project/typechecking/emit/cross-system按PROGRESS继续，goal active。
 
 
 

@@ -32,17 +32,15 @@ test "async generator await yield grammar survives all goals and retention modes
     b"async function* f(a=await x){}", b"function* f(a=yield 1){}", b"function* f([a=yield 1]){}",
     b"function* f({[yield x]:a}){}", b"async function* f(a=yield 1){}", b"async function f(await){}",
     b"function* f(yield){}", b"const f=async function await(){};", b"const f=function* yield(){};",
-    b"async function f(a,a){}", b"function* f(a,a){}", b"async function* f(a,a){}",
-    b"async function f(a,\\u0061){}", b"function* f([a],a){}", b"async function f(a=1){'use strict';}",
-    b"function* f({a}){'use strict';}", b"async function* f(...a){'use strict';}",
-    b"async function f(){const g=(a=await x)=>a;}", b"function* f(){const g=(a=yield 1)=>a;}",
-    b"async function f(){const g=({[await x]:a})=>a;}", b"function* f(){const g=({[yield x]:a})=>a;}",
-    b"async function f(){const g=([a=await x])=>a;}", b"function* f(){const g=([a=yield x])=>a;}",
-    b"const f=async (a=await x)=>a;", b"function* f(){const g=async (a=yield x)=>a;}",
-    b"async function f(){return await x**2;}", b"async function f(){await x=1;}",
-    b"function* f(){(yield x)=1;}", b"function* f(){return 1+yield 2;}", b"function* f(){return !yield 2;}",
-    b"async function f(){await;}", b"function* f(){yield*;}", b"function* f(){yield*\n;}",
-    b"function* f(){yield\n*values;}", b"function* f(){yield/* newline\n*/*values;}",
+    b"function* f([a],a){}", b"async function f(a=1){'use strict';}", b"function* f({a}){'use strict';}",
+    b"async function* f(...a){'use strict';}", b"async function f(){const g=(a=await x)=>a;}",
+    b"function* f(){const g=(a=yield 1)=>a;}", b"async function f(){const g=({[await x]:a})=>a;}",
+    b"function* f(){const g=({[yield x]:a})=>a;}", b"async function f(){const g=([a=await x])=>a;}",
+    b"function* f(){const g=([a=yield x])=>a;}", b"const f=async (a=await x)=>a;",
+    b"function* f(){const g=async (a=yield x)=>a;}", b"async function f(){return await x**2;}",
+    b"async function f(){await x=1;}", b"function* f(){(yield x)=1;}", b"function* f(){return 1+yield 2;}",
+    b"function* f(){return !yield 2;}", b"async function f(){await;}", b"function* f(){yield*;}",
+    b"function* f(){yield*\n;}", b"function* f(){yield\n*values;}", b"function* f(){yield/* newline\n*/*values;}",
     b"function* f(){yield**2;}", b"async function f(){\\u0061wait x;}", b"function* f(){\\u0079ield 1;}",
     b"\\u0061sync function f(){}", b"const f=async\nfunction(a){};", b"const f=async/* newline\n*/function(a){};",
     b"if(x)async function f(){}", b"if(x)function* f(){}", b"label:async function f(){}",
@@ -71,8 +69,8 @@ test "async generator await yield grammar survives all goals and retention modes
     }
   }
   assert_eq(valid.length(), 47)
-  assert_eq(invalid.length(), 57)
-  assert_eq(checks, 2496)
+  assert_eq(invalid.length(), 53)
+  assert_eq(checks, 2400)
 }
 
 ///|
@@ -80,6 +78,10 @@ test "module top level await and sloppy await yield identifiers have separate co
   let cases : Array[(Bytes, Bool, Bool)] = [
     (b"const x=await input;", false, true),
     (b"const x=await;", true, false),
+    (b"async function f(a,a){}", true, false),
+    (b"function* f(a,a){}", true, false),
+    (b"async function* f(a,a){}", true, false),
+    (b"async function f(a,\\u0061){}", true, false),
     (b"function* yield(){yield 1;}", true, false),
     (b"async function await(){return await input;}", true, false),
     (b"const f=async function yield(){return await input;};", true, false),
@@ -118,7 +120,7 @@ test "module top level await and sloppy await yield identifiers have separate co
       checks += verify_expression_modes(bytes, source_type~)
     }
   }
-  assert_eq(checks, 384)
+  assert_eq(checks, 480)
 }
 
 ///|

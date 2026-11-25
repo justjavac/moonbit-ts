@@ -13,7 +13,7 @@ test "suspension syntax errors preserve following anchors and earlier owning sna
   let invalid : Array[Bytes] = [
     b"async function f(a=await){}debugger;", b"function* f(){yield*;}debugger;",
     b"async function* f(a=yield){}debugger;", b"const f=async(x=await)=>{};debugger;",
-    b"function* f({[yield 1]:x}){}debugger;", b"async function f(a,a){}debugger;",
+    b"function* f({[yield 1]:x}){}debugger;", b"async function f(a=1,a){}debugger;",
     b"if(x)function* f(){}debugger;", b"async function f(){await x**2;}debugger;",
     b"function* f(){yield\n*values;}debugger;", b"async function f(){return await}debugger;",
   ]
@@ -108,7 +108,7 @@ test "suspension headers bodies and new operators obey native node work and dept
 }
 
 ///|
-test "simple async and generator headers always reject large canonical duplicate lists" {
+test "strict async and generator headers reject large canonical duplicate lists" {
   for (prefix, star) in [("async ", ""), ("", "*"), ("async ", "*")] {
     let text = StringBuilder()
     text.write_string("\{prefix}function\{star} f(p0")
@@ -119,7 +119,7 @@ test "simple async and generator headers always reject large canonical duplicate
     let result = @parser.parse(
       input(@utf8.encode(text.to_string())),
       lang=JavaScript,
-      source_type=Script,
+      source_type=Module,
       max_work=200000,
     )
     assert_eq(

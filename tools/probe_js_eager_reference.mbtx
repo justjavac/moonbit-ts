@@ -1,0 +1,99 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+/// Compare full eager compile-only parsing without running any input functions.
+async fn main {
+  guard @env.args()[1:] is [registry, previous_native, prefix] else {
+    abort(
+      "probe_js_eager_reference <cases.json> <previous-native-command.json> <new-prefix>",
+    )
+  }
+  assert_false(@fs.exists(prefix + "-command.json"))
+  guard @json.parse(@fs.read_file(registry).text())
+    is { "cases": Array(cases), .. } else {
+    abort("cases missing")
+  }
+  guard @json.parse(@fs.read_file(previous_native).text())
+    is { "exit_code": Number(0.0, ..), "stdout": String(previous), .. } &&
+    @json.parse(previous) is { "records": Array(native), .. } else {
+    abort("actual previous native output missing")
+  }
+  assert_eq(native.length(), cases.length())
+  let javascript =
+    #|const fs=require('node:fs'),vm=require('node:vm');
+    #|const records=JSON.parse(fs.readFileSync(process.argv[1],'utf8')).cases.map((c,index)=>{
+    #|  try{
+    #|    if(c.source_type==='Module')new vm.SourceTextModule(c.source);
+    #|    else if(c.source_type==='CommonJs')vm.compileFunction(c.source,[]);
+    #|    else new vm.Script(c.source);
+    #|    return {index,accepted:true};
+    #|  }catch(e){return {index,accepted:false,message:e.message};}
+    #|});
+    #|console.log(JSON.stringify({node:process.version,v8:process.versions.v8,exec:process.execPath,flags:process.execArgv,records}));
+  let arguments = [
+    "--no-lazy", "--experimental-vm-modules", "-e", javascript, registry,
+  ]
+  let output = @shell.Cmd("node", arguments).output(
+    max_output_bytes=32 * 1024 * 1024,
+  )
+  let command : Array[String] = ["node", ..arguments]
+  @fs.write_file(
+    prefix + "-command.json",
+    (
+      {
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  output.check()
+  guard @json.parse(output.stdout())
+    is { "records": Array(engine), "node": node, "v8": v8, .. } else {
+    abort("eager VM records missing")
+  }
+  assert_eq(engine.length(), cases.length())
+  let differences : Array[Json] = []
+  let mut matches = 0
+  for index, entry in cases {
+    guard entry is { "expected_accepted": expected, .. } &&
+      engine[index] is { "index": Number(id, ..), "accepted": accepted, .. } else {
+      abort("eager result missing")
+    }
+    assert_eq(id, index.to_double())
+    if accepted == expected {
+      matches += 1
+    } else {
+      differences.push({
+        "index": index,
+        "case": entry,
+        "engine": engine[index],
+        "native": native[index],
+      })
+    }
+  }
+  @fs.write_file(
+    prefix + "-probe.json",
+    (
+      {
+        "task": "P2-07.01",
+        "cases": cases.length(),
+        "eager_matches": matches,
+        "differences": differences,
+        "node": node,
+        "v8": v8,
+        "previous_native": previous_native,
+        "boundary": "Actual --no-lazy compile-only Script/Module/CommonJS construction. All functions are compiled eagerly; no user input is executed or invoked. Native records are retained original output from the same registry. Any remaining VM discrepancy requires normative proof, not a parser change based on VM alone.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "Eager compile-only reference cases=\{cases.length()} matched=\{matches} differences=\{differences.length()}",
+  )
+}

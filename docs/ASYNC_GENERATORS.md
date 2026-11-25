@@ -8,7 +8,7 @@ P2-03.04 DONE，基线 ef715e2；纯 MoonBit native。Async/generator/await/yiel
 
 AwaitExpression使用UnaryExpression operand，裸await左侧不能直接作为exponentiation base，分组恢复许可；只有await context识别operator，Module还保留await binding/reference义务。YieldExpression进入AssignmentExpression，保存nullable argument和yield* delegate事实；yield后的LineTerminator控制argument，yield*必须有argument，operand使用对应In许可。高binding-power、prefix/postfix/constructor位置必须恢复正确grouping，escaped operators保持诊断。
 
-Async/generator参数始终禁止canonical duplicate BoundNames；actual use-strict与non-simple参数限制沿用函数合同。Await/yield expression不能出现在相应函数或arrow的formal parameter initialization/computed grammar中；普通parenthesized cover先解析外层expression，因此成为arrow时须补验default/computed islands中的Await/Yield，跳过nested函数/arrow的自身body/parameters边界。Binding role与expression许可分开，不能以接受reserved identifier代替operator实现。
+Async/generator/async-generator普通函数采用FormalParameters：sloppy且simple时允许canonical重复，strict或non-simple时拒绝。Methods/arrows仍采用UniqueFormalParameters并始终拒绝重复；actual use-strict与non-simple参数限制沿用函数合同。P2-07.01按固定ECMA-262条款修正此前一律unique的错误，旧测量期和证据保留，当前规则见JS_EARLY_ERRORS.md。Await/yield expression不能出现在相应函数或arrow的formal parameter initialization/computed grammar中；普通parenthesized cover成为arrow时补验default/computed islands，跳过nested函数/arrow边界。Binding role与expression许可分别判断。
 
 Return/new.target/loop/switch/label、strict和所有scratch/checkpoints继续使用既有独立frames。普通nested function重置Await/Yield，arrow header继承outer许可、body按自身async重置Yield；new.target仍为lexical继承。完整HomeObject/super、class/module/export与for-await/using联调按后续必需子项执行。
 
