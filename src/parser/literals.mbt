@@ -45,40 +45,6 @@ fn Context::primary_token(self : Context) -> @lexer.Token raise ParseStop {
 }
 
 ///|
-/// Read at most eight validated flag bytes, without rescanning the pattern.
-fn Context::regexp_literal(
-  self : Context,
-  token : @lexer.Token,
-) -> @ast.NodeId raise {
-  let bytes = self.scanner.source().bytes()
-  let mut end = token.span.end
-  let mut mask = 0U
-  let mut count = 0
-  for ;; {
-    if end <= token.span.start + 1 || count > 8 {
-      raise @ast.AstError::InvalidPayload
-    }
-    self.charge(1)
-    let byte = bytes[end - 1]
-    if byte == b'/' {
-      break
-    }
-    let bit = @lexer.regexp_flag(byte)
-    if bit == 0U || (mask & bit) != 0U {
-      raise @ast.AstError::InvalidPayload
-    }
-    mask = mask | bit
-    end -= 1
-    count += 1
-  }
-  self.builder.regexp_literal(
-    { start: token.span.start + 1, end: end - 1, },
-    mask,
-    token.span,
-  )
-}
-
-///|
 /// Build one raw literal without decoding strings or converting numeric values.
 fn Context::literal(self : Context, token : @lexer.Token) -> @ast.NodeId raise {
   match token.kind {

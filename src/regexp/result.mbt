@@ -41,6 +41,46 @@ pub(all) enum RegExpCode {
 }
 
 ///|
+/// Stable structural reason identity, independent of enum representation.
+///
+/// Existing IDs are never reused. Parser diagnostics retain this identity in
+/// an integer parameter without allocating or formatting an error message.
+///
+/// ```mbt check
+/// test {
+///   assert_eq(@regexp.RegExpCode::InvalidRange.id(), 12U)
+///   assert_eq(@regexp.RegExpCode::WorkLimit.id(), 13U)
+/// }
+/// ```
+pub fn RegExpCode::id(self : RegExpCode) -> UInt32 {
+  match self {
+    InvalidUtf8 => 1U
+    UnexpectedCharacter => 2U
+    InvalidGroup => 3U
+    UnterminatedGroup => 4U
+    UnterminatedClass => 5U
+    UnterminatedEscape => 6U
+    InvalidEscape => 7U
+    InvalidReference => 8U
+    InvalidQuantifier => 9U
+    QuantifierOutOfOrder => 10U
+    NothingToRepeat => 11U
+    InvalidRange => 12U
+    WorkLimit => 13U
+    DepthLimit => 14U
+    CaptureLimit => 15U
+    InvalidName => 16U
+    UnboundName => 17U
+    DuplicateName => 18U
+    InvalidModifiers => 19U
+    InvalidProperty => 20U
+    InvalidUnicodeSet => 21U
+    InvalidClassString => 22U
+    InvalidStringNegation => 23U
+  }
+}
+
+///|
 /// One immutable reason and a half-open byte span within the original input
 /// source. Empty spans identify EOF or a resource stop before the next character.
 #valtype

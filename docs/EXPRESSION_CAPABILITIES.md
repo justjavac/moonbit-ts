@@ -1,6 +1,6 @@
 # 原生普通表达式能力与 P2 联调矩阵
 
-当前基线：AST schema13 / 69 kinds、50 个共享 operator positions、diagnostics schema20。纯 MoonBit native；ordinary expressions/statements、完整heads/patterns/functions/arrows、async/generator/await/yield、对象methods/HomeObject、显式Tc39V1 resources与class headers已接入，单项验收以PROGRESS为准。完整class members/module/regexp contexts按依赖继续，完整JS门禁为G2。
+当前基线：AST schema20 / 81 kinds、50个共享operator positions、diagnostics schema27。纯MoonBit native；ordinary expressions/statements、完整heads/patterns/functions/arrows、async/generator/await/yield、对象methods/HomeObject、显式Tc39V1 resources、完整class/module与所有regexp literal已接入。单项验收以PROGRESS为准，局部义务/恢复/预算与完整JS门禁继续P2-07/G2。
 
 P2-03.05 修正 computed PropertyName 的 AssignmentExpression 边界：裸 `[a,b]` 拒绝，`[(a,b)]` 接受并由 printer 恢复必要分组。旧 assignment/combined-expression corpus v1 曾包含裸 computed comma；历史 P2-01.08/.10 原始 bytes、时间和指纹保留，但其“成功 JS 语料”表述存在这一已发现的限制，不能据此推断完整 grammar 正确或与当前结果做速度比。当前 generator 改为 v2，preserve_parens=true 每组分别297/744 nodes；历史 fixture 与读取历史数据的摘要入口不重写。
 
@@ -22,7 +22,7 @@ P2-03.05 修正 computed PropertyName 的 AssignmentExpression 边界：裸 `[a,
 | Optional chain | parser/members.mbt | 连续段只包一个 ChainExpression；grouped chain 新边界；invalid targets/new/tag | 完整 contexts：G2 |
 | Array/object literals | parser/arrays.mbt、objects.mbt、object_keys.mbt | 378 AST/round trips、holes/trailing/spread、key/value 角色、64 proto pairs | methods/accessors、cover/pattern：P2-03.01/.05 |
 | Template/tagged template | parser/templates.mbt | 216 raw/tag AST/round trips、TV/TRV、undefined TV、nested object/regexp/tail trace | 后续 function/class primary：G2 |
-| RegExp lexical boundary/flags | parser/literals.mbt + lexer goals | 384 flag cases、slash/SlashEquals rescan、UTF-8/raw/body span | 完整 pattern grammar / u/v：P2-06，当前 flags 成功不等于 pattern 合法 |
+| 完整RegExp literal / Legacy/u/v | parser/regexp.mbt + lexer goals + regexp validator | 106902完整literal/39302精确诊断、19968变异、共享work/depth、RECOVERED、原因ID/旧generation、原始Yuku全源、native C/时间/释放 | 所有literal已验收；全JS义务与整体恢复/预算继续P2-07/G2 |
 | Dynamic import/import.meta/new.target 框架 | parser/new_meta.mbt | 1/2 non-spread args、source/options、精确 raw keywords、当前 Module/function/CommonJs 边界 | 完整 source/function/arrow/class/proposal contexts：P2-03/P2-04/P2-05 |
 | NoIn | expression(minimum, allow_in) 内部入口 | 60 checks：outer stop、consequent +In、alternate ?In、括号/list/template 的 +In | 实际 for/for-in/for-of heads：P2-02 |
 | Recovery/limits/owning snapshots | parser/context.mbt、members.mbt、parse.mbt | missing/unknown/delimiter、exact node/depth/work、scratch sentinel、16 aborted revisions；4,000 limits samples | 全 grammar / speculative/extras/session lifecycle：P2-07/P8 |

@@ -8,7 +8,7 @@ import {
 }
 
 // Values
-pub const SCHEMA_VERSION : UInt32 = 26
+pub const SCHEMA_VERSION : UInt32 = 27
 
 // Errors
 
@@ -89,6 +89,7 @@ pub(all) enum Code {
   UnsupportedModuleExtension
   InvalidSourceImportSpecifier
   InvalidDeferredImportSpecifier
+  InvalidRegExpPattern
 }
 pub fn Code::id(Self) -> UInt32
 

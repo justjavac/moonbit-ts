@@ -1,0 +1,526 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8",
+}
+----
+
+///|
+fn field(value : Json, key : String) -> Json raise {
+  guard value is Object(fields) && fields.get(key) is Some(result) else {
+    fail("missing field: " + key)
+  }
+  result
+}
+
+///|
+fn optional(value : Json, key : String) -> Json {
+  match value {
+    Object(fields) => fields.get(key).unwrap_or(@json.null)
+    _ => @json.null
+  }
+}
+
+///|
+fn array(value : Json) -> Array[Json] raise {
+  guard value is Array(result) else { fail("array absent") }
+  result
+}
+
+///|
+fn string(value : Json) -> String raise {
+  guard value is String(result) else { fail("string absent") }
+  result
+}
+
+///|
+fn integer(value : Json) -> Int32 raise {
+  guard value is Number(result, ..) &&
+    result.is_finite() &&
+    result >= 0.0 &&
+    result <= 2147483647.0 &&
+    result.to_int().to_double() == result else {
+    fail("integer absent")
+  }
+  result.to_int()
+}
+
+///|
+async fn read(path : String) -> Json {
+  @json.parse(@fs.read_file(path).text())
+}
+
+///|
+async fn output(path : String) -> Json {
+  let entry = read(path)
+  assert_eq(field(entry, "exit_code"), 0)
+  @json.parse(string(field(entry, "stdout")))
+}
+
+///|
+fn reason(code : Json) -> Int32 raise {
+  let names = [
+    "InvalidUtf8", "UnexpectedCharacter", "InvalidGroup", "UnterminatedGroup", "UnterminatedClass",
+    "UnterminatedEscape", "InvalidEscape", "InvalidReference", "InvalidQuantifier",
+    "QuantifierOutOfOrder", "NothingToRepeat", "InvalidRange", "WorkLimit", "DepthLimit",
+    "CaptureLimit", "InvalidName", "UnboundName", "DuplicateName", "InvalidModifiers",
+    "InvalidProperty", "InvalidUnicodeSet", "InvalidClassString", "InvalidStringNegation",
+  ]
+  for i, name in names {
+    if code == @json.to_json(name) {
+      return i + 1
+    }
+  }
+  fail("reason absent")
+}
+
+///|
+fn huge_mv(pattern : String) -> Bool {
+  [
+    "a{0,999999999999999999999999999999}", "a{18446744073709551616,18446744073709551617}",
+    "a{00018446744073709551617,18446744073709551617}", "a{18446744073709551617,18446744073709551616}",
+  ].contains(pattern)
+}
+
+///|
+fn boundary(pattern : String) -> String {
+  if pattern.is_empty() {
+    return "constructor-empty-pattern"
+  }
+  let mut escaped = false
+  let mut in_class = false
+  for char in pattern.iter() {
+    if char is ('\r' | '\n' | '\u{2028}' | '\u{2029}') {
+      return "raw-line-terminator"
+    }
+    if escaped {
+      escaped = false
+      continue
+    }
+    match char {
+      '\\' => escaped = true
+      '[' => in_class = true
+      ']' => in_class = false
+      '/' => if !in_class { return "unescaped-literal-delimiter" }
+      _ => ()
+    }
+  }
+  if escaped {
+    "unterminated-escape"
+  } else if in_class {
+    "unterminated-class"
+  } else if pattern.has_prefix("*") {
+    "invalid-first-character"
+  } else {
+    "complete-literal"
+  }
+}
+
+///|
+fn native_record(
+  entry : Json,
+  native : Json,
+  parent : Json,
+  index : Int32,
+) -> Unit raise {
+  assert_eq(field(entry, "index"), @json.to_json(index))
+  assert_eq(field(native, "index"), @json.to_json(index))
+  let pattern = string(field(entry, "pattern"))
+  assert_eq(field(entry, "boundary"), @json.to_json(boundary(pattern)))
+  assert_eq(
+    field(entry, "pattern"),
+    field(field(parent, "reference"), "pattern"),
+  )
+  assert_eq(field(entry, "flags"), field(parent, "flags"))
+  let flags = integer(field(entry, "flags"))
+  let suffix = match flags {
+    0 => ""
+    32 => "u"
+    64 => "v"
+    _ => abort("flag mode absent")
+  }
+  let prefix = "/*π😀*/ const r="
+  let source = prefix + "/" + pattern + "/" + suffix + ";let tail=1;"
+  assert_eq(field(entry, "source"), @json.to_json(source))
+  let source_bytes = @utf8.encode(source).length()
+  let start = @utf8.encode(prefix).length() + 1
+  let end = start + @utf8.encode(pattern).length()
+  let complete = field(entry, "boundary") is String("complete-literal")
+  let valid = field(field(parent, "expected"), "status") is String("Valid")
+  let expected = field(entry, "expected")
+  assert_eq(field(expected, "has_errors"), @json.to_json(!valid || !complete))
+  assert_eq(field(native, "has_errors"), field(expected, "has_errors"))
+  for owner in [expected, native] {
+    assert_eq(field(owner, "file_id"), @json.to_json(index))
+    assert_eq(field(owner, "source_bytes"), @json.to_json(source_bytes))
+    assert_eq(field(owner, "generation"), "91")
+    assert_eq(field(owner, "revision_generation"), "92")
+  }
+  assert_eq(field(expected, "start"), @json.to_json(start))
+  assert_eq(field(expected, "end"), @json.to_json(end))
+  let literals = array(field(native, "literals"))
+  assert_eq(literals.length(), if complete { 1 } else { 0 })
+  let diagnostics = array(field(native, "diagnostics"))
+  assert_eq(
+    field(native, "retained_diagnostics"),
+    @json.to_json(diagnostics.length()),
+  )
+  for issue in diagnostics {
+    let a = integer(field(issue, "start"))
+    let b = integer(field(issue, "end"))
+    assert_true(a <= b && b <= source_bytes)
+    assert_true(integer(field(issue, "code")) != 3001)
+  }
+  if complete {
+    let literal = literals[0]
+    assert_eq(field(literal, "start"), @json.to_json(start))
+    assert_eq(field(literal, "end"), @json.to_json(end))
+    assert_eq(field(literal, "token_start"), @json.to_json(start - 1))
+    assert_eq(
+      field(literal, "token_end"),
+      @json.to_json(end + 1 + suffix.length()),
+    )
+    assert_eq(field(literal, "flags"), field(entry, "flags"))
+    assert_eq(field(literal, "recovered"), @json.to_json(!valid))
+    let raw = @utf8.encode(pattern)
+      .iter()
+      .map(byte => @json.to_json(byte.to_int()))
+      .to_array()
+    assert_eq(field(literal, "raw_bytes"), @json.to_json(raw))
+    assert_eq(field(native, "tail"), "VariableStatement")
+    assert_eq(diagnostics.length(), if valid { 0 } else { 1 })
+    if !valid {
+      assert_eq(field(diagnostics[0], "code"), 1072)
+      let parameters = array(field(diagnostics[0], "parameters"))
+      assert_eq(parameters.length(), 1)
+      assert_true(integer(parameters[0]) >= 1 && integer(parameters[0]) <= 23)
+      assert_true(
+        integer(field(diagnostics[0], "start")) >= start &&
+        integer(field(diagnostics[0], "end")) <= end,
+      )
+      let original_diagnostic = field(field(parent, "expected"), "diagnostic")
+      if !(original_diagnostic is Null) {
+        let offset = start - integer(field(parent, "start"))
+        let exact : Json = {
+          "code": 1072,
+          "parameters": [reason(field(original_diagnostic, "code"))],
+          "start": integer(field(original_diagnostic, "start")) + offset,
+          "end": integer(field(original_diagnostic, "end")) + offset,
+        }
+        assert_eq(field(expected, "exact_diagnostic"), exact)
+        assert_eq(diagnostics, [exact])
+      }
+    }
+  } else {
+    assert_true(diagnostics.length() > 0)
+    if field(entry, "boundary")
+      is String("unterminated-class" | "unterminated-escape") {
+      assert_true(
+        diagnostics.any(issue => field(issue, "code") is Number(1013.0, ..)),
+      )
+    }
+  }
+  let comments = if field(entry, "comments") is True { 1 } else { 0 }
+  if complete {
+    assert_eq(field(native, "comments"), @json.to_json(comments))
+  } else {
+    assert_true(integer(field(native, "comments")) >= comments)
+  }
+  if field(entry, "tokens") is False {
+    assert_eq(field(native, "tokens"), 0)
+  } else {
+    assert_true(integer(field(native, "tokens")) > 0)
+  }
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [registry, prefix, probe_path, destination] else {
+    abort(
+      "review_regexp_literals <registry.json> <oracle-prefix> <current-reference-probe.json> <new-review.json>",
+    )
+  }
+  assert_false(@fs.exists(destination))
+  let original = read(registry)
+  let cases = array(field(original, "cases"))
+  let parents = array(
+    field(read(string(field(original, "parent_registry"))), "cases"),
+  )
+  let native = array(field(output(prefix + "-native-command.json"), "records"))
+  let engine_report = output(prefix + "-engine-command.json")
+  let engine = array(field(engine_report, "records"))
+  let oracle = read(prefix + "-oracle.json")
+  let records = array(field(oracle, "records"))
+  let probe = output(probe_path)
+  for name in ["node", "v8", "unicode"] {
+    assert_eq(field(probe, name), field(engine_report, name))
+    assert_eq(field(oracle, name), field(engine_report, name))
+  }
+  assert_eq(field(probe, "matching_executed"), false)
+  let scripts = field(probe, "scripts")
+  assert_eq(field(scripts, "Hrkt"), false)
+  assert_eq(field(scripts, "Katakana_Or_Hiragana"), false)
+  assert_eq(field(field(probe, "features"), "accepts_WSpace"), true)
+  let spec = @fs.read_file("third_party/regexp/spec/ecma262-2025.html").text()
+  let binary = spec.split("id=\"table-binary-unicode-properties\"").to_array()[1]
+    .split("</emu-table>")
+    .to_array()[0]
+  assert_true(
+    binary.contains("<code>space</code>") &&
+    binary.contains("<code>White_Space</code>"),
+  )
+  assert_false(binary.contains("<code>WSpace</code>"))
+  let aliases = @fs.read_file(
+    "third_party/regexp/unicode/17.0.0/PropertyValueAliases.txt",
+  ).text()
+  assert_true(
+    aliases.contains("sc ; Hrkt") && aliases.contains("Katakana_Or_Hiragana"),
+  )
+  assert_eq(native.length(), cases.length())
+  assert_eq(engine.length(), cases.length())
+  assert_eq(records.length(), cases.length())
+  let uses : Map[Int32, Int32] = Map([])
+  let source_profiles : Map[String, Unit] = Map([])
+  let profiles : Map[String, Int32] = Map([])
+  let causes : Map[Int32, Int32] = Map([])
+  let differences : Array[Json] = []
+  let exclusions : Array[Json] = []
+  let mut vm_matches = 0
+  let mut exact = 0
+  for index, entry in cases {
+    let owner = integer(field(entry, "original_index"))
+    assert_true(owner < parents.length())
+    let parent = parents[owner]
+    native_record(entry, native[index], parent, index)
+    uses.set(owner, uses.get(owner).unwrap_or(0) + 1)
+    let profile = "\{string(field(entry, "source_type"))}:\{field(entry, "tokens").stringify()}:\{field(entry, "comments").stringify()}"
+    let unique_profile = "\{owner}:\{profile}"
+    assert_false(source_profiles.contains(unique_profile))
+    source_profiles.set(unique_profile, ())
+    assert_eq(field(entry, "preserve_parens"), field(entry, "tokens"))
+    assert_true(
+      profile == "Module:false:false" ||
+      (
+        field(parent, "family") is String("fixed") &&
+        profile
+        is ("Module:true:true" | "Script:true:true" | "CommonJs:false:true")
+      ),
+    )
+    profiles.set(profile, profiles.get(profile).unwrap_or(0) + 1)
+    assert_eq(field(records[index], "index"), @json.to_json(index))
+    assert_eq(field(records[index], "native_matched"), true)
+    assert_eq(field(engine[index], "index"), @json.to_json(index))
+    let valid = field(field(entry, "expected"), "has_errors") is False
+    let accepted = field(engine[index], "accepted")
+    assert_true(accepted is (True | False))
+    let matched = accepted == @json.to_json(valid)
+    assert_eq(field(records[index], "vm_matched"), @json.to_json(matched))
+    let pattern = string(field(entry, "pattern"))
+    let excluded = huge_mv(pattern)
+    assert_eq(
+      field(records[index], "reference_excluded"),
+      @json.to_json(excluded),
+    )
+    let mut explanation = ""
+    if excluded {
+      assert_eq(field(entry, "boundary"), "complete-literal")
+      exclusions.push({
+        "index": index,
+        "original_index": owner,
+        "pattern": pattern,
+      })
+    } else if matched {
+      vm_matches += 1
+    } else {
+      let parent_reference = field(parent, "reference")
+      let normative = optional(parent_reference, "original")
+      let value = optional(normative, "script_value")
+      if valid &&
+        accepted is False &&
+        value is String("Hrkt" | "Katakana_Or_Hiragana") {
+        explanation = "ECMA requires pinned Hrkt row rejected by separately probed VM alias"
+      } else {
+        assert_true(!valid && accepted is True)
+        assert_eq(field(entry, "flags"), 32)
+        assert_eq(field(entry, "pattern"), "α😀()\\p{WSpace}(x)")
+        explanation = "ECMA table70 excludes WSpace accepted by VM"
+      }
+      differences.push({
+        "index": index,
+        "original_index": owner,
+        "reason": explanation,
+      })
+    }
+    assert_eq(
+      field(records[index], "prior_pinned_witness"),
+      @json.to_json(explanation),
+    )
+    let diagnostics = array(field(native[index], "diagnostics"))
+    for issue in diagnostics {
+      if field(issue, "code") is Number(1072.0, ..) {
+        let cause = integer(array(field(issue, "parameters"))[0])
+        causes.set(cause, causes.get(cause).unwrap_or(0) + 1)
+      }
+    }
+    if !(field(field(entry, "expected"), "exact_diagnostic") is Null) {
+      exact += 1
+    }
+  }
+  let excluded_parents = array(field(original, "excluded_parent_cases"))
+  let excluded_indices : Map[Int32, Unit] = Map([])
+  for entry in excluded_parents {
+    let index = integer(field(entry, "original_index"))
+    assert_false(excluded_indices.contains(index))
+    excluded_indices.set(index, ())
+    assert_false(uses.contains(index))
+    let parent = parents[index]
+    let exclusion = string(field(entry, "reason"))
+    assert_true(
+      exclusion
+      is ("constructor-empty-pattern"
+      | "unescaped-literal-delimiter"
+      | "raw-line-terminator"
+      | "standalone raw byte subview uses a separate whole-source parser contract"),
+    )
+    if exclusion == "constructor-empty-pattern" {
+      assert_eq(field(field(parent, "reference"), "pattern"), "")
+    }
+    if exclusion ==
+      "standalone raw byte subview uses a separate whole-source parser contract" {
+      assert_true(optional(field(parent, "reference"), "pattern") is Null)
+    }
+    if exclusion !=
+      "standalone raw byte subview uses a separate whole-source parser contract" {
+      assert_eq(
+        boundary(string(field(field(parent, "reference"), "pattern"))),
+        exclusion,
+      )
+    }
+  }
+  assert_eq(uses.length() + excluded_indices.length(), parents.length())
+  for owner, count in uses {
+    assert_eq(
+      count,
+      if field(parents[owner], "family") is String("fixed") {
+        4
+      } else {
+        1
+      },
+    )
+  }
+  assert_eq(field(oracle, "native_matches"), @json.to_json(cases.length()))
+  assert_eq(field(oracle, "reference_matches"), @json.to_json(vm_matches))
+  assert_eq(
+    field(oracle, "explained_reference_differences"),
+    @json.to_json(differences.length()),
+  )
+  assert_eq(
+    field(oracle, "excluded_references"),
+    @json.to_json(exclusions.length()),
+  )
+  assert_eq(field(oracle, "exact_diagnostics"), @json.to_json(exact))
+  assert_eq(field(oracle, "failures"), [])
+  @fs.write_file(
+    destination,
+    (
+      {
+        "task": "P2-06.07",
+        "cases_independently_reviewed": cases.length(),
+        "parent_cases": parents.length(),
+        "used_parent_cases": uses.length(),
+        "excluded_parent_cases": excluded_indices.length(),
+        "vm_matches": vm_matches,
+        "exact_diagnostics": exact,
+        "explained_current_VM_differences": differences.length(),
+        "excluded_MV_references": exclusions.length(),
+        "profiles": @json.to_json(profiles),
+        "native_causes": @json.to_json(causes),
+        "differences": differences,
+        "exclusions": exclusions,
+        "node": field(probe, "node"),
+        "v8": field(probe, "v8"),
+        "unicode": field(probe, "unicode"),
+        "reference_exec_path": field(probe, "exec_path"),
+        "boundary": "Independently replays parent normative mapping and all native whole-source records, reconstructs wrappers/raw bytes/UTF8 spans and exact shifted causes, checks token/collector/source revision/tail/recovered fields and all executed oracle projections. Current literal VM metadata and explicit alias/WSpace probes plus original ECMA/UCD prove exact differences; only four named MV patterns are excluded from reference equality. Earlier Unicode16/constructor observations are not claimed as current VM behavior. Final native/C/time/lifecycle checks remain separate.",
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println(
+    "Independent literal review cases=\{cases.length()} parents=\{parents.length()} exact=\{exact} currentVM=\{vm_matches} differences=\{differences.length()} exclusions=\{exclusions.length()}",
+  )
+}
+
+///|
+test "independent literal review refuses corrupted ownership and raw metadata" {
+  let parent : Json = {
+    "reference": { "pattern": "a" },
+    "flags": 0,
+    "expected": { "status": "Valid" },
+  }
+  for
+    mutation in [
+      "none", "generation", "flags", "raw_bytes", "start", "has_errors",
+    ] {
+    let source = "/*π😀*/ const r=/a/;let tail=1;"
+    let start = @utf8.encode("/*π😀*/ const r=").length() + 1
+    let entry : Json = {
+      "index": 0,
+      "source": source,
+      "boundary": "complete-literal",
+      "pattern": "a",
+      "flags": 0,
+      "comments": false,
+      "tokens": false,
+      "expected": {
+        "has_errors": false,
+        "source_bytes": @utf8.encode(source).length(),
+        "file_id": 0,
+        "generation": "91",
+        "revision_generation": "92",
+        "start": start,
+        "end": start + 1,
+      },
+    }
+    let literal : Json = {
+      "start": start,
+      "end": start + 1,
+      "token_start": start - 1,
+      "token_end": start + 2,
+      "flags": 0,
+      "recovered": false,
+      "raw_bytes": [97],
+    }
+    let native : Json = {
+      "index": 0,
+      "has_errors": false,
+      "file_id": 0,
+      "source_bytes": @utf8.encode(source).length(),
+      "generation": "91",
+      "revision_generation": "92",
+      "literals": [literal],
+      "diagnostics": [],
+      "retained_diagnostics": 0,
+      "comments": 0,
+      "tokens": 0,
+      "tail": "VariableStatement",
+    }
+    guard native is Object(native_fields) && literal is Object(literal_fields) else {
+      fail("fixture absent")
+    }
+    match mutation {
+      "none" => ()
+      "generation" => native_fields.set("generation", "92")
+      "has_errors" => native_fields.set("has_errors", true)
+      "flags" => literal_fields.set("flags", 64)
+      "raw_bytes" => literal_fields.set("raw_bytes", [98])
+      _ => literal_fields.set("start", 0)
+    }
+    let rejected = try {
+      native_record(entry, native, parent, 0)
+      false
+    } catch {
+      _ => true
+    }
+    assert_eq(rejected, mutation != "none")
+  }
+}

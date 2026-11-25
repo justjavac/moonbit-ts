@@ -1,0 +1,269 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8",
+}
+----
+
+///|
+fn field(value : Json, key : String) -> Json raise {
+  guard value is Object(fields) && fields.get(key) is Some(result) else {
+    fail("missing field: " + key)
+  }
+  result
+}
+
+///|
+fn integer(value : Json) -> Int32 raise {
+  guard value is Number(result, ..) &&
+    result.is_finite() &&
+    result >= 0.0 &&
+    result <= 2147483647.0 &&
+    result.to_int().to_double() == result else {
+    fail("integer absent")
+  }
+  result.to_int()
+}
+
+///|
+fn reason_id(code : Json) -> Int32 raise {
+  let names = [
+    "InvalidUtf8", "UnexpectedCharacter", "InvalidGroup", "UnterminatedGroup", "UnterminatedClass",
+    "UnterminatedEscape", "InvalidEscape", "InvalidReference", "InvalidQuantifier",
+    "QuantifierOutOfOrder", "NothingToRepeat", "InvalidRange", "WorkLimit", "DepthLimit",
+    "CaptureLimit", "InvalidName", "UnboundName", "DuplicateName", "InvalidModifiers",
+    "InvalidProperty", "InvalidUnicodeSet", "InvalidClassString", "InvalidStringNegation",
+  ]
+  for index, name in names {
+    if code == @json.to_json(name) {
+      return index + 1
+    }
+  }
+  fail("unregistered normative reason")
+}
+
+///|
+fn line_at(bytes : Bytes, index : Int32) -> Bool {
+  bytes[index] is (b'\r' | b'\n') ||
+  (
+    index + 2 < bytes.length() &&
+    bytes[index] == b'\xe2' &&
+    bytes[index + 1] == b'\x80' &&
+    bytes[index + 2] is (b'\xa8' | b'\xa9')
+  )
+}
+
+///|
+fn literal_boundary(pattern : String) -> String {
+  let bytes = @utf8.encode(pattern)
+  if bytes.is_empty() {
+    return "constructor-empty-pattern"
+  }
+  let mut in_class = false
+  let mut cursor = 0
+  while cursor < bytes.length() {
+    if line_at(bytes, cursor) {
+      return "raw-line-terminator"
+    }
+    let byte = bytes[cursor]
+    if byte == b'\\' {
+      cursor += 1
+      if cursor == bytes.length() {
+        return "unterminated-escape"
+      }
+      if line_at(bytes, cursor) {
+        return "raw-line-terminator"
+      }
+    } else if byte == b'/' && !in_class {
+      return "unescaped-literal-delimiter"
+    } else if byte == b'[' {
+      in_class = true
+    } else if byte == b']' {
+      in_class = false
+    }
+    cursor += 1
+  }
+  if in_class {
+    "unterminated-class"
+  } else if bytes[0] == b'*' {
+    "invalid-first-character"
+  } else {
+    "complete-literal"
+  }
+}
+
+///|
+fn add(
+  cases : Array[Json],
+  entry : Json,
+  original_index : Int32,
+  source_type : String,
+  tokens : Bool,
+  comments : Bool,
+) -> Unit raise {
+  guard field(entry, "reference")
+    is { "pattern": String(pattern), "flags": Number(flags, ..), .. } else {
+    fail("pattern reference absent")
+  }
+  let boundary = literal_boundary(pattern)
+  assert_true(
+    boundary
+    is ("complete-literal"
+    | "unterminated-class"
+    | "unterminated-escape"
+    | "invalid-first-character"),
+  )
+  let flag = match flags.to_int() {
+    0 => ""
+    32 => "u"
+    64 => "v"
+    _ => abort("mode flags absent")
+  }
+  let prefix = "/*π😀*/ const r="
+  let source = prefix + "/" + pattern + "/" + flag + ";let tail=1;"
+  let start = @utf8.encode(prefix).length() + 1
+  let end = start + @utf8.encode(pattern).length()
+  let expected = field(entry, "expected")
+  let valid = field(expected, "status") is String("Valid")
+  let diagnostic = field(expected, "diagnostic")
+  let offset = start - integer(field(entry, "start"))
+  let exact : Json = if boundary == "complete-literal" && !(diagnostic is Null) {
+    {
+      "code": 1072,
+      "parameters": [reason_id(field(diagnostic, "code"))],
+      "start": integer(field(diagnostic, "start")) + offset,
+      "end": integer(field(diagnostic, "end")) + offset,
+    }
+  } else {
+    @json.null
+  }
+  assert_true(
+    valid ||
+    boundary != "complete-literal" ||
+    !(field(expected, "status") is String("Limited")),
+  )
+  cases.push({
+    "index": cases.length(),
+    "original_index": original_index,
+    "boundary": boundary,
+    "source": source,
+    "source_type": source_type,
+    "tokens": tokens,
+    "comments": comments,
+    "preserve_parens": tokens,
+    "pattern": pattern,
+    "flags": flags,
+    "expected": {
+      "has_errors": !valid || boundary != "complete-literal",
+      "literal_count": if boundary == "complete-literal" {
+        1
+      } else {
+        0
+      },
+      "recovered": !valid,
+      "start": start,
+      "end": end,
+      "raw": pattern,
+      "exact_diagnostic": exact,
+      "source_bytes": @utf8.encode(source).length(),
+      "file_id": cases.length(),
+      "generation": "91",
+      "revision_generation": "92",
+      "tail_present": boundary == "complete-literal",
+      "comment_count": if comments {
+        1
+      } else {
+        0
+      },
+    },
+  })
+}
+
+///|
+async fn main {
+  let (destination, check) = match @env.args()[1:] {
+    [destination] => (destination, false)
+    ["--check", destination] => (destination, true)
+    _ => abort("generate_regexp_literal_cases [--check] <registry.json>")
+  }
+  if !check {
+    assert_false(@fs.exists(destination))
+  }
+  let parent = "docs/evidence/p2-06-06-validation-cases-first.json"
+  guard @json.parse(@fs.read_file(parent).text())
+    is { "cases": Array(entries), .. } else {
+    abort("complete normative registry absent")
+  }
+  let cases : Array[Json] = []
+  let exclusions : Array[Json] = []
+  let counts : Map[String, Int32] = Map([])
+  for index, entry in entries {
+    guard field(entry, "reference") is { "pattern": String(pattern), .. } else {
+      exclusions.push({
+        "original_index": index,
+        "reason": "standalone raw byte subview uses a separate whole-source parser contract",
+      })
+      continue
+    }
+    let boundary = literal_boundary(pattern)
+    if boundary
+      is ("constructor-empty-pattern"
+      | "raw-line-terminator"
+      | "unescaped-literal-delimiter") {
+      exclusions.push({ "original_index": index, "reason": boundary })
+      continue
+    }
+    counts.set(boundary, counts.get(boundary).unwrap_or(0) + 1)
+    add(cases, entry, index, "Module", false, false)
+    if field(entry, "family") is String("fixed") {
+      add(cases, entry, index, "Module", true, true)
+      add(cases, entry, index, "Script", true, true)
+      add(cases, entry, index, "CommonJs", false, true)
+    }
+  }
+  let report : Json = {
+    "task": "P2-06.07",
+    "parent_registry": parent,
+    "parent_cases": entries.length(),
+    "count": cases.length(),
+    "parent_boundary_counts": @json.to_json(counts),
+    "excluded_parent_cases": exclusions,
+    "cases": cases,
+    "boundary": "Independent inherited normative pattern outcomes and exact causes are shifted into full JS sources; literal viability follows ECMA lexical productions, with explicit constructor/line/delimiter/raw-subview exclusions. Complete literal grammar, first-character/escape/class lexical failures and all fixed source-goal/collector profiles are separate. No parser, validator or VM output generates acceptance/spans; matching runtime is never invoked.",
+  }
+  if check {
+    assert_eq(@json.parse(@fs.read_file(destination).text()), report)
+  } else {
+    @fs.write_file(
+      destination,
+      report.stringify(indent=2),
+      create_mode=CreateNew,
+    )
+  }
+  println(
+    "Independent literal registry cases=\{cases.length()} exclusions=\{exclusions.length()}",
+  )
+}
+
+///|
+test "literal boundary separates constructor-only inputs and lexical failures" {
+  for
+    (pattern, expected) in [
+      ("", "constructor-empty-pattern"),
+      ("a/b", "unescaped-literal-delimiter"),
+      ("a\n", "raw-line-terminator"),
+      ("a\u{2028}", "raw-line-terminator"),
+      ("\\\u{2029}", "raw-line-terminator"),
+      ("[a", "unterminated-class"),
+      ("a\\", "unterminated-escape"),
+      ("*a", "invalid-first-character"),
+      ("[/]", "complete-literal"),
+      ("\\/", "complete-literal"),
+      ("[\\q{a|b}]", "complete-literal"),
+      ("[[a]--[b]]", "complete-literal"),
+    ] {
+    assert_eq(literal_boundary(pattern), expected, msg=pattern)
+  }
+  assert_eq(reason_id("UnboundName"), 17)
+  assert_eq(reason_id("InvalidStringNegation"), 23)
+}

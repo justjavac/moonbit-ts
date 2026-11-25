@@ -1,12 +1,12 @@
 # Native JS parser 实施合同
 
-本文件落实JS parser的设计与生成合同。P2-01/P2-02/P2-03/P2-04已验收，root goals、static imports/exports及dynamic/meta/版本化扩展在P2-05.01～.04通过；P2-05.05正在接受完整模块综合验收。当前schema20/81kinds保留旧IDs、16B hot/8B Span与共享extras；diagnostics schema26。各语法合同见ARROWS、CLASSES、SOURCE_GOALS、IMPORTS、EXPORTS、MODULE_EXPRESSIONS与MODULE_TESTING；完整JS/regexp和后续P3～P8依IMPLEMENTATION的47个P2子项及PROGRESS继续，不将局部通过视为G2完成。
+本文件落实JS parser的设计与生成合同。P2-01～P2-06已验收：普通表达式/语句、functions/arrows/patterns、完整class/module及所有Legacy/u/v regexp literal。当前schema20/81kinds保留旧IDs、16B hot/8B Span与共享extras；diagnostics schema27。各语法合同见ARROWS、CLASSES、SOURCE_GOALS、IMPORTS、EXPORTS、MODULE_EXPRESSIONS、MODULE_TESTING和REGEXP_INTEGRATION；局部义务/恢复/预算及完整JS门禁继续P2-07/P2-08，后续P3～P8以PROGRESS为准。
 
 ## 规则来源与语法归属
 
 基线为 ECMA-262 2025 的 grammar 与局部 early errors，Unicode 数据固定 17.0.0。TS 6.0.3、JSX/TSX 在 P3 接入；using、decorators、source/defer 等新规范/扩展按固定版本与 feature 状态登记。Lexer 的 keyword 分类本身不启用扩展。
 
-[资源管理合同](RESOURCE_MANAGEMENT.md) 固定 Tc39V1 草案快照/协议/SHA256；resource_management 默认 Disabled，显式 Tc39V1 当前返回明确 UnsupportedSyntax。Grammar/AST/printer 在 P2-03.06，class/module/export contexts 在 P2-04/P2-05/G2，释放/类型语义在 P5/P6/P7 验收。
+[资源管理合同](RESOURCE_MANAGEMENT.md) 固定 Tc39V1 草案快照/协议/SHA256；resource_management 默认 Disabled，显式 Tc39V1 的using/await-using/for-of grammar、AST/printer和class/module/export交叉路径已在P2-03～P2-05接入。整体义务/恢复在P2-07/G2验收，释放/类型语义在P5/P6/P7验收。
 
 P2-02.05 的 prologue 使用 scalar strict frame 与共享 legacy-span/parameter-token scratch：raw 精确无转义的 use-strict 激活；escaped/grouped/extended/非 prologue 文字不激活，普通 block 不引入 directive scope。Strict 后补查前置 legacy directive、简单函数 header 名称与 canonical duplicate params；退出函数恢复 caller frame。ExpressionStatement flags DIRECTIVE / USE_STRICT_DIRECTIVE 让 printer 在省略 parens 时保持相同的 directive 语义；Annex B 普通 if/label functions 只在 sloppy 接受。
 

@@ -1,0 +1,34 @@
+----
+import {
+  "moonbitlang/async@0.22.4", "moonbitlang/async@0.22.4/fs", "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env", "moonbitlang/core/json",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [destination] else {
+    abort("probe_regexp_literal_reference <new-report.json>")
+  }
+  assert_false(@fs.exists(destination))
+  let code =
+    #|const vm = require('node:vm');
+    #|const accepts = (pattern, flags = '') => { try { new vm.Script('/'+pattern+'/'+flags+';'); return true; } catch { return false; } };
+    #|const supports = Object.fromEntries(['Berf','Beria_Erfe','Sidt','Sidetic','Tayo','Tai_Yo','Tols','Tolong_Siki','Hrkt','Katakana_Or_Hiragana'].map(value => [value, accepts('\\p{Script='+value+'}', 'u')]));
+    #|process.stdout.write(JSON.stringify({ node: process.version, v8: process.versions.v8, unicode: process.versions.unicode, exec_path: process.execPath, scripts: supports, features: { v: accepts('[a]', 'v'), modifiers: accepts('(?i-m:a)'), exclusive_duplicates: accepts('(?<x>a)|(?<x>b)'), rejects_nested_conflict: !accepts('(?<a>x)(?:(?<b>x)|(?:(?<a>x)|(?<a>x)))'), accepts_WSpace: accepts('\\p{WSpace}', 'u') }, matching_executed: false }));
+  let output = @shell.Cmd("node", ["-e", code]).output()
+  let command = ["node", "-e", code]
+  @fs.write_file(
+    destination,
+    (
+      {
+        "command": command,
+        "exit_code": output.exit_code(),
+        "stdout": output.stdout(),
+        "stderr": output.stderr(),
+      } : Json).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  output.check()
+  println(output.stdout())
+}

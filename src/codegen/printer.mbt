@@ -98,6 +98,9 @@ fn Printer::expression(
 ) -> Unit raise @ast.AstError {
   self.enter()
   let span = self.tree.span(id)
+  if (self.tree.flags(id) & @ast.RECOVERED) != 0U {
+    raise InvalidPayload
+  }
   self.comments_before(span.start)
   self.indent()
   match self.tree.data(id) {

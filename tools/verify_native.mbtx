@@ -93,6 +93,8 @@ async fn main {
       "tools/freeze_regexp_set_inputs.mbtx", "tools/run_regexp_set_acceptance.mbtx",
       "tools/review_regexp_set_acceptance.mbtx", "tools/inspect_regexp_pending.mbtx",
       "tools/generate_regexp_validation_cases.mbtx", "tools/verify_regexp_validation.mbtx",
+      "tools/retain_regexp_parser_before.mbtx", "tools/generate_regexp_literal_cases.mbtx",
+      "tools/verify_regexp_literals.mbtx", "tools/capture_regexp_literal_checkpoint.mbtx",
     ],
     [
       "run", "--release", "--target", "native", "--deny-warn", "tools/progress.mbtx",

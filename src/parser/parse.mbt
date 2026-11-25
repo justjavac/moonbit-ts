@@ -25,7 +25,7 @@ fn empty_tree(
 /// Parse the current native JS subset with owning source, diagnostics and budgets.
 ///
 /// Supports var/let/const, numbers/BigInt, Boolean/null/this, raw strings, regexp
-/// lexical boundaries/flags, binary/logical/unary/update operators, all assignments,
+/// complete Legacy/u/v pattern grammar and flags, binary/logical/unary/update operators, all assignments,
 /// conditional/sequence expressions,
 /// parentheses, members, private-name roles, calls/spread, new, optional chains,
 /// arrays/objects/templates, import/meta, blocks, ordinary functions/returns, comments,
@@ -76,8 +76,11 @@ fn empty_tree(
 /// Static blocks publish direct statement lists in isolated strict control and
 /// Await/return/arguments frames. Canonical private declarations use a reusable
 /// value table; one getter/setter pair with the same staticness is allowed.
-/// Full class scope/reference resolution, module/export contexts, regexp pattern
-/// grammar and TS/JSX remain later work. Decorators/auto-accessor proposals need
+/// Full class scope/reference resolution and TS/JSX remain later work.
+/// Regexp literals validate complete patterns in source coordinates and share
+/// parser work/depth limits. Invalid patterns retain RECOVERED nodes; resource
+/// stops preserve the pattern reason/span in an owning empty Program.
+/// Decorators/auto-accessor proposals need
 /// a separately pinned profile and are currently diagnosed.
 /// Syntax failures are diagnostics;
 /// work-budget failures return an empty Program with a structural error.
@@ -212,6 +215,14 @@ pub fn parse(
     )
     builder.finish(root)
   } catch {
+    ParseStop::RegExpLimit(issue) => {
+      diagnostics.push(
+        @diagnostics.Diagnostic(WorkBudgetExceeded, issue.span, parameters=[
+          Number(issue.code.id().reinterpret_as_int()),
+        ]),
+      )
+      empty_tree(source, lang, source_type)
+    }
     ParseStop::WorkLimit => {
       diagnostics.push(
         @diagnostics.Diagnostic(WorkBudgetExceeded, {

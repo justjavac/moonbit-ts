@@ -2,6 +2,7 @@
 /// Parser-only work-budget stop, converted to a structured result at the entry.
 priv suberror ParseStop {
   WorkLimit
+  RegExpLimit(@regexp.RegExpDiagnostic)
 }
 
 ///|

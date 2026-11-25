@@ -3,6 +3,7 @@ import {
   "justjavac/ts/ast",
   "justjavac/ts/lexer",
   "justjavac/ts/diagnostics",
+  "justjavac/ts/regexp",
 }
 
 supported_targets = "native"

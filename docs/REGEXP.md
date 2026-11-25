@@ -1,6 +1,6 @@
 # RegExp native 输入、完整语法与验收合同
 
-状态：P2-06.01～.06 DONE。完整standalone Legacy/u/v validator已通过817双模式/100196独立cases/39316spans、47C/15ABI、2400samples/767SHA最终复核，见[当前证据](evidence/P2-06.06.md)。19份原件与输入/模式/预算合同见[.01证据](evidence/P2-06.01.md)；parser literal接入继续.07，输入对象构造成功只表示输入合同成立。
+状态：P2-06.01～.07 DONE。完整standalone Legacy/u/v validator与所有parser literal已验收；828双模式/106902完整literal/39302精确诊断、19968变异、35C/12ABI、19200samples/16PID/778SHA最终独立复核见[当前证据](evidence/P2-06.07.md)及[接入合同](REGEXP_INTEGRATION.md)。standalone的100196项原始规范语料与测量期继续保留在[.06证据](evidence/P2-06.06.md)；输入对象构造成功只表示输入合同成立。
 
 ## 来源与语言边界
 
@@ -43,7 +43,7 @@ Span为SourceText自身视图中的半开UTF-8 byte范围，排除literal delimi
 
 WorkLimit、DepthLimit、CaptureLimit表示资源停止，InvalidCharge/InvalidLeave表示内部契约失败。配置错误在公开入口映射到RegExpInputError::InvalidLimits；语言错误由诊断结果表示。共享预算类型不由facade转出。
 
-以下入口已在.02通过完整native验收；命名规则当前实施与验收见[REGEXP_CAPTURES.md](REGEXP_CAPTURES.md)，完整grammar仍按.04～.07推进：
+以下入口及完整grammar已在.02～.07通过native验收；命名规则见[REGEXP_CAPTURES.md](REGEXP_CAPTURES.md)，属性、v sets及literal接入见对应正式合同：
 
 ```mbt nocheck
 validate(
@@ -54,7 +54,7 @@ validate(
 ) -> RegExpValidation raise RegExpInputError
 ```
 
-三个资源限额由调用者明确提供。公开结果持有input、Valid/Invalid/Limited状态、诊断、实际work、capture count与peak depth；`RegExpValidation::input/status/diagnostics/work/captures/peak_depth`由regexp包拥有，facade转出并提供`validate_regexp`。.06源码已移除临时Unsupported及四个占位诊断，全部Legacy/u/v规则使用这三种结果。.03/.04命名与精确属性、.05 v strings/classes的验收见各自合同；.06完整100196项独立registry及当前复核见[evidence](evidence/P2-06.06.md)。parser接入.07才提供当前剩余预算并把实际work计入Context::charge。
+三个资源限额由调用者明确提供。公开结果持有input、Valid/Invalid/Limited状态、诊断、实际work、capture count与peak depth；`RegExpValidation::input/status/diagnostics/work/captures/peak_depth`由regexp包拥有，facade转出并提供`validate_regexp`。.06源码已移除临时Unsupported及四个占位诊断，全部Legacy/u/v规则使用这三种结果。.03/.04命名与精确属性、.05 v strings/classes的验收见各自合同；.06完整100196项独立registry见[evidence](evidence/P2-06.06.md)。parser已提供当前剩余预算、把实际work计入Context::charge，并保留RECOVERED及结构化资源原因/span，见[.07合同](REGEXP_INTEGRATION.md)。
 
 每个读取pass、UTF-16 pending unit、栈动作、reference处理、名字与属性比较都收费。一次charge可以为多个动作原子收费；所需amount超过余量时保留先前成功work，因此Limited的work可能小于max_work。前向capture预扫描和完整grammar校验分别计算成本；验证不会展开巨大quantifier、执行pattern或为每个字符分配通用AST节点。输入/栈/记录的实际C表示、容量与动态分配需由原件测量证明。
 

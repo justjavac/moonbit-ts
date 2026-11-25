@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 26U
+pub const SCHEMA_VERSION : UInt32 = 27U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -80,6 +80,7 @@ pub(all) enum Code {
   UnsupportedModuleExtension
   InvalidSourceImportSpecifier
   InvalidDeferredImportSpecifier
+  InvalidRegExpPattern
 }
 
 ///|
@@ -160,6 +161,7 @@ pub fn Code::id(self : Code) -> UInt32 {
     UnsupportedModuleExtension => 1069U
     InvalidSourceImportSpecifier => 1070U
     InvalidDeferredImportSpecifier => 1071U
+    InvalidRegExpPattern => 1072U
   }
 }
 
@@ -213,6 +215,38 @@ pub fn Diagnostic::parameters(self : Diagnostic) -> ArrayView[Parameter] {
 /// Format the initial message only when the caller asks for it.
 pub fn Diagnostic::message(self : Diagnostic) -> String {
   match self.code {
+    InvalidRegExpPattern =>
+      match self.parameters.get(0) {
+        Some(Number(reason)) =>
+          match reason {
+            1 => "Invalid UTF-8 in a regular expression pattern."
+            2 => "Unexpected character in a regular expression pattern."
+            3 => "Invalid regular expression group."
+            4 => "Unterminated regular expression group."
+            5 => "Unterminated regular expression character class."
+            6 => "Unterminated regular expression escape."
+            7 => "Invalid regular expression escape."
+            8 => "Invalid regular expression backreference."
+            9 => "Invalid regular expression quantifier."
+            10 => "A regular expression quantifier minimum exceeds its maximum."
+            11 => "A regular expression quantifier has no repeatable term."
+            12 => "Invalid regular expression character range."
+            13 => "Regular expression validation exceeded its work budget."
+            14 => "Regular expression validation exceeded its depth budget."
+            15 => "Regular expression validation exceeded its capture budget."
+            16 => "Invalid regular expression capture name."
+            17 => "A named regular expression backreference has no capture."
+            18 =>
+              "Regular expression captures with this name can participate together."
+            19 => "Invalid regular expression modifier flags."
+            20 => "Invalid Unicode property in a regular expression."
+            21 => "Invalid Unicode set in a regular expression."
+            22 => "Invalid Unicode class string in a regular expression."
+            23 => "A negated Unicode set cannot contain strings."
+            _ => "Invalid regular expression pattern."
+          }
+        _ => "Invalid regular expression pattern."
+      }
     InvalidModuleContext =>
       "Static module declarations require the top-level Module statement list."
     InvalidModuleSpecifier =>

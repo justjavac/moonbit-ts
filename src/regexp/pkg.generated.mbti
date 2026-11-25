@@ -44,6 +44,7 @@ pub(all) enum RegExpCode {
   InvalidClassString
   InvalidStringNegation
 }
+pub fn RegExpCode::id(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
 pub struct RegExpDiagnostic {
