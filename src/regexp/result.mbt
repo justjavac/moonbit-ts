@@ -96,6 +96,7 @@ pub struct RegExpDiagnostic {
 /// An owning validation result. Invalid/Limited stop at the first
 /// issue; work and captures describe completed work, and peak_depth is the
 /// deepest successfully entered frame. No matching or regexp AST is produced.
+#warnings("-pub_struct_all_private")
 pub struct RegExpValidation {
   priv original : RegExpInput
   priv decision : RegExpStatus

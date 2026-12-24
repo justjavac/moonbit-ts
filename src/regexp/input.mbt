@@ -68,6 +68,7 @@ pub fn RegExpMode::from_flags(
 /// The original source buffer is retained; no complete pattern String is made.
 /// Input construction alone does not certify grammar or raw UTF-8 validity.
 #valtype
+#warnings("-pub_struct_all_private")
 pub struct RegExpInput {
   priv origin : @source.SourceText
   priv extent : @source.Span

@@ -52,6 +52,7 @@ priv struct LineStart {
 /// entire prefix. Construction scans once; queries binary-search and scan at
 /// most one 256-byte interval plus a scalar boundary. The index is independent of parse/AST
 /// construction, and is never cached back into SourceText to form an owner cycle.
+#warnings("-pub_struct_all_private")
 pub struct LineMap {
   priv source : SourceText
   priv starts : Array[LineStart]

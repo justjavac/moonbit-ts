@@ -1,5 +1,6 @@
 ///|
 /// Isolated memory-probe owner for actual native parser results.
+#warnings("-pub_struct_all_private")
 pub struct Retained {
   priv source : @ts.SourceText
   priv lang : @ts.Lang

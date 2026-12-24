@@ -9,6 +9,7 @@ priv enum Held {
 
 ///|
 /// Native memory probe storage, kept separate from the timing experiment.
+#warnings("-pub_struct_all_private")
 pub struct Retained {
   priv mut value : Held?
 }

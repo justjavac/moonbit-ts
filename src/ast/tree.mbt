@@ -3,6 +3,7 @@
 ///
 /// Offsets are relative to source.bytes(). Node 0 is valid. The constructor
 /// is owned by Builder; raw arrays never escape to callers.
+#warnings("-pub_struct_all_private")
 pub struct Tree {
   priv source : @source.SourceText
   priv hot : Array[HotNode]

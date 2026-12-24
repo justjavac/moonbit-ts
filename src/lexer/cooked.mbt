@@ -108,6 +108,7 @@ fn cooked_key(token : Token, flavor : UInt32) -> CookedKey {
 
 ///|
 /// Owning source-local cache of requested tokens and equal UTF-16 values.
+#warnings("-pub_struct_all_private")
 pub struct CookedStore {
   priv source : @source.SourceText
   priv tokens : Map[CookedKey, CookedText?]

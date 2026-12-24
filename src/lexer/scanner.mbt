@@ -10,6 +10,7 @@ let rescan_placeholder : @diagnostics.Diagnostic = @diagnostics.Diagnostic(
 ///
 /// It validates UTF-8 in every consumed region, including comments/strings.
 /// Lexical goals and bounded checkpoint transactions are explicit.
+#warnings("-pub_struct_all_private")
 pub struct Scanner {
   priv source : @source.SourceText
   priv bytes : BytesView

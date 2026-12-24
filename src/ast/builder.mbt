@@ -3,6 +3,7 @@
 ///
 /// All child edges point to already appended nodes. finish freezes this
 /// builder, so a retained alias cannot mutate a published Tree.
+#warnings("-pub_struct_all_private")
 pub struct Builder {
   priv source : @source.SourceText
   priv hot : Array[HotNode]

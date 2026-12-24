@@ -1,5 +1,6 @@
 ///|
 /// Isolated memory-probe owner retaining real native scanners and optional stores.
+#warnings("-pub_struct_all_private")
 pub struct Retained {
   priv fixture : Fixture
   priv bulk : @native.BulkPolicy

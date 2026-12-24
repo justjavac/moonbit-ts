@@ -25,6 +25,7 @@ priv struct NodeEdit {
 /// Provisional NodeIds in discarded ranges must be dropped by the caller;
 /// integer IDs alone cannot distinguish a subsequently reused array index.
 #valtype
+#warnings("-pub_struct_all_private")
 pub struct Checkpoint {
   priv owner : Builder
   priv depth : Int32

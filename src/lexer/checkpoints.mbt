@@ -37,6 +37,7 @@ priv struct ScannerState {
 /// rewind consumes this handle and all younger handles; commit requires the most
 /// recent handle. Rescan invalidates checkpoints beyond its raw prefix frontier.
 #valtype
+#warnings("-pub_struct_all_private")
 pub struct Checkpoint {
   priv owner : Scanner
   priv nonce : UInt64
