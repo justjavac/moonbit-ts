@@ -16,7 +16,7 @@ test "regexp exact General Category Script and binary property aliases" {
       assert_eq(
         result.status(),
         @regexp.RegExpStatus::Valid,
-        msg=pattern.to_string(),
+        msg=Show::to_string(pattern),
       )
       assert_eq(result.diagnostics().length(), 0)
     }
@@ -46,7 +46,7 @@ test "regexp property spellings reject loose matching and unlisted aliases" {
       assert_eq(
         result.status(),
         @regexp.RegExpStatus::Invalid,
-        msg=pattern.to_string(),
+        msg=Show::to_string(pattern),
       )
       assert_eq(
         result.diagnostics()[0].code,

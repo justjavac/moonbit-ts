@@ -17,7 +17,7 @@ test "regexp v nested unions intersections subtractions and range restrictions" 
     assert_eq(
       result.status(),
       @regexp.RegExpStatus::Valid,
-      msg=pattern.to_string(),
+      msg=Show::to_string(pattern),
     )
     assert_eq(result.diagnostics().length(), 0)
     assert_eq(result.captures(), 0)
@@ -27,7 +27,7 @@ test "regexp v nested unions intersections subtractions and range restrictions" 
     assert_eq(
       result.status(),
       @regexp.RegExpStatus::Invalid,
-      msg=pattern.to_string(),
+      msg=Show::to_string(pattern),
     )
     assert_eq(result.diagnostics().length(), 1)
     ignore(result.input().source().slice(result.diagnostics()[0].span).unwrap())
@@ -56,27 +56,27 @@ test "regexp v reserved double punctuators and exact escaped characters" {
     assert_eq(
       check_pattern(single, 64U).status(),
       @regexp.RegExpStatus::Valid,
-      msg=single.to_string(),
+      msg=Show::to_string(single),
     )
     assert_eq(
       check_pattern(doubled, 64U).status(),
       @regexp.RegExpStatus::Invalid,
-      msg=doubled.to_string(),
+      msg=Show::to_string(doubled),
     )
     assert_eq(
       check_pattern(escaped, 64U).status(),
       @regexp.RegExpStatus::Valid,
-      msg=escaped.to_string(),
+      msg=Show::to_string(escaped),
     )
     assert_eq(
       check_pattern(q_doubled, 64U).status(),
       @regexp.RegExpStatus::Invalid,
-      msg=q_doubled.to_string(),
+      msg=Show::to_string(q_doubled),
     )
     assert_eq(
       check_pattern(q_escaped, 64U).status(),
       @regexp.RegExpStatus::Valid,
-      msg=q_escaped.to_string(),
+      msg=Show::to_string(q_escaped),
     )
   }
   for value in [b'(', b')', b'[', b']', b'{', b'}', b'/', b'-', b'\\', b'|'] {
@@ -84,7 +84,7 @@ test "regexp v reserved double punctuators and exact escaped characters" {
     assert_eq(
       check_pattern(escaped, 64U).status(),
       @regexp.RegExpStatus::Valid,
-      msg=escaped.to_string(),
+      msg=Show::to_string(escaped),
     )
   }
   for
@@ -133,14 +133,14 @@ test "regexp v q alternatives empty strings and code point cardinality" {
     assert_eq(
       check_pattern(pattern, 64U).status(),
       @regexp.RegExpStatus::Valid,
-      msg=pattern.to_string(),
+      msg=Show::to_string(pattern),
     )
   }
   for pattern in invalid {
     assert_eq(
       check_pattern(pattern, 64U).status(),
       @regexp.RegExpStatus::Invalid,
-      msg=pattern.to_string(),
+      msg=Show::to_string(pattern),
     )
   }
   for pattern in [b"[^\\q{}]", b"[^\\q{ab}]", b"[^\\q{ab}--a]"] {
@@ -191,7 +191,7 @@ test "regexp v all normative properties of strings and complement propagation" {
     assert_eq(
       check_pattern(pattern, 64U).status(),
       @regexp.RegExpStatus::Valid,
-      msg=pattern.to_string(),
+      msg=Show::to_string(pattern),
     )
   }
   for
@@ -202,7 +202,7 @@ test "regexp v all normative properties of strings and complement propagation" {
     assert_eq(
       check_pattern(pattern, 64U).status(),
       @regexp.RegExpStatus::Invalid,
-      msg=pattern.to_string(),
+      msg=Show::to_string(pattern),
     )
   }
 }

@@ -12,7 +12,7 @@ test "regexp canonical scalar names and forward named references in every mode" 
       assert_eq(
         check_pattern(pattern, flags).status(),
         @regexp.RegExpStatus::Valid,
-        msg=pattern.to_string(),
+        msg=Show::to_string(pattern),
       )
     }
   }
@@ -44,7 +44,7 @@ test "regexp duplicate names follow structural disjunction rather than matching"
       assert_eq(
         check_pattern(pattern, flags).status(),
         @regexp.RegExpStatus::Valid,
-        msg=pattern.to_string(),
+        msg=Show::to_string(pattern),
       )
     }
     for pattern in coexist {
@@ -52,7 +52,7 @@ test "regexp duplicate names follow structural disjunction rather than matching"
       assert_eq(
         result.status(),
         @regexp.RegExpStatus::Invalid,
-        msg=pattern.to_string(),
+        msg=Show::to_string(pattern),
       )
       assert_eq(result.diagnostics()[0].code, @regexp.RegExpCode::DuplicateName)
     }
@@ -75,7 +75,7 @@ test "regexp name roles malformed escapes and unbound canonical references" {
       assert_eq(
         result.status(),
         @regexp.RegExpStatus::Invalid,
-        msg=pattern.to_string(),
+        msg=Show::to_string(pattern),
       )
       assert_eq(result.diagnostics()[0].code, @regexp.RegExpCode::InvalidName)
     }

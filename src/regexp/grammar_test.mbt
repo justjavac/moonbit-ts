@@ -33,14 +33,14 @@ test "regexp ordinary atoms assertions alternatives and arbitrary precision quan
       assert_eq(
         check_pattern(pattern, flags).status(),
         @regexp.RegExpStatus::Valid,
-        msg=pattern.to_string(),
+        msg=Show::to_string(pattern),
       )
     }
     for pattern in invalid {
       assert_eq(
         check_pattern(pattern, flags).status(),
         @regexp.RegExpStatus::Invalid,
-        msg=pattern.to_string(),
+        msg=Show::to_string(pattern),
       )
     }
   }
@@ -60,12 +60,12 @@ test "regexp Annex B braces escapes assertion quantifiers and class endpoints" {
     assert_eq(
       check_pattern(pattern, 0U).status(),
       @regexp.RegExpStatus::Valid,
-      msg=pattern.to_string(),
+      msg=Show::to_string(pattern),
     )
     assert_eq(
       check_pattern(pattern, 32U).status(),
       @regexp.RegExpStatus::Invalid,
-      msg=pattern.to_string(),
+      msg=Show::to_string(pattern),
     )
   }
   let classes = [
@@ -80,7 +80,7 @@ test "regexp Annex B braces escapes assertion quantifiers and class endpoints" {
       assert_eq(
         check_pattern(pattern, flags).status(),
         @regexp.RegExpStatus::Valid,
-        msg=pattern.to_string(),
+        msg=Show::to_string(pattern),
       )
     }
     assert_eq(
@@ -97,7 +97,7 @@ test "regexp Annex B braces escapes assertion quantifiers and class endpoints" {
       assert_eq(
         check_pattern(pattern, flags).status(),
         @regexp.RegExpStatus::Invalid,
-        msg=pattern.to_string(),
+        msg=Show::to_string(pattern),
       )
     }
   }
