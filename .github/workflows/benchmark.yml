@@ -1,0 +1,297 @@
+name: Benchmarks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmarks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    name: Measure all peers on one runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+          check-latest: true
+
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up Zig 0.17.1
+        uses: mlugg/setup-zig@v2
+        with:
+          version: "0.17.1"
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s latest
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Verify tool versions
+        run: |
+          test "$(zig version)" = "0.17.1"
+          rustc --version
+          cargo --version
+          go version
+          moon version --all
+
+      - name: Download and verify pinned sources
+        run: |
+          set -euo pipefail
+          DL="$PWD/_build/downloads"
+          mkdir -p "$DL" _build/corpus _build/ts7-unpack
+
+          curl -fsSL --retry 5 --retry-all-errors https://codeload.github.com/yuku-toolchain/yuku/tar.gz/f215d1f25322751162ec46219dfde5c7314396c4 -o "$DL/yuku.tar.gz"
+          echo "a82cdd06d9f7b450c968e1bc7368009cd46d6d0f07cde682d1f51440b61ddbba  $DL/yuku.tar.gz" | sha256sum -c -
+
+          curl -fsSL --retry 5 --retry-all-errors https://codeload.github.com/microsoft/typescript-go/tar.gz/2bd066d87f5bafd315be9f40889d0a60b9e58e0b -o "$DL/tsgo.tar.gz"
+          echo "5ccb47dbb3f68cd0da58b71e6f445eee36a50bd3e9f9f330cc23a97b88500119  $DL/tsgo.tar.gz" | sha256sum -c -
+
+          curl -fsSL --retry 5 --retry-all-errors https://download.mooncakes.io/user/sennenki/tsparser/0.1.2.zip -o "$DL/sennenki-0.1.2.zip"
+          echo "3a479ea0b022898ba7713fa2ef33251757046aef6bc8a95b827cb4c9285b3a7e  $DL/sennenki-0.1.2.zip" | sha256sum -c -
+
+          curl -fsSL --retry 5 --retry-all-errors https://codeload.github.com/unmbt/ts-strip/tar.gz/8853c96f3e05eba474060d1e1265f9ecd9da50c3 -o "$DL/unmbt.tar.gz"
+          echo "48d50446ff112b6c035e8d01fe74f8116f97cc066ee648246626f4ec9c9f664d  $DL/unmbt.tar.gz" | sha256sum -c -
+
+          curl -fsSL --retry 5 --retry-all-errors https://raw.githubusercontent.com/vuejs/core/v3.5.24/packages/compiler-core/src/errors.ts -o _build/corpus/vue-errors.ts
+          curl -fsSL --retry 5 --retry-all-errors https://raw.githubusercontent.com/microsoft/TypeScript/v5.3.3/src/compiler/binder.ts -o _build/corpus/binder.ts
+          curl -fsSL --retry 5 --retry-all-errors https://raw.githubusercontent.com/swc-project/swc/2c6c0ed19cccc8163ed82129ed91d14fdabc0171/crates/swc_ecma_parser/benches/files/cal.com.tsx -o _build/corpus/cal.com.tsx
+          curl -fsSL --retry 5 --retry-all-errors https://raw.githubusercontent.com/microsoft/typescript-go/2bd066d87f5bafd315be9f40889d0a60b9e58e0b/internal/bundled/libs/lib.es5.d.ts -o _build/corpus/lib.es5.d.ts
+          curl -fsSL --retry 5 --retry-all-errors https://raw.githubusercontent.com/microsoft/TypeScript/v5.3.3/src/lib/dom.generated.d.ts -o _build/corpus/dom.generated.d.ts
+
+          cat <<'EOF' | sha256sum -c -
+          24d05de85f9a4efbf5862f135fa4db8ea7d71f8b0aeb49fe89ef1cd7efd88742  _build/corpus/vue-errors.ts
+          91bb31d3cd2a26e87a4890efbd2b39263ee314e2ba6a63a42d4825ae695bf90c  _build/corpus/binder.ts
+          9e5766aecbce9b71b6e0f1536386c40638e0c754c7e99ad157eb3f96a7e976b7  _build/corpus/cal.com.tsx
+          6388847232654d7fcbed7fe89ea511a65ad1f5104b41e905c43f90910e1408b6  _build/corpus/lib.es5.d.ts
+          bb136daacb3fc6b457b6555f4491ec22e715d4e7f17f666e5d78b70ea59506fa  _build/corpus/dom.generated.d.ts
+          EOF
+
+          mkdir -p _build/yuku-compare/yuku
+          tar -xzf "$DL/yuku.tar.gz" --strip-components=1 -C _build/yuku-compare/yuku
+          test -f _build/yuku-compare/yuku/build.zig
+          test -d _build/yuku-compare/yuku/src
+
+          tar -xzf "$DL/tsgo.tar.gz" --strip-components=1 -C _build/ts7-unpack
+          mkdir -p _build/ts7-unpack/cmd/moonbitcompare
+          cp bench/compare/ts7/*.go _build/ts7-unpack/cmd/moonbitcompare/
+
+          SENNENKI="$PWD/_build/sennenki-compare"
+          mkdir -p "$SENNENKI"
+          unzip -q "$DL/sennenki-0.1.2.zip" -x moon.mod.json moon.pkg.json -d "$SENNENKI"
+          cp bench/compare/sennenki/moon.mod.in "$SENNENKI/moon.mod"
+          touch "$SENNENKI/moon.pkg"
+          patch --batch -d "$SENNENKI" -p1 < bench/compare/sennenki/moonbit-compat.patch
+          cp -R bench/compare/sennenki/driver "$SENNENKI/"
+
+          TS_PKG="$PWD/_build/ts-strip-compare/pkg"
+          mkdir -p "$TS_PKG"
+          tar -xzf "$DL/unmbt.tar.gz" --strip-components=1 -C "$TS_PKG"
+          cp bench/compare/ts-strip/moon.mod.in "$TS_PKG/moon.mod"
+          mkdir -p "$TS_PKG/src/driver"
+          cp bench/compare/ts-strip/driver/moon.pkg bench/compare/ts-strip/driver/main.mbt "$TS_PKG/src/driver/"
+
+          cd bench/compare/moonbit
+          moon check --target native --dry-run
+          patch --batch -d .mooncakes -p1 < treesitter-compat.patch
+
+      - name: Update root dependencies
+        run: moon update
+
+      - name: Build peers in parallel and run library tests
+        run: |
+          set -euo pipefail
+          mkdir -p _build/logs
+          SENNENKI="$PWD/_build/sennenki-compare"
+          TS_PKG="$PWD/_build/ts-strip-compare/pkg"
+
+          (
+            moon test --release --target native > _build/logs/moon-test.log 2>&1 &&
+            moon build --release --target native src/bench/frontend_main src/cmd/main > _build/logs/ours.log 2>&1
+          ) &
+          P_MOON=$!
+
+          cargo build --locked --release --manifest-path bench/compare/rust/Cargo.toml > _build/logs/cargo.log 2>&1 &
+          P_RUST=$!
+
+          zig build --build-file bench/compare/yuku/build.zig \
+            --cache-dir "$PWD/_build/yuku-compare/cache" --prefix "$PWD/_build/yuku-compare/linux" \
+            -Dtarget=x86_64-linux-gnu -Dcpu=baseline > _build/logs/zig.log 2>&1 &
+          P_ZIG=$!
+
+          (cd _build/ts7-unpack && go build -trimpath -o ../ts7-driver ./cmd/moonbitcompare) > _build/logs/go.log 2>&1 &
+          P_GO=$!
+
+          (cd bench/compare/moonbit && moon build --release --target native) > _build/logs/peers.log 2>&1 &
+          P_PEERS=$!
+
+          (cd "$SENNENKI" && moon build --release --target native driver) > _build/logs/sennenki.log 2>&1 &
+          P_SEN=$!
+
+          (cd "$TS_PKG" && moon build --release --target native src/driver) > _build/logs/unmbt.log 2>&1 &
+          P_UNMBT=$!
+
+          FAIL=0
+          for pid in $P_MOON $P_RUST $P_ZIG $P_GO $P_PEERS $P_SEN $P_UNMBT; do
+            wait "$pid" || FAIL=1
+          done
+          if [ "$FAIL" -ne 0 ]; then
+            for f in _build/logs/*.log; do
+              echo "=== $f ==="
+              tail -n 80 "$f"
+            done
+            exit 1
+          fi
+          tail -n 3 _build/logs/moon-test.log
+          echo "All peer builds and tests succeeded"
+
+      - name: Locate built driver binaries and warm benchmark scripts
+        run: |
+          set -euo pipefail
+          OURS="$PWD/_build/native/release/build/bench/frontend_main/frontend_main.exe"
+          RUST="$PWD/bench/compare/rust/target/release/compare-ts-rust"
+          YUKU="$PWD/_build/yuku-compare/linux/bin/yuku-compare"
+          TS7="$PWD/_build/ts7-driver"
+          PEERS=$(find "$PWD/bench/compare/moonbit/_build/native/release/build" -type f \( -name "parse-comparison" -o -name "parse-comparison.exe" \) | head -n 1)
+          SEN=$(find "$PWD/_build/sennenki-compare/_build/native/release/build" -type f \( -name "driver" -o -name "driver.exe" \) | head -n 1)
+          UNMBT=$(find "$PWD/_build/ts-strip-compare/pkg/_build/native/release/build" -type f \( -name "driver" -o -name "driver.exe" \) | head -n 1)
+          for f in "$OURS" "$RUST" "$YUKU" "$TS7" "$PEERS" "$SEN" "$UNMBT"; do
+            if [ -z "$f" ] || [ ! -f "$f" ]; then
+              echo "Missing benchmark binary: $f"
+              exit 1
+            fi
+          done
+          {
+            echo "OURS=$OURS"
+            echo "RUST=$RUST"
+            echo "YUKU=$YUKU"
+            echo "TS7=$TS7"
+            echo "PEERS=$PEERS"
+            echo "SEN=$SEN"
+            echo "UNMBT=$UNMBT"
+          } >> "$GITHUB_ENV"
+          # Warm .mbtx script compilation before timed runs
+          moon run --release --target native tools/compare_ts_parsers.mbtx -- >/dev/null 2>&1 || true
+          moon run --release --target native tools/compare_ts_strip.mbtx -- >/dev/null 2>&1 || true
+
+      - name: Prepare generated corpora
+        run: |
+          set -euo pipefail
+          moon run --release --target native tools/generate_ts_base_fixture.mbtx -- 64 _build/corpus/micro-64.ts
+          moon run --release --target native tools/generate_ts_base_fixture.mbtx -- 256 _build/corpus/micro-256.ts
+          moon run --release --target native tools/generate_unicode_perf_fixture.mbtx -- _build/corpus
+          moon run --release --target native tools/generate_ts_strip_fixture.mbtx -- _build/corpus
+          ls -la _build/corpus
+
+      - name: Record environment metadata
+        run: |
+          set -euo pipefail
+          mkdir -p _build/ci-bench
+          moon version --all > _build/ci-bench/moon.txt
+          gcc --version | head -n 1 > _build/ci-bench/gcc.txt
+          zig version > _build/ci-bench/zig.txt
+          rustc --version > _build/ci-bench/rust.txt
+          go version > _build/ci-bench/go.txt
+          grep -m1 "model name" /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//' > _build/ci-bench/cpu.txt
+          . /etc/os-release && echo "$PRETTY_NAME" > _build/ci-bench/os.txt
+          echo "GitHub-hosted ubuntu-latest, taskset -c 2 (single logical CPU)" > _build/ci-bench/runner.txt
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > _build/ci-bench/run.txt
+          echo "$GITHUB_SHA" > _build/ci-bench/sha.txt
+          date -u +%Y-%m-%d > _build/ci-bench/date.txt
+
+      - name: Measure main parser peers (single pinned CPU, sequential)
+        run: |
+          set -euo pipefail
+          C=_build/corpus
+          taskset -c 2 moon run --release --target native tools/compare_ts_parsers.mbtx -- \
+            --yuku "$YUKU" --moonbit-peers "$PEERS" \
+            "$OURS" "$RUST" "$TS7" _build/ci-bench/typescript-parse.json 80 \
+            examples/tsx.tsx examples/type-expressions.ts "$C/vue-errors.ts" \
+            "$C/micro-64.ts" bench/fixtures/lexer/real-ts-declarations.ts "$C/micro-256.ts" \
+            "$C/unicode-literals.ts" "$C/binder.ts" "script=$C/lib.es5.d.ts" \
+            "$C/cal.com.tsx" "script=$C/dom.generated.d.ts"
+
+      - name: Measure sennenki/tsparser (single pinned CPU, sequential)
+        run: |
+          set -euo pipefail
+          C=_build/corpus
+          taskset -c 2 moon run --release --target native tools/compare_ts_parsers.mbtx -- \
+            --sennenki "$OURS" "$SEN" _build/ci-bench/sennenki-parse.json 80 \
+            examples/tsx.tsx examples/type-expressions.ts "$C/vue-errors.ts" \
+            "$C/micro-64.ts" bench/fixtures/lexer/real-ts-declarations.ts "$C/micro-256.ts" \
+            "$C/unicode-literals.ts" "$C/binder.ts" "script=$C/lib.es5.d.ts" \
+            "$C/cal.com.tsx" "script=$C/dom.generated.d.ts"
+          taskset -c 2 moon run --release --target native tools/compare_ts_parsers.mbtx -- \
+            --sennenki "$OURS" "$SEN" _build/ci-bench/sennenki-supplemental.json 80 \
+            examples/type-declarations.ts examples/ambient-overloads.ts "$C/ascii.ts"
+
+      - name: Measure unmbt/ts-strip (single pinned CPU, sequential)
+        run: |
+          set -euo pipefail
+          C=_build/corpus
+          taskset -c 2 moon run --release --target native tools/compare_ts_strip.mbtx -- \
+            "$OURS" "$UNMBT" _build/ci-bench/ts-strip-parse.json 80 \
+            examples/type-declarations.ts examples/ambient-overloads.ts examples/tsx.tsx \
+            examples/type-expressions.ts "$C/vue-errors.ts" "$C/micro-64.ts" \
+            bench/fixtures/lexer/real-ts-declarations.ts "$C/micro-256.ts" \
+            "$C/unicode-literals.ts" "$C/ascii.ts" "$C/unicode-identifiers.ts" "$C/binder.ts" \
+            "$C/unmbt-small.ts" "$C/unmbt-medium.ts" "$C/unmbt-large.ts" \
+            "$C/unmbt-purejs.ts" "script=$C/lib.es5.d.ts" "$C/cal.com.tsx"
+          taskset -c 2 moon run --release --target native tools/compare_ts_strip.mbtx -- \
+            "$OURS" "$UNMBT" _build/ci-bench/ts-strip-dom.json 20 \
+            "script=$C/dom.generated.d.ts" "decl=script=$C/dom.generated.d.ts"
+
+      - name: Upload raw benchmark samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-raw
+          path: _build/ci-bench/
+          retention-days: 90
+          if-no-files-found: warn
+
+  report:
+    name: Render benchmark report
+    needs: measure
+    if: success()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s latest
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Update dependencies
+        run: moon update
+
+      - name: Download raw benchmark samples
+        uses: actions/download-artifact@v4
+        with:
+          name: benchmark-raw
+          path: _build/ci-bench
+
+      - name: Render PERFORMANCE.md and package raw JSONs
+        run: |
+          moon run --release --target native tools/render_ci_benchmarks.mbtx -- _build/ci-bench _build/benchmark-report
+          ls -la _build/benchmark-report _build/benchmark-report/results
+
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-report
+          path: _build/benchmark-report/
+          retention-days: 90
+          if-no-files-found: error

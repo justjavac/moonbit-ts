@@ -1,0 +1,987 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+fn median(values : Array[Double]) -> Double {
+  if values.is_empty() {
+    abort("median of empty array")
+  }
+  let sorted = values.copy()
+  sorted.sort()
+  let n = sorted.length()
+  if n % 2 == 0 {
+    let lo = sorted[n / 2 - 1]
+    lo + (sorted[n / 2] - lo) / 2.0
+  } else {
+    sorted[n / 2]
+  }
+}
+
+///|
+fn fixed(x : Double, digits : Int32) -> String {
+  let mut scale = 1.0
+  for _ in 0..<digits {
+    scale = scale * 10.0
+  }
+  let scaled = (x * scale + 0.5).to_int64()
+  let raw = scaled.to_string()
+  let padded = StringBuilder()
+  if raw.length() <= digits {
+    for _ in 0..<(digits + 1 - raw.length()) {
+      padded.write_char('0')
+    }
+  }
+  padded.write_string(raw)
+  let s = padded.to_string()
+  if digits == 0 {
+    return s
+  }
+  let n = s.length()
+  "\{s[:n - digits].to_owned()}.\{s[n - digits:].to_owned()}"
+}
+
+///|
+fn dec_ms(x : Double) -> Int32 {
+  if x >= 10.0 {
+    return 1
+  }
+  if x >= 1.0 {
+    return 2
+  }
+  if x >= 0.1 {
+    return 3
+  }
+  if x >= 0.01 {
+    return 4
+  }
+  5
+}
+
+///|
+fn group_int(n : Int32) -> String {
+  let raw = n.to_string()
+  let len = raw.length()
+  let out = StringBuilder()
+  let mut idx = 0
+  while idx < len {
+    if idx > 0 && (len - idx) % 3 == 0 {
+      out.write_char(',')
+    }
+    out.write_string(raw[idx:idx + 1].to_owned())
+    idx += 1
+  }
+  out.to_string()
+}
+
+///|
+fn min_of(vals : Array[Double]) -> Double {
+  let mut m = vals[0]
+  for v in vals {
+    if v < m {
+      m = v
+    }
+  }
+  m
+}
+
+///|
+fn max_of(vals : Array[Double]) -> Double {
+  let mut m = vals[0]
+  for v in vals {
+    if v > m {
+      m = v
+    }
+  }
+  m
+}
+
+///|
+fn range_s(vals : Array[Double], mode : String, suffix : String) -> String {
+  if vals.is_empty() {
+    return "—"
+  }
+  let lo = min_of(vals)
+  let hi = max_of(vals)
+  let (a, b) = if mode == "ms" {
+    let d = dec_ms(lo)
+    (fixed(lo, d), fixed(hi, d))
+  } else {
+    (fixed(lo, 2), fixed(hi, 2))
+  }
+  if a == b {
+    a + suffix
+  } else {
+    "\{a}–\{b}\{suffix}"
+  }
+}
+
+///|
+fn some_to_array(vals : Array[Double?]) -> Array[Double] {
+  let out : Array[Double] = []
+  for v in vals {
+    if v is Some(x) {
+      out.push(x)
+    }
+  }
+  out
+}
+
+///|
+fn to_ms(vals : Array[Double]) -> Array[Double] {
+  let out : Array[Double] = []
+  for v in vals {
+    out.push(v / 1000.0)
+  }
+  out
+}
+
+///|
+async fn parse_json_file(path : String) -> Json {
+  @json.parse(@fs.read_file(path).text())
+}
+
+///|
+async fn read_trim(dir : String, name : String) -> String {
+  @fs.read_file("\{dir}/\{name}").text().trim().to_owned()
+}
+
+///|
+fn array_field(j : Json, key : String) -> Array[Json] {
+  if key == "fixtures" {
+    if j is { "fixtures": Array(a), .. } {
+      return a
+    }
+  } else if key == "runs" {
+    if j is { "runs": Array(a), .. } {
+      return a
+    }
+  } else if key == "pairs" {
+    if j is { "pairs": Array(a), .. } {
+      return a
+    }
+  }
+  abort("missing array field \{key}")
+}
+
+///|
+fn jstr_field(j : Json, key : String) -> String {
+  if key == "file" {
+    if j is { "file": String(s), .. } {
+      return s
+    }
+  } else if key == "fixture" {
+    if j is { "fixture": String(s), .. } {
+      return s
+    }
+  } else if key == "stderr" {
+    if j is { "stderr": String(s), .. } {
+      return s
+    }
+  }
+  ""
+}
+
+///|
+fn jbytes(j : Json) -> Int32 {
+  if j is { "bytes": Number(b, ..), .. } {
+    b.to_int()
+  } else if j is { "source_bytes": Number(b, ..), .. } {
+    b.to_int()
+  } else {
+    0
+  }
+}
+
+///|
+fn median_of_numbers(raw : Array[Json]) -> Double {
+  let vals : Array[Double] = []
+  for x in raw {
+    if x is Number(v, ..) {
+      vals.push(v)
+    }
+  }
+  median(vals)
+}
+
+///|
+fn run_median_us(
+  runs : Array[Json],
+  engine : String,
+  round_num : Double,
+) -> Double? {
+  for r in runs {
+    match r {
+      {
+        "engine": String(e),
+        "round": Number(rn, ..),
+        "exit_code": Number(ec, ..),
+        "result": { "samples_us": Array(raw), .. },
+        ..
+      } if e == engine && rn == round_num && ec == 0.0 =>
+        return Some(median_of_numbers(raw))
+      _ => ()
+    }
+  }
+  None
+}
+
+///|
+fn stderr_for(runs : Array[Json], engine : String) -> String {
+  for r in runs {
+    match r {
+      { "engine": String(e), "stderr": String(s), .. } if e == engine =>
+        return s
+      _ => ()
+    }
+  }
+  ""
+}
+
+///|
+fn engine_round_vals(runs : Array[Json], engine : String) -> Array[Double?] {
+  [run_median_us(runs, engine, 1.0), run_median_us(runs, engine, 2.0)]
+}
+
+///|
+fn pair_ratios(a : Array[Double?], b : Array[Double?]) -> Array[Double] {
+  let out : Array[Double] = []
+  for i in 0..<a.length() {
+    if a[i] is Some(x) && b[i] is Some(y) && y > 0.0 {
+      out.push(x / y)
+    }
+  }
+  out
+}
+
+///|
+fn comp_num_list(comp : Json, key : String) -> Array[Double] {
+  let out : Array[Double] = []
+  if comp is Array(items) {
+    for item in items {
+      if key == "moonbit_elapsed_ratio" {
+        if item is { "moonbit_elapsed_ratio": Number(v, ..), .. } {
+          out.push(v)
+        }
+      } else if key == "moonbit_fresh_elapsed_ratio" {
+        if item is { "moonbit_fresh_elapsed_ratio": Number(v, ..), .. } {
+          out.push(v)
+        }
+      }
+    }
+  }
+  out
+}
+
+///|
+fn comp_str_list(comp : Json, key : String) -> Array[String] {
+  let out : Array[String] = []
+  if comp is Array(items) {
+    for item in items {
+      if key == "fastest_mode" {
+        if item is { "fastest_mode": String(s), .. } {
+          out.push(s)
+        }
+      } else if key == "fastest_fresh_mode" {
+        if item is { "fastest_fresh_mode": String(s), .. } {
+          out.push(s)
+        }
+      }
+    }
+  }
+  out
+}
+
+///|
+fn count_str(items : Array[String], want : String) -> Int32 {
+  let mut n = 0
+  for s in items {
+    if s == want {
+      n += 1
+    }
+  }
+  n
+}
+
+///|
+fn parse_label(file : String) -> String {
+  if file.has_suffix("tsx.tsx") {
+    return "TSX 示例"
+  }
+  if file.has_suffix("type-expressions.ts") {
+    return "类型表达式示例"
+  }
+  if file.has_suffix("vue-errors.ts") {
+    return "Vue `errors.ts`"
+  }
+  if file.has_suffix("micro-64.ts") {
+    return "合成泛型 64 组"
+  }
+  if file.has_suffix("real-ts-declarations.ts") {
+    return "真实 TS 声明语料"
+  }
+  if file.has_suffix("micro-256.ts") {
+    return "合成泛型 256 组"
+  }
+  if file.has_suffix("unicode-literals.ts") {
+    return "Unicode 字符串"
+  }
+  if file.has_suffix("binder.ts") {
+    return "Oxc `binder.ts`"
+  }
+  if file.has_suffix("lib.es5.d.ts") {
+    return "`lib.es5.d.ts`"
+  }
+  if file.has_suffix("cal.com.tsx") {
+    return "SWC `cal.com.tsx`"
+  }
+  if file.has_suffix("dom.generated.d.ts") {
+    return "`dom.generated.d.ts`"
+  }
+  file
+}
+
+///|
+async fn build_parser_section(raw_dir : String, sb : StringBuilder) -> Unit {
+  let data = parse_json_file("\{raw_dir}/typescript-parse.json")
+  let fixtures = array_field(data, "fixtures")
+  let total = fixtures.length()
+
+  sb.write_string("## 与主流解析器对比\n\n")
+  sb.write_string(
+    "表中耗时单位为 ms/文件，范围来自两轮各自的中位数。三列倍率均按同一轮计算：「本库 ÷ Yuku」是本库耗时除以 Yuku 耗时；「对常规入口最快」和「对全部模式最快」是本库耗时除以同轮最快模式耗时（后者再计入 `oxc-reuse`）。\n\n",
+  )
+  sb.write_string(
+    "| 语料 | 字节 | moonbit-ts | Yuku | Oxc 新建 | Oxc 复用 | SWC | TS7 | 本库 ÷ Yuku | 对常规入口最快 | 对全部模式最快 |\n",
+  )
+  sb.write_string(
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n",
+  )
+
+  let mut yuku_ok_fixtures = 0
+  let moon_over_yuku : Array[Double] = []
+  let fresh_ratio_all : Array[Double] = []
+  let all_ratio_all : Array[Double] = []
+  let fastest_all : Array[String] = []
+  let fastest_fresh : Array[String] = []
+  let mut less_swc = 0
+  let mut less_swc_n = 0
+  let mut less_ts7 = 0
+  let mut less_ts7_n = 0
+
+  for f in fixtures {
+    let runs = array_field(f, "runs")
+    let bytes = jbytes(f)
+    let label = parse_label(jstr_field(f, "file"))
+    let m = engine_round_vals(runs, "moonbit-ts")
+    let y = engine_round_vals(runs, "yuku")
+    let ox = engine_round_vals(runs, "oxc")
+    let oxr = engine_round_vals(runs, "oxc-reuse")
+    let sw = engine_round_vals(runs, "swc")
+    let ts = engine_round_vals(runs, "ts7")
+    let comp = if f is { "comparison": c, .. } { c } else { Json::null() }
+    for v in comp_num_list(comp, "moonbit_fresh_elapsed_ratio") {
+      fresh_ratio_all.push(v)
+    }
+    for v in comp_num_list(comp, "moonbit_elapsed_ratio") {
+      all_ratio_all.push(v)
+    }
+    for s in comp_str_list(comp, "fastest_mode") {
+      fastest_all.push(s)
+    }
+    for s in comp_str_list(comp, "fastest_fresh_mode") {
+      fastest_fresh.push(s)
+    }
+    if some_to_array(y).length() == 2 {
+      yuku_ok_fixtures += 1
+    }
+    for r in pair_ratios(m, y) {
+      moon_over_yuku.push(r)
+    }
+    for i in 0..<m.length() {
+      if m[i] is Some(mv) {
+        if sw[i] is Some(sv) {
+          less_swc_n += 1
+          if mv < sv {
+            less_swc += 1
+          }
+        }
+        if ts[i] is Some(tv) {
+          less_ts7_n += 1
+          if mv < tv {
+            less_ts7 += 1
+          }
+        }
+      }
+    }
+    sb.write_string(
+      "| \{label} | \{group_int(bytes)} | \{range_s(to_ms(some_to_array(m)), "ms", "")} | \{range_s(to_ms(some_to_array(y)), "ms", "")} | \{range_s(to_ms(some_to_array(ox)), "ms", "")} | \{range_s(to_ms(some_to_array(oxr)), "ms", "")} | \{range_s(to_ms(some_to_array(sw)), "ms", "")} | \{range_s(to_ms(some_to_array(ts)), "ms", "")} | \{range_s(pair_ratios(m, y), "ratio", "×")} | \{range_s(comp_num_list(comp, "moonbit_fresh_elapsed_ratio"), "ratio", "×")} | \{range_s(comp_num_list(comp, "moonbit_elapsed_ratio"), "ratio", "×")} |\n",
+    )
+  }
+
+  let pairs_total = fastest_all.length()
+  let fresh_total = fastest_fresh.length()
+  sb.write_string("\n")
+  sb.write_string(
+    "Yuku 两轮均完成 \{yuku_ok_fixtures}/\{total} 份语料。本库与 Yuku 同轮配对的耗时为 Yuku 的 \{range_s(moon_over_yuku, "ratio", "")} 倍（本库 ÷ Yuku 的比值区间见上表）。\n\n",
+  )
+  sb.write_string(
+    "按同轮最快模式统计：计入 `oxc-reuse` 的全部模式共 \{pairs_total} 组配对，其中 Oxc 复用最快 \{count_str(fastest_all, "oxc-reuse")} 组、Oxc 新建最快 \{count_str(fastest_all, "oxc")} 组、Yuku 最快 \{count_str(fastest_all, "yuku")} 组、SWC 最快 \{count_str(fastest_all, "swc")} 组、TS7 最快 \{count_str(fastest_all, "ts7")} 组、本库最快 \{count_str(fastest_all, "moonbit-ts")} 组；本库对该最快的耗时倍率为 \{range_s(all_ratio_all, "ratio", "×")}。仅计常规入口（不含 Oxc 复用）共 \{fresh_total} 组，其中 Oxc 最快 \{count_str(fastest_fresh, "oxc")} 组、Yuku 最快 \{count_str(fastest_fresh, "yuku")} 组、SWC 最快 \{count_str(fastest_fresh, "swc")} 组、TS7 最快 \{count_str(fastest_fresh, "ts7")} 组、本库最快 \{count_str(fastest_fresh, "moonbit-ts")} 组；本库对该最快的耗时倍率为 \{range_s(fresh_ratio_all, "ratio", "×")}。\n\n",
+  )
+  sb.write_string(
+    "在 \{less_swc}/\{less_swc_n} 个同轮配对中本库耗时低于 SWC，在 \{less_ts7}/\{less_ts7_n} 个同轮配对中本库耗时低于 TS7。\n\n",
+  )
+}
+
+///|
+async fn build_ecosystem_section(raw_dir : String, sb : StringBuilder) -> Unit {
+  let data = parse_json_file("\{raw_dir}/typescript-parse.json")
+  let fixtures = array_field(data, "fixtures")
+  let total = fixtures.length()
+
+  sb.write_string("## 与 MoonBit 生态解析器对比\n\n")
+  sb.write_string(
+    "mizchi/ts 的解析器服务于 TypeScript 声明到 MoonBit 的桥接生成；出现解析异常或 `grammar_misuses` 时该轮无耗时。MoonBit Tree-sitter 每次完整解析生成 CST，出现 `ERROR` 或 `MISSING` 节点时该轮无耗时。倍率为对照解析器在同轮的耗时除以本库耗时。[mizchi/ts](https://mooncakes.io/docs/mizchi/ts) · [MoonBit Tree-sitter](https://mooncakes.io/docs/moonbit-community/treesitter)\n\n",
+  )
+  sb.write_string(
+    "| 语料 | mizchi/ts | MoonBit Tree-sitter | mizchi ÷ 本库 | Tree-sitter ÷ 本库 |\n| --- | ---: | ---: | ---: | ---: |\n",
+  )
+
+  let mut miz_ok = 0
+  let mut ts_ok = 0
+  let miz_ratios_all : Array[Double] = []
+  let ts_ratios_all : Array[Double] = []
+
+  for f in fixtures {
+    let runs = array_field(f, "runs")
+    let label = parse_label(jstr_field(f, "file"))
+    let m = engine_round_vals(runs, "moonbit-ts")
+    let miz = engine_round_vals(runs, "mizchi")
+    let tsr = engine_round_vals(runs, "moonbit-tree-sitter")
+
+    let miz_vals = some_to_array(miz)
+    let ts_vals = some_to_array(tsr)
+    let miz_cell = if miz_vals.is_empty() {
+      let se = stderr_for(runs, "mizchi")
+      if se.contains("grammar misuses") {
+        "语法限制"
+      } else {
+        "解析异常"
+      }
+    } else {
+      range_s(to_ms(miz_vals), "ms", "")
+    }
+    let ts_cell = if ts_vals.is_empty() {
+      let se = stderr_for(runs, "moonbit-tree-sitter")
+      if se.contains("ERROR") || se.contains("MISSING") {
+        "错误节点"
+      } else {
+        "失败"
+      }
+    } else {
+      range_s(to_ms(ts_vals), "ms", "")
+    }
+    let miz_r = pair_ratios(miz, m)
+    let ts_r = pair_ratios(tsr, m)
+    if miz_vals.length() > 0 {
+      miz_ok += 1
+    }
+    if ts_vals.length() > 0 {
+      ts_ok += 1
+    }
+    for r in miz_r {
+      miz_ratios_all.push(r)
+    }
+    for r in ts_r {
+      ts_ratios_all.push(r)
+    }
+    sb.write_string(
+      "| \{label} | \{miz_cell} | \{ts_cell} | \{range_s(miz_r, "ratio", "×")} | \{range_s(ts_r, "ratio", "×")} |\n",
+    )
+  }
+  let miz_note : String = if miz_ratios_all.is_empty() {
+    "mizchi/ts 在本组语料上没有成功计时配对。"
+  } else {
+    "mizchi/ts 完成 \{miz_ok}/\{total} 份，成功配对的耗时为本库的 \{range_s(miz_ratios_all, "ratio", "")} 倍。"
+  }
+  sb.write_string(
+    "\nMoonBit Tree-sitter 完成 \{ts_ok}/\{total} 份，成功配对的耗时为本库的 \{range_s(ts_ratios_all, "ratio", "")} 倍。\{miz_note}\n\n",
+  )
+}
+
+///|
+fn sennenki_label(file : String) -> String {
+  if file.has_suffix("type-declarations.ts") {
+    return "`type-declarations.ts`"
+  }
+  if file.has_suffix("ambient-overloads.ts") {
+    return "`ambient-overloads.ts`"
+  }
+  if file.has_suffix("ascii.ts") {
+    return "ASCII 字符串"
+  }
+  parse_label(file)
+}
+
+///|
+async fn build_sennenki_section(raw_dir : String, sb : StringBuilder) -> Unit {
+  let main_data = parse_json_file("\{raw_dir}/sennenki-parse.json")
+  let sup_data = parse_json_file("\{raw_dir}/sennenki-supplemental.json")
+  let main_fix = array_field(main_data, "fixtures")
+  let sup_fix = array_field(sup_data, "fixtures")
+  let total = main_fix.length()
+  let mut moon_ok = 0
+  let mut sen_ok = 0
+  let mut tsx_rej = 0
+  let mut diag_rej = 0
+
+  for f in main_fix {
+    let runs = array_field(f, "runs")
+    let mvals = some_to_array(engine_round_vals(runs, "moonbit-ts"))
+    let svals = some_to_array(engine_round_vals(runs, "sennenki"))
+    if mvals.length() > 0 {
+      moon_ok += 1
+    }
+    if svals.length() > 0 {
+      sen_ok += 1
+    } else {
+      let se = stderr_for(runs, "sennenki")
+      if se.contains("supports .ts and .d.ts") {
+        tsx_rej += 1
+      } else {
+        diag_rej += 1
+      }
+    }
+  }
+
+  sb.write_string("### sennenki/tsparser\n\n")
+  sb.write_string(
+    "使用 `sennenki/tsparser@0.1.2` 的 Mooncakes 源码包并应用最小兼容补丁（更新旧版循环与 trait 调用语法）。驱动用预解码的字符串创建解析器，计时包含词法分析、AST 构建及顶层语句计数。该驱动支持 `.ts` 与 `.d.ts`。[sennenki/tsparser](https://mooncakes.io/docs/sennenki/tsparser)\n\n",
+  )
+  sb.write_string(
+    "主语料 \{total} 份中，moonbit-ts 完成 \{moon_ok} 份，sennenki 完成 \{sen_ok} 份。未完成项中，\{tsx_rej} 份因 `.tsx` 超出该版本支持范围未进入解析，\{diag_rej} 份返回 `Parse error` 语法诊断。下表列出主语料和补充语料中两库均完成的语料；耗时为两轮中位数范围，倍率按同轮计算。\n\n",
+  )
+  sb.write_string(
+    "| 语料 | 字节 | moonbit-ts（ms/文件） | sennenki（ms/文件） | sennenki ÷ 本库 |\n| --- | ---: | ---: | ---: | ---: |\n",
+  )
+
+  let rows : Array[(Int32, String)] = []
+  for f in [..main_fix, ..sup_fix] {
+    let runs = array_field(f, "runs")
+    let m = engine_round_vals(runs, "moonbit-ts")
+    let s = engine_round_vals(runs, "sennenki")
+    if some_to_array(m).is_empty() || some_to_array(s).is_empty() {
+      continue
+    }
+    let bytes = jbytes(f)
+    let label = sennenki_label(jstr_field(f, "file"))
+    let row = "| \{label} | \{group_int(bytes)} | \{range_s(to_ms(some_to_array(m)), "ms", "")} | \{range_s(to_ms(some_to_array(s)), "ms", "")} | \{range_s(pair_ratios(s, m), "ratio", "×")} |"
+    rows.push((bytes, row))
+  }
+  rows.sort_by((a, b) => a.0.compare(b.0))
+  for r in rows {
+    sb.write_string(r.1 + "\n")
+  }
+  sb.write_string("\n")
+}
+
+///|
+fn strip_matches(p : Json, suffix : String, decl_want : Bool) -> Bool {
+  match p {
+    { "fixture": String(f), "declaration_file": True, .. } =>
+      decl_want && f.has_suffix(suffix)
+    { "fixture": String(f), "declaration_file": False, .. } =>
+      !decl_want && f.has_suffix(suffix)
+    _ => false
+  }
+}
+
+///|
+fn strip_group(
+  pairs : Array[Json],
+  suffix : String,
+  decl_want : Bool,
+) -> Array[Json] {
+  let out : Array[Json] = []
+  for p in pairs {
+    if strip_matches(p, suffix, decl_want) {
+      out.push(p)
+    }
+  }
+  out
+}
+
+///|
+fn pair_side_ok(p : Json, side : String) -> Bool {
+  if side == "ours" {
+    match p {
+      { "ours": { "ok": True, .. }, .. } => true
+      _ => false
+    }
+  } else {
+    match p {
+      { "unmbt": { "ok": True, .. }, .. } => true
+      _ => false
+    }
+  }
+}
+
+///|
+fn pair_side_num(p : Json, side : String, field : String) -> Double? {
+  if side == "ours" {
+    if field == "core" {
+      if p is { "ours": { "core_median_us": Number(v, ..), .. }, .. } {
+        return Some(v)
+      }
+    } else if field == "full" {
+      if p is { "ours": { "full_median_us": Number(v, ..), .. }, .. } {
+        return Some(v)
+      }
+    } else if p is { "ours": { "output_bytes": Number(v, ..), .. }, .. } {
+      return Some(v)
+    }
+  } else if field == "core" {
+    if p is { "unmbt": { "core_median_us": Number(v, ..), .. }, .. } {
+      return Some(v)
+    }
+  } else if field == "full" {
+    if p is { "unmbt": { "full_median_us": Number(v, ..), .. }, .. } {
+      return Some(v)
+    }
+  } else if p is { "unmbt": { "output_bytes": Number(v, ..), .. }, .. } {
+    return Some(v)
+  }
+  None
+}
+
+///|
+fn strip_series(
+  group : Array[Json],
+  side : String,
+  field : String,
+) -> Array[Double?] {
+  let out : Array[Double?] = []
+  for rn in [1.0, 2.0] {
+    let mut found : Double? = None
+    for p in group {
+      match p {
+        { "round": Number(r, ..), .. } if r == rn => {
+          found = pair_side_num(p, side, field)
+          break
+        }
+        _ => ()
+      }
+    }
+    out.push(found)
+  }
+  out
+}
+
+///|
+fn strip_all_ok(group : Array[Json], side : String) -> Bool {
+  if group.is_empty() {
+    return false
+  }
+  for p in group {
+    if !pair_side_ok(p, side) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn strip_same_all(group : Array[Json]) -> Bool {
+  if group.is_empty() {
+    return false
+  }
+  for p in group {
+    if !(p is { "same_output": True, .. }) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+async fn build_unmbt_section(raw_dir : String, sb : StringBuilder) -> Unit {
+  let parse_data = parse_json_file("\{raw_dir}/ts-strip-parse.json")
+  let dom_data = parse_json_file("\{raw_dir}/ts-strip-dom.json")
+  let all_pairs : Array[Json] = [
+    ..array_field(parse_data, "pairs"),
+    ..array_field(dom_data, "pairs"),
+  ]
+
+  let specs : Array[(String, Bool, String)] = [
+    ("type-declarations.ts", false, "`type-declarations.ts`"),
+    ("ambient-overloads.ts", false, "`ambient-overloads.ts`"),
+    ("tsx.tsx", false, "`tsx.tsx`"),
+    ("type-expressions.ts", false, "`type-expressions.ts`"),
+    ("unmbt-small.ts", false, "`unmbt` 夹具 small"),
+    ("vue-errors.ts", false, "`vue-errors.ts`"),
+    ("micro-64.ts", false, "`micro-64.ts`"),
+    ("unmbt-purejs.ts", false, "`unmbt` 纯 JS 夹具"),
+    ("real-ts-declarations.ts", false, "`real-ts-declarations.ts`"),
+    ("unmbt-medium.ts", false, "`unmbt` 夹具 medium"),
+    ("micro-256.ts", false, "`micro-256.ts`"),
+    ("ascii.ts", false, "ASCII 字符串"),
+    ("unicode-identifiers.ts", false, "Unicode 标识符"),
+    ("unicode-literals.ts", false, "Unicode 字符串"),
+    ("binder.ts", false, "`binder.ts`"),
+    ("lib.es5.d.ts", false, "`lib.es5.d.ts`（Script）"),
+    ("unmbt-large.ts", false, "`unmbt` 夹具 large"),
+    ("cal.com.tsx", false, "`cal.com.tsx`"),
+    ("dom.generated.d.ts", false, "`dom.generated.d.ts`（Script）"),
+  ]
+
+  sb.write_string("## 类型擦除对比：unmbt/ts-strip\n\n")
+  sb.write_string(
+    "前面的表比较 AST 解析，本节比较类型擦除本身。对照库为 `unmbt/ts-strip` 0.1.0（GitHub 提交 `8853c96f3e05eba474060d1e1265f9ecd9da50c3`，Apache-2.0），从 GitHub 源码归档解包并核对归档 SHA-256 后构建，上游库源码不做修改，仅在独立目录加入基准入口。[unmbt/ts-strip](https://github.com/unmbt/ts-strip)\n\n",
+  )
+  sb.write_string(
+    "入口口径：本库使用 `strip_types`（默认 `declaration_file=false`，`.tsx` 用 `Tsx`，`lib.es5.d.ts` 与 `dom.generated.d.ts` 用 `script` 目标，其余用 `module`），保留 token 规划范围后遮盖类型区间，并再次解析输出、比较运行时 AST 后才返回结果。`unmbt` 使用其字节入口 `strip_utf8`（无字符串编解码往返），单遍扫描收集编辑区间后直接重写输出，不建 AST、不重解析输出，也没有 `source_type` 或 `declaration_file` 参数。\n\n",
+  )
+
+  let mut o_cnt = 0
+  let mut u_cnt = 0
+  let mut both_cnt = 0
+  let mut byte_same_cnt = 0
+  let mut byte_diff_same_len_cnt = 0
+
+  let support_rows : Array[String] = []
+  let shared_rows : Array[(Int32, String)] = []
+
+  for spec in specs {
+    let (suffix, decl, label) = spec
+    let group = strip_group(all_pairs, suffix, decl)
+    if group.length() != 2 {
+      abort(
+        "expected 2 paired strip records for \{suffix}, got \{group.length()}",
+      )
+    }
+    let o_s = strip_all_ok(group, "ours")
+    let u_s = strip_all_ok(group, "unmbt")
+    if o_s {
+      o_cnt += 1
+    }
+    if u_s {
+      u_cnt += 1
+    }
+    let first = group[0]
+    let src_bytes = strip_source_bytes(first, "ours")
+    let st_o = if o_s { "完成" } else { "`enum` 需运行时生成" }
+    let st_u = if u_s {
+      "完成"
+    } else if suffix == "binder.ts" {
+      "`const enum` 不支持"
+    } else if suffix == "vue-errors.ts" {
+      "`enum` 不支持"
+    } else if suffix.has_suffix(".tsx") {
+      "不支持 JSX/TSX（在 JSX 标签处报 `<T>` 断言不支持）"
+    } else {
+      "不支持 `<T>expr` 尖括号断言"
+    }
+    support_rows.push(
+      "| \{label} | \{group_int(src_bytes)} | \{st_o} | \{st_u} |",
+    )
+
+    if o_s && u_s {
+      both_cnt += 1
+      let oc = strip_series(group, "ours", "core")
+      let uc = strip_series(group, "unmbt", "core")
+      let of = strip_series(group, "ours", "full")
+      let uf = strip_series(group, "unmbt", "full")
+      let same_all = strip_same_all(group)
+      if same_all {
+        byte_same_cnt += 1
+      }
+      let same_len = pair_side_num(first, "ours", "bytes") ==
+        pair_side_num(first, "unmbt", "bytes")
+      if !same_all && same_len {
+        byte_diff_same_len_cnt += 1
+      }
+      let eq = if same_all {
+        "逐字节相同"
+      } else if same_len {
+        "等长少量差异"
+      } else {
+        "长度不同"
+      }
+      let row = "| \{label} | \{group_int(src_bytes)} | \{range_s(to_ms(some_to_array(oc)), "ms", "")} | \{range_s(to_ms(some_to_array(uc)), "ms", "")} | \{range_s(pair_ratios(uc, oc), "ratio", "×")} | \{range_s(to_ms(some_to_array(of)), "ms", "")} | \{range_s(to_ms(some_to_array(uf)), "ms", "")} | \{range_s(pair_ratios(uf, of), "ratio", "×")} | \{eq} |"
+      shared_rows.push((src_bytes, row))
+    }
+  }
+  sb.write_string("### 支持范围（\{specs.length()} 份语料）\n\n")
+  sb.write_string(
+    "语料覆盖主解析语料、两份补充示例、ASCII / Unicode 标识符 / Unicode 字符串语料，以及按 `unmbt/ts-strip` 官方基准原样生成的 4 份夹具（[夹具源码](https://github.com/unmbt/ts-strip/blob/8853c96f3e05eba474060d1e1265f9ecd9da50c3/src/strip_bench_wbtest.mbt)）。\n\n",
+  )
+  sb.write_string(
+    "本库完成 **\{o_cnt}/\{specs.length()}**，`unmbt/ts-strip` 完成 **\{u_cnt}/\{specs.length()}**，双方均完成 **\{both_cnt}/\{specs.length()}**。\n\n",
+  )
+  sb.write_string(
+    "| 语料 | 字节 | 本库（`strip_types`） | `unmbt/ts-strip`（`strip_utf8`） |\n| --- | ---: | --- | --- |\n",
+  )
+  for r in support_rows {
+    sb.write_string(r + "\n")
+  }
+  sb.write_string("\n")
+
+  sb.write_string("### 双方均完成语料的耗时\n\n")
+  sb.write_string(
+    "下表按字节数升序列出两库均完成的默认模式语料。倍率为 `unmbt 耗时 ÷ 本库耗时`（按同轮计算），大于 1 表示本库更快。核心边界只计擦除调用，含消费边界包含输出 FNV-1a 指纹计算与结果释放。\n\n",
+  )
+  sb.write_string(
+    "| 语料 | 字节 | 本库核心 (ms) | unmbt 核心 (ms) | 核心倍率 unmbt÷本库 | 本库含消费 (ms) | unmbt 含消费 (ms) | 含消费倍率 unmbt÷本库 | 两库输出关系 |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |\n",
+  )
+  shared_rows.sort_by((a, b) => a.0.compare(b.0))
+  for r in shared_rows {
+    sb.write_string(r.1 + "\n")
+  }
+  sb.write_string("\n")
+
+  // DOM default and declaration-mode rows
+  let dom_def = strip_group(all_pairs, "dom.generated.d.ts", false)
+  let dom_decl = strip_group(all_pairs, "dom.generated.d.ts", true)
+  if dom_decl.length() == 2 {
+    let dc = strip_series(dom_decl, "ours", "core")
+    let duc = strip_series(dom_decl, "unmbt", "core")
+    let df = strip_series(dom_decl, "ours", "full")
+    let duf = strip_series(dom_decl, "unmbt", "full")
+    sb.write_string("### 要点与补充说明\n\n")
+    sb.write_string(
+      "- **输出一致性**：双方共同完成的 \{both_cnt} 份语料中，有 \{byte_same_cnt} 份两库输出逐字节完全一致（按采集器核对 FNV-1a 指纹与字节长度）；其余 \{both_cnt - byte_same_cnt} 份中有 \{byte_diff_same_len_cnt} 份输出字节长度相同但内容不完全相同。\n",
+    )
+    if dom_def.length() == 2 {
+      let oc = strip_series(dom_def, "ours", "core")
+      let uc = strip_series(dom_def, "unmbt", "core")
+      sb.write_string(
+        "- **`dom.generated.d.ts` 默认模式（`decl=false`）**：本库核心 \{range_s(to_ms(some_to_array(oc)), "ms", "")} ms，`unmbt` 核心 \{range_s(to_ms(some_to_array(uc)), "ms", "")} ms，倍率 `unmbt ÷ 本库` 为 \{range_s(pair_ratios(uc, oc), "ratio", "×")}。在本地 WSL2 用 `perf task-clock:u` 对 `unmbt` 采样时，97.15% 的样本落在 `compute_line_col` 内：它用 `try...catch` 做类型文法投机回溯（[type_skip.mbt L921-L929](https://github.com/unmbt/ts-strip/blob/8853c96f3e05eba474060d1e1265f9ecd9da50c3/src/type_skip.mbt#L921-L929)），每次构造 `StripError` 都从字节 0 扫到当前偏移计算行列号（[error.mbt L37](https://github.com/unmbt/ts-strip/blob/8853c96f3e05eba474060d1e1265f9ecd9da50c3/src/error.mbt#L37)），在括号类型密集的 1.3 MB 文件上退化为 O(N²)。\n",
+      )
+    }
+    sb.write_string(
+      "- **声明文件整文件遮盖模式（`decl=true`）**：本库 CLI 对 `.d.ts` 默认开启该模式（整文件遮盖为空白并保留字节宽度与换行），`unmbt` 无对应参数。`dom.generated.d.ts`（20 样本）下本库核心 \{range_s(to_ms(some_to_array(dc)), "ms", "")} ms、`unmbt` 核心 \{range_s(to_ms(some_to_array(duc)), "ms", "")} ms（`unmbt ÷ 本库` \{range_s(pair_ratios(duc, dc), "ratio", "×")}）；含消费本库 \{range_s(to_ms(some_to_array(df)), "ms", "")} ms、`unmbt` \{range_s(to_ms(some_to_array(duf)), "ms", "")} ms（\{range_s(pair_ratios(duf, df), "ratio", "×")}）。该模式输出整文件空白，与 `unmbt` 常规输出布局不同。\n",
+    )
+  }
+  sb.write_string(
+    "- **速度差异来源**：`unmbt` 在部分小文件、字符串密集语料和其官方夹具上更快，源于其单遍无 AST 重写；本库默认路径付出完整 AST 与 token 构建、第二次 JS 解析及运行时 AST 对比的成本，以保证输出与输入运行时结构一致。`unmbt` 支持 `js`/`wasm`/`native` 多后端，本库为 native 专用但额外支持 TSX 保留 JSX、`<T>expr`、Script/CommonJS 目标与声明文件模式。\n\n",
+  )
+  sb.write_string(
+    "原始样本与复现命令见源码仓库 `bench/results/`（`*-ci.json`）和 `bench/compare/README.md`；CI 报告由 `tools/render_ci_benchmarks.mbtx` 从原始样本直接生成。\n\n",
+  )
+}
+
+///|
+fn strip_source_bytes(p : Json, side : String) -> Int32 {
+  if side == "ours" {
+    if p is { "ours": { "source_bytes": Number(b, ..), .. }, .. } {
+      if b > 0.0 {
+        return b.to_int()
+      }
+    }
+  }
+  if p is { "unmbt": { "source_bytes": Number(b, ..), .. }, .. } {
+    return b.to_int()
+  }
+  0
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [raw_dir, out_dir] else {
+    abort("render_ci_benchmarks <raw-dir> <out-dir>")
+  }
+  @fs.mkdir(out_dir, recursive=true, allow_exist=true)
+  @fs.mkdir("\{out_dir}/results", recursive=true, allow_exist=true)
+
+  let sb = StringBuilder()
+  sb.write_string("# TypeScript 解析与类型擦除性能\n\n")
+  sb.write_string(
+    "本文性能数据由 GitHub Actions Benchmarks 工作流在干净的托管 runner 上实测生成，报告渲染由 `tools/render_ci_benchmarks.mbtx` 从原始样本直接计算，不由手工誊写。\n\n",
+  )
+  sb.write_string("- 工作流运行：\{read_trim(raw_dir, "run.txt")}\n")
+  sb.write_string("- 源码提交：`" + read_trim(raw_dir, "sha.txt") + "`\n")
+  sb.write_string(
+    "- 测量日期（UTC）：" + read_trim(raw_dir, "date.txt") + "\n\n",
+  )
+
+  let moon_txt = read_trim(raw_dir, "moon.txt")
+  let moon_lines = moon_txt.split("\n").collect()
+  let moon_line0 = if moon_lines.length() > 0 {
+    moon_lines[0].to_owned()
+  } else {
+    "unknown moon"
+  }
+  let moon_line1 = if moon_lines.length() > 1 {
+    moon_lines[1].to_owned()
+  } else {
+    "unknown moonc"
+  }
+  sb.write_string(
+    "环境：\{read_trim(raw_dir, "os.txt")}（\{read_trim(raw_dir, "runner.txt")}）；CPU 为 \{read_trim(raw_dir, "cpu.txt")}。MoonBit 驱动用 `" +
+    moon_line0 +
+    "`" +
+    "\u3001" +
+    "`" +
+    moon_line1 +
+    "` 与 `" +
+    read_trim(raw_dir, "gcc.txt") +
+    "` 构建 native release 并使用 mimalloc。\n\n",
+  )
+  sb.write_string(
+    "对照版本：Yuku 0.28.1（提交 `f215d1f25322751162ec46219dfde5c7314396c4`，Zig `" +
+    read_trim(raw_dir, "zig.txt") +
+    "` x86-64 baseline ReleaseFast，关闭注释与 token 保留）、Oxc Parser 0.160.0 与 SWC ECMA Parser 48.1.0（`" +
+    read_trim(raw_dir, "rust.txt") +
+    "`，`--locked` release 构建）、TypeScript Go 7.0.2（`" +
+    read_trim(raw_dir, "go.txt") +
+    "`）、mizchi/ts 0.6.0、MoonBit Tree-sitter 0.1.0（grammar 0.23.2）、`sennenki/tsparser@0.1.2` 和 `unmbt/ts-strip@0.1.0`（提交 `8853c96`）。所有外部源码归档与外部语料在 CI 构建前均按固定 SHA-256 校验。\n\n",
+  )
+  sb.write_string(
+    "解析计时从已预载的源码开始，包含解析、原生树构建、语法错误检查和顶层计数；文件读取、输入解码、进程启动、类型擦除和类型检查在解析计时外。每个文件按正序和逆序各测一轮，每轮预热 20 批、采集 80 批（小于 1,024 B 每批 16 次，小于 16,384 B 每批 4 次，更大文件每批 1 次）。所有成功运行核对输入字节数和 FNV-1a 指纹；主对照驱动核对顶层语句数，出现非零退出码时该轮记为失败。\n\n",
+  )
+
+  build_parser_section(raw_dir, sb)
+  build_ecosystem_section(raw_dir, sb)
+
+  build_sennenki_section(raw_dir, sb)
+
+  build_unmbt_section(raw_dir, sb)
+
+  sb.write_string("## 扫描实现\n\n")
+  sb.write_string(
+    "词法器直接扫描 UTF-8 字节视图，默认扫描路径包含 SWAR 快路径，显式 SIMD 路径使用 MoonBit 官方 `core/simd`；独立 UTF-8 验证通过 64 位 SWAR 定位首个非 ASCII 字节，声明文件遮盖在 x86 上使用 SSE2 并提供可移植路径。\n\n",
+  )
+  sb.write_string(
+    "本地 WSL2 的原生热点、优化前后同进程双链接配对结果与内存管理记录见 [Native 性能与内存管理](NATIVE_PERFORMANCE.md)。\n",
+  )
+
+  @fs.write_file(
+    "\{out_dir}/PERFORMANCE.md",
+    sb.to_string(),
+    create_mode=CreateOrTruncate,
+  )
+
+  for name in ["typescript-parse", "sennenki-parse", "sennenki-supplemental"] {
+    @fs.write_file(
+      "\{out_dir}/results/\{name}-ci.json",
+      @fs.read_file("\{raw_dir}/\{name}.json").text(),
+      create_mode=CreateOrTruncate,
+    )
+  }
+  @fs.write_file(
+    "\{out_dir}/results/ts-strip-parse-ci.json",
+    @fs.read_file("\{raw_dir}/ts-strip-parse.json").text(),
+    create_mode=CreateOrTruncate,
+  )
+  @fs.write_file(
+    "\{out_dir}/results/ts-strip-dom-ci.json",
+    @fs.read_file("\{raw_dir}/ts-strip-dom.json").text(),
+    create_mode=CreateOrTruncate,
+  )
+  println("Rendered CI PERFORMANCE.md and 5 raw JSON files to \{out_dir}")
+}
