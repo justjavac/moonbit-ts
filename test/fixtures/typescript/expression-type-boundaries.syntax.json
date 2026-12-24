@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "name": "instantiation-before-shift-or-comparison",
+      "source": "const left = f<T> << count; const equal = f<T> <= limit; const fallback = f<T> + value;",
+      "accepted": true,
+      "kinds": ["ExpressionWithTypeArguments", "LessThanLessThanToken", "LessThanEqualsToken", "PrefixUnaryExpression"]
+    },
+    {
+      "name": "generic-newlines-and-empty-list",
+      "source": "const first = f\n<T>(value); const second = f<T>\n(value); const empty = f<>();",
+      "accepted": true,
+      "kinds": ["CallExpression", "TypeReference"]
+    },
+    {
+      "name": "nested-assertion-and-speculative-closers",
+      "source": "const first = < <T>(x: T) => T> f; const second = f<Outer<Inner<T>>>(value); const third = a < Box<T>> value;",
+      "accepted": true,
+      "kinds": ["TypeAssertionExpression", "FunctionType", "CallExpression", "GreaterThanGreaterThanToken"]
+    }
+  ]
+}

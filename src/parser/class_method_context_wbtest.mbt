@@ -97,6 +97,7 @@ test "method work stops restore scalar frame depth and temporary lists without r
         b"(a=()=>({key:`${(x,y)}`,value:function(x=1){return x;},inner:class{m(){return super.value;}}})){return a;}",
         source_type=Script,
       ),
+      max_scratch: 1_000_000,
       max_steps: limit,
     }
     context.functions = 2

@@ -143,7 +143,10 @@ fn Context::validate_import_attribute_keys(
   }
   self.charge(capacity)
   let slots = self.parameter_slots.length()
-  self.parameter_slots.resize(slots + capacity, { hash: 0UL, index: -1, })
+  self.scratch_resize(self.parameter_slots, slots + capacity, {
+    hash: 0UL,
+    index: -1,
+  })
   for index in base..<self.parameter_scratch.length() {
     let token = self.parameter_scratch[index]
     let key = self.module_key(token)

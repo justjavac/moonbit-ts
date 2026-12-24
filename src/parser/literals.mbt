@@ -34,10 +34,10 @@ fn string_flags(token : @lexer.Token) -> UInt32 {
 /// Reinterpret only the scanner's most recent consumed slash at a primary site.
 fn Context::primary_token(self : Context) -> @lexer.Token raise ParseStop {
   if self.current.kind is (Slash | SlashEquals) {
-    // The source-byte budget already covers the scanner's forward pass. Only
-    // the one/two slash bytes are scanned twice by this reinterpretation.
-    self.charge(self.current.span.end - self.current.span.start)
+    // The monotonic scanner ledger accounts for contextual replay once the
+    // prepaid source-byte allowance has been consumed.
     if self.scanner.rescan_regexp(self.current) is Some(token) {
+      self.speculative_bytes()
       self.current = token
     }
   }

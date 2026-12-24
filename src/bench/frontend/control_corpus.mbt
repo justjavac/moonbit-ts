@@ -8,9 +8,9 @@ pub fn control_corpus(groups : Int32) -> Bytes? {
     return None
   }
   let buffer = @buffer.Buffer(capacity=groups * 256)
-  buffer.write_bytes(b"// moonbit-ts P2-02.03 native control corpus v1\n")
+  buffer.write_bytesview(b"// moonbit-ts P2-02.03 native control corpus v1\n")
   for _ in 0..<groups {
-    buffer.write_bytes(
+    buffer.write_bytesview(
       b"/* controls */{if(a)b;else c;while(a)b;do b;while(a);for(let i=0;i<n;i++)x;for(var k in obj)k;for(const v of list)v;for(var t=a?b in obj:c;;)t;}\n",
     )
   }

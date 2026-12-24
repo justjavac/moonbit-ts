@@ -1,9 +1,13 @@
 import {
-  "moonbitlang/core/v128",
+  "moonbitlang/core/simd",
 }
 
 import {
-  "moonbitlang/core/v128",
+  "moonbitlang/core/simd",
 } for "test"
 
 supported_targets = "native"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/simd" ],
+)

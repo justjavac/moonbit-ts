@@ -151,6 +151,7 @@ pub fn Builder::import_declaration(
   if !recovered &&
     phase != Evaluate &&
     (
+      (flags & TYPE_ONLY_MODULE) != 0U ||
       specifiers.length() != 1 ||
       self.kind(self.list_at(specifiers, 0)) !=
       (if phase == Source {

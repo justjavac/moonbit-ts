@@ -210,6 +210,11 @@ fn Context::binding_pattern(
 /// Parse one formal binding element with an ordinary +In default initializer.
 fn Context::binding_element(self : Context) -> Parsed raise {
   let target = self.binding_pattern()
+  self.binding_default(target)
+}
+
+///|
+fn Context::binding_default(self : Context, target : Parsed) -> Parsed raise {
   if self.current.kind != Equals {
     return target
   }

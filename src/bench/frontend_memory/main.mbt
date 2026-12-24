@@ -5,10 +5,60 @@ async fn command(expected : Byte) -> Unit {
 }
 
 ///|
+/// Sample the owning strip result under the same acknowledged memory protocol.
+async fn strip_memory(file : String, goal : String) -> Unit {
+  let source_type : @ts.SourceType = match goal {
+    "module" => Module
+    "script" => Script
+    "commonjs" => CommonJs
+    _ => abort("invalid memory source goal")
+  }
+  let lang : @ts.Lang = if file.has_suffix(".tsx") { Tsx } else { TypeScript }
+  let input = @fs.read_file(file).binary()
+  let source = @ts.SourceText(input, file_id=@ts.FileId::from_index(0).unwrap())
+  let input_checksum = @frontend.bytes_checksum(source.bytes())
+  @stdio.stdout.write("ready\n")
+  command(b'b')
+  let output = @ts.strip_types(
+      source,
+      lang~,
+      source_type~,
+      declaration_file=file.has_suffix(".d.ts") ||
+        file.has_suffix(".d.mts") ||
+        file.has_suffix(".d.cts"),
+    ).output
+  {
+    guard output is Some(bytes) else { fail("no stripped memory output") }
+    let checksum = @frontend.bytes_checksum(bytes)
+    @stdio.stdout.write("built \{bytes.length()} \{checksum}\n")
+    command(b'r')
+    assert_eq(@frontend.bytes_checksum(bytes), checksum)
+  }
+  @stdio.stdout.write("released\n")
+  command(b'q')
+  assert_eq(@frontend.bytes_checksum(source.bytes()), input_checksum)
+}
+
+///|
 async fn main {
-  let args = @env.args()
+  if @env.args()[1:] is ["strip-cpu", file, rounds, batch_size] {
+    strip_cpu_batches(
+      file,
+      @string.parse_int(rounds),
+      @string.parse_int(batch_size),
+    )
+    return
+  }
+  if @env.args()[1:] is ["--strip", file, goal] {
+    strip_memory(file, goal)
+    return
+  }
+  let (lang, args) : (@ts.Lang, ArrayView[String]) = match @env.args()[1:] {
+    ["--typescript", .. args] => (TypeScript, args)
+    args => (JavaScript, args)
+  }
   let (parse_args, source_phase, deferred_imports, import_assertions) = match
-    args[1:] {
+    args {
     [
       file,
       comments,
@@ -80,7 +130,7 @@ async fn main {
     }
     _ =>
       abort(
-        "usage: frontend_memory <file> <collect|skip> <on|off> [module|script|commonjs] [off|tc39-v1]",
+        "usage: frontend_memory [--typescript] <file> <collect|skip> <on|off> [module|script|commonjs] [off|tc39-v1]",
       )
   }
   let policy : @ts.CommentPolicy = match comments {
@@ -93,6 +143,7 @@ async fn main {
   let source = @ts.SourceText(bytes, file_id=@ts.FileId::from_index(0).unwrap())
   let owner = @frontend.Retained(
     source,
+    lang~,
     source_type~,
     resource_management~,
     source_phase~,

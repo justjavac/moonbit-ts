@@ -42,6 +42,7 @@ fn Printer::export_specifier(
     raise InvalidPayload
   }
   self.comments_before(self.tree.span(id).start)
+  ignore(self.type_only_module_modifier(id))
   self.check_export_name(exported, Name)
   self.export_name(origin, if from { Name } else { Reference })
   if self.tree.kind(origin) != self.tree.kind(exported) ||
@@ -57,6 +58,7 @@ fn Printer::export_specifier(
 fn Printer::export_statement(
   self : Printer,
   id : @ast.NodeId,
+  ambient~ : Bool = false,
 ) -> Unit raise @ast.AstError {
   let end = self.tree.span(id).end
   match self.tree.data(id) {
@@ -85,8 +87,22 @@ fn Printer::export_statement(
           self.class_definition(name, heritage, body, require_name=false)
           self.depth -= 1
         }
+        TypedClassDeclaration(name, _, heritage, _, body) => {
+          self.enter()
+          self.class_definition(
+            name,
+            heritage,
+            body,
+            require_name=false,
+            typed=child,
+          )
+          self.depth -= 1
+        }
+        InterfaceDeclaration(_, _, _, _) | FunctionSignature(_, _, _, _) =>
+          self.statement(child)
         _ => {
-          if self.tree.kind(child) is (FunctionExpression | ClassExpression) {
+          if self.tree.kind(child)
+            is (FunctionExpression | ClassExpression | TypedClassExpression) {
             self.grouped(child)
           } else {
             self.expression(child, 2)
@@ -99,6 +115,7 @@ fn Printer::export_statement(
     }
     ExportNamedDeclaration(declaration, specifiers, source, attributes) => {
       self.write(b"export ")
+      ignore(self.type_only_module_modifier(id))
       if declaration is Present(child) {
         if specifiers.length() != 0 ||
           source is Present(_) ||
@@ -106,10 +123,20 @@ fn Printer::export_statement(
           raise InvalidPayload
         }
         if !(self.tree.kind(child)
-          is (VariableStatement | FunctionDeclaration | ClassDeclaration)) {
+          is (VariableStatement
+          | FunctionDeclaration
+          | ClassDeclaration
+          | TypedClassDeclaration
+          | TypeAliasDeclaration
+          | InterfaceDeclaration
+          | FunctionSignature
+          | EnumDeclaration
+          | NamespaceDeclaration
+          | ImportEqualsDeclaration
+          | AmbientDeclaration)) {
           raise InvalidPayload
         }
-        self.statement(child)
+        self.statement(child, ambient~, modules=true)
         self.comments_before(end)
       } else {
         if source is Absent && attributes is (Present(_) | LegacyAssert(_)) {
@@ -149,7 +176,9 @@ fn Printer::export_statement(
       if self.tree.kind(source) != StringLiteral {
         raise InvalidPayload
       }
-      self.write(b"export *")
+      self.write(b"export ")
+      ignore(self.type_only_module_modifier(id))
+      self.write(b"*")
       if exported is Present(name) {
         self.write(b" as ")
         self.export_name(name, Name)

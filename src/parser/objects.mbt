@@ -17,18 +17,18 @@ fn Context::object_expression(self : Context) -> Parsed raise {
     let property = self.object_property()
     let setter = (property.facts & FACT_PROTOTYPE_SETTER) != 0U
     if setter && prototype {
-      self.cover_errors.push({
+      self.scratch_push(self.cover_errors, {
         owner: @ast.NULL_NODE,
         site: property.id,
         code: DuplicateProto,
       })
     }
     prototype = prototype || setter
-    self.scratch.push(property.id)
+    self.scratch_push(self.scratch, property.id)
     end = property.end
     if self.current.kind == Comma {
       if self.builder.kind(property.id) == SpreadElement {
-        self.rest_commas.push(property.id)
+        self.scratch_push(self.rest_commas, property.id)
       }
       self.advance()
       continue

@@ -15,9 +15,17 @@ pub fn Builder::data(self : Builder, id : NodeId) -> NodeData raise AstError {
 }
 
 ///|
+/// Read the packed kind and flag word after checking its index.
+#inline
+fn Builder::kind_flags(self : Builder, id : NodeId) -> UInt32 raise AstError {
+  self.check_child(id)
+  self.hot.unsafe_get(id.raw().reinterpret_as_int()).kind_flags
+}
+
+///|
 /// Read the stable kind of an appended node without exposing mutable storage.
 pub fn Builder::kind(self : Builder, id : NodeId) -> NodeKind raise AstError {
-  match NodeKind::from_id(self.record(id).kind_flags & 0xffffU) {
+  match NodeKind::from_id(self.kind_flags(id) & 0xffffU) {
     Some(kind) => kind
     None => raise InvalidPayload
   }
@@ -31,7 +39,7 @@ pub fn Builder::kind(self : Builder, id : NodeId) -> NodeKind raise AstError {
 /// This is a read-only operation, including after finish freezes every
 /// builder alias, and does not expose the mutable hot buffer.
 pub fn Builder::flags(self : Builder, id : NodeId) -> UInt32 raise AstError {
-  self.record(id).kind_flags >> 16
+  self.kind_flags(id) >> 16
 }
 
 ///|

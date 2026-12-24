@@ -13,17 +13,17 @@ pub fn function_all_corpus(groups : Int32) -> Bytes? {
     head_resource_corpus(1).unwrap(),
   ]
   let buffer = @buffer.Buffer(capacity=groups * 10240)
-  buffer.write_bytes(
+  buffer.write_bytesview(
     b"// moonbit-ts P2-03.07 combined native Module function-stage corpus v1\n",
   )
   for _ in 0..<groups {
-    buffer.write_bytes(b"{\n")
+    buffer.write_bytesview(b"{\n")
     for family in families {
-      buffer.write_bytes(b"{\n")
-      buffer.write_bytes(family)
-      buffer.write_bytes(b"}\n")
+      buffer.write_bytesview(b"{\n")
+      buffer.write_bytesview(family)
+      buffer.write_bytesview(b"}\n")
     }
-    buffer.write_bytes(b"}\n")
+    buffer.write_bytesview(b"}\n")
   }
   Some(buffer.to_bytes())
 }

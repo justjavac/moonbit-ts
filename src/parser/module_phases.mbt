@@ -1,15 +1,18 @@
 ///|
 /// Inspect two tokens with charged work and a scanner transaction, no AST edits.
-fn Context::module_second(self : Context) -> @lexer.Token raise {
+fn Context::second_lookahead(self : Context) -> @lexer.Token raise {
   self.charge(4)
   let checkpoint = self.scanner.checkpoint() catch {
     @lexer.CheckpointError::LimitExceeded => raise ParseStop::WorkLimit
     error => raise error
   }
-  let first = self.scanner.next()
-  let second = self.scanner.peek()
+  let second = {
+    errdefer self.scanner.rewind(checkpoint)
+    ignore(self.next_probe())
+    self.lookahead()
+  }
   self.scanner.rewind(checkpoint)
-  self.charge(second.span.end - first.span.end + 1)
+  self.charge(1)
   second
 }
 
@@ -25,7 +28,7 @@ fn Context::module_argument_anchor(self : Context) -> Bool raise {
   }
   if self.current.kind == KwImport {
     self.charge(1)
-    return !(self.scanner.peek().kind is (LeftParen | Dot))
+    return !(self.lookahead().kind is (LeftParen | Dot))
   }
   module_recovery_anchor(self.current.kind) ||
   self.starts_resource(for_head=false)
@@ -40,9 +43,9 @@ fn Context::static_import_phase(self : Context) -> @ast.ImportPhase raise {
     return Evaluate
   }
   self.charge(1)
-  let next = self.scanner.peek()
+  let next = self.lookahead()
   let is_binding = if next.kind == KwFrom {
-    self.module_second().kind == KwFrom
+    self.second_lookahead().kind == KwFrom
   } else {
     resource_binding_start(next.kind)
   }

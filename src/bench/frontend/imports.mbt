@@ -9,7 +9,7 @@ pub fn import_corpus(groups : Int32) -> Bytes? {
     return None
   }
   let output = @buffer.Buffer(capacity=groups * 1600)
-  output.write_bytes(b"// moonbit-ts native imports corpus v1\n")
+  output.write_bytesview(b"// moonbit-ts native imports corpus v1\n")
   for group in 0..<groups {
     output.write_string_utf8(
       "/*group*/import 'side-\{group}';\n" +

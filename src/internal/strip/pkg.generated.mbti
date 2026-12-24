@@ -1,0 +1,66 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/ts/internal/strip"
+
+import {
+  "justjavac/ts/ast",
+  "justjavac/ts/diagnostics",
+  "justjavac/ts/parser",
+  "justjavac/ts/source",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn erase_basic(@parser.ParseResult, (@source.SourceText) -> @parser.ParseResult, max_output~ : Int32) -> BytesView raise
+
+pub fn erase_declaration_file(BytesView, max_output~ : Int32) -> BytesView raise OutputError
+
+pub fn mask_basic(@parser.ParseResult) -> BytesView raise
+
+pub fn plan_basic(@parser.ParseResult) -> Array[Erasure] raise
+
+pub fn runtime_difference(@ast.Tree, @ast.Tree) -> @source.Span? raise @ast.AstError
+
+// Errors
+#derive(@debug.Debug)
+pub suberror OutputError {
+  OutputBudget(@diagnostics.Code, @source.Span)
+}
+
+#derive(@debug.Debug)
+pub suberror RangeError {
+  SyntaxErrors
+  MissingTokens
+  UnrecognizedBoundary(@source.Span)
+  RuntimeSyntax(@source.Span, String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct Erasure {
+  span : @source.Span
+  kind : ErasureKind
+  owner : @ast.NodeId
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ErasureKind {
+  Annotation
+  OptionalParameter
+  ReceiverParameter
+  TypeParameters
+  TypeArguments
+  AssertionSuffix
+  AssertionPrefix
+  NonNull
+  TypeDeclaration
+  ClassAbstract
+  ImplementsClause
+  ClassModifier
+  ClassFieldMarker
+  ClassTypeMember
+  ModuleSpecifier
+}
+
+// Type aliases
+
+// Traits

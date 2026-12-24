@@ -8,9 +8,9 @@ pub fn clause_corpus(groups : Int32) -> Bytes? {
     return None
   }
   let buffer = @buffer.Buffer(capacity=groups * 320)
-  buffer.write_bytes(b"// moonbit-ts P2-02.04 native clause corpus v1\n")
+  buffer.write_bytesview(b"// moonbit-ts P2-02.04 native clause corpus v1\n")
   for _ in 0..<groups {
-    buffer.write_bytes(
+    buffer.write_bytesview(
       b"/* clauses */{L:\\u004d:while(ready){if(stop)break L;continue M;}switch(value){case 0:debugger;break;default:throw error;}try{work();}catch(err){throw err;}finally{debugger;}try{work();}catch{fallback();}try{work();}finally{cleanup();}function f(arg){return arg;}}\n",
     )
   }

@@ -69,30 +69,36 @@ fn project_export(
       if first < 0 || first > extras.length() || words > extras.length() - first {
         raise InvalidPayload
       }
+      // The complete record is in bounds. Its fields still need validation.
       if kind == ExportNamedDeclaration {
         NodeData::ExportNamedDeclaration(
-          node_slot(extras[first]),
-          payload_range(extras, extras[first + 1], extras[first + 2]),
-          node_slot(extras[first + 3]),
+          node_slot(extras.unsafe_get(first)),
+          payload_range(
+            extras,
+            extras.unsafe_get(first + 1),
+            extras.unsafe_get(first + 2),
+          ),
+          node_slot(extras.unsafe_get(first + 3)),
           export_attributes(
             extras,
             node.p1,
-            extras[first + 4],
-            extras[first + 5],
+            extras.unsafe_get(first + 4),
+            extras.unsafe_get(first + 5),
           ),
         )
       } else {
-        if extras[first + 1] > 0x7fffffffU {
+        let source = extras.unsafe_get(first + 1)
+        if source > 0x7fffffffU {
           raise InvalidPayload
         }
         NodeData::ExportAllDeclaration(
-          node_slot(extras[first]),
-          NodeId(extras[first + 1]),
+          node_slot(extras.unsafe_get(first)),
+          NodeId(source),
           export_attributes(
             extras,
             node.p1,
-            extras[first + 2],
-            extras[first + 3],
+            extras.unsafe_get(first + 2),
+            extras.unsafe_get(first + 3),
           ),
         )
       }
@@ -126,6 +132,11 @@ fn export_default_kind(kind : NodeKind) -> Bool {
   | BinaryExpression
   | LogicalExpression
   | AssignmentExpression
+  | AsExpression
+  | SatisfiesExpression
+  | TypeAssertionExpression
+  | NonNullExpression
+  | InstantiationExpression
   | UnaryExpression
   | UpdateExpression
   | ConditionalExpression
@@ -143,15 +154,30 @@ fn export_default_kind(kind : NodeKind) -> Bool {
   | FunctionExpression
   | ArrowFunctionExpression
   | ClassExpression
+  | TypedClassExpression
   | AwaitExpression
   | YieldExpression
   | FunctionDeclaration
+  | FunctionSignature
+  | InterfaceDeclaration
+  | TypedClassDeclaration
   | ClassDeclaration)
 }
 
 ///|
 fn export_declaration_kind(kind : NodeKind) -> Bool {
-  kind is (VariableStatement | FunctionDeclaration | ClassDeclaration)
+  kind
+  is (VariableStatement
+  | FunctionDeclaration
+  | ClassDeclaration
+  | TypedClassDeclaration
+  | TypeAliasDeclaration
+  | InterfaceDeclaration
+  | FunctionSignature
+  | AmbientDeclaration
+  | EnumDeclaration
+  | NamespaceDeclaration
+  | ImportEqualsDeclaration)
 }
 
 ///|
@@ -179,6 +205,7 @@ fn Tree::validate_export(self : Tree, id : NodeId) -> Unit raise AstError {
     ExportNamedDeclaration(declaration, specifiers, source, attributes) => {
       if declaration is Present(child) {
         if specifiers.length() != 0 ||
+          (self.flags(id) & TYPE_ONLY_MODULE) != 0U ||
           source is Present(_) ||
           attributes is (Present(_) | LegacyAssert(_)) {
           raise InvalidPayload
@@ -249,14 +276,14 @@ fn Tree::validate_export_attributes(
 }
 
 ///|
-/// Read coupled export children in semantic source order from shared ranges.
+/// Read coupled export children from the projection supplied by the caller.
 fn Tree::export_child(
   self : Tree,
-  id : NodeId,
+  data : NodeData,
   index : Int32,
 ) -> NodeId raise AstError {
   let mut index = index
-  match self.data(id) {
+  match data {
     ExportNamedDeclaration(declaration, specifiers, source, attributes) => {
       if declaration is Present(child) {
         if index == 0 {

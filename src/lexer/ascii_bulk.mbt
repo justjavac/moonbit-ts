@@ -63,86 +63,86 @@ fn ascii_accepts(region : AsciiRegion, byte : Byte) -> Bool {
 #inline
 #warnings("-alert_experimental")
 fn ascii_mask(region : AsciiRegion, vector : V128) -> Int32 {
-  let ascii = @v128.i8x16_lt_u(vector, @v128.i8x16_splat(b'\x80'))
+  let ascii = @simd.i8x16_lt_u(vector, @simd.i8x16_splat(b'\x80'))
   let accepted = match region {
     Identifier | JsxName => {
-      let lower = @v128.v128_or_(vector, @v128.i8x16_splat(b' '))
-      let letters = @v128.v128_and_(
-        @v128.i8x16_ge_u(lower, @v128.i8x16_splat(b'a')),
-        @v128.i8x16_le_u(lower, @v128.i8x16_splat(b'z')),
+      let lower = @simd.v128_or_(vector, @simd.i8x16_splat(b' '))
+      let letters = @simd.v128_and_(
+        @simd.i8x16_ge_u(lower, @simd.i8x16_splat(b'a')),
+        @simd.i8x16_le_u(lower, @simd.i8x16_splat(b'z')),
       )
-      let digits = @v128.v128_and_(
-        @v128.i8x16_ge_u(vector, @v128.i8x16_splat(b'0')),
-        @v128.i8x16_le_u(vector, @v128.i8x16_splat(b'9')),
+      let digits = @simd.v128_and_(
+        @simd.i8x16_ge_u(vector, @simd.i8x16_splat(b'0')),
+        @simd.i8x16_le_u(vector, @simd.i8x16_splat(b'9')),
       )
-      let special = @v128.v128_or_(
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'_')),
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'$')),
+      let special = @simd.v128_or_(
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'_')),
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'$')),
       )
-      let names = @v128.v128_or_(@v128.v128_or_(letters, digits), special)
+      let names = @simd.v128_or_(@simd.v128_or_(letters, digits), special)
       if region == JsxName {
-        @v128.v128_or_(names, @v128.i8x16_eq(vector, @v128.i8x16_splat(b'-')))
+        @simd.v128_or_(names, @simd.i8x16_eq(vector, @simd.i8x16_splat(b'-')))
       } else {
         names
       }
     }
     Whitespace =>
-      @v128.v128_or_(
-        @v128.v128_or_(
-          @v128.i8x16_eq(vector, @v128.i8x16_splat(b' ')),
-          @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\t')),
+      @simd.v128_or_(
+        @simd.v128_or_(
+          @simd.i8x16_eq(vector, @simd.i8x16_splat(b' ')),
+          @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\t')),
         ),
-        @v128.v128_or_(
-          @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\x0b')),
-          @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\x0c')),
+        @simd.v128_or_(
+          @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\x0b')),
+          @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\x0c')),
         ),
       )
     SingleString | DoubleString | LineComment | BlockComment => {
-      let newline = @v128.v128_or_(
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\r')),
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\n')),
+      let newline = @simd.v128_or_(
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\r')),
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\n')),
       )
       let special = if region == LineComment {
         newline
       } else if region == BlockComment {
-        @v128.v128_or_(newline, @v128.i8x16_eq(vector, @v128.i8x16_splat(b'*')))
+        @simd.v128_or_(newline, @simd.i8x16_eq(vector, @simd.i8x16_splat(b'*')))
       } else {
         let quote = if region == SingleString { b'\'' } else { b'"' }
-        @v128.v128_or_(
+        @simd.v128_or_(
           newline,
-          @v128.v128_or_(
-            @v128.i8x16_eq(vector, @v128.i8x16_splat(quote)),
-            @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\\')),
+          @simd.v128_or_(
+            @simd.i8x16_eq(vector, @simd.i8x16_splat(quote)),
+            @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\\')),
           ),
         )
       }
-      @v128.v128_and_(ascii, @v128.v128_not(special))
+      @simd.v128_and_(ascii, @simd.v128_not(special))
     }
     SingleJsxAttribute | DoubleJsxAttribute => {
       let quote = if region == SingleJsxAttribute { b'\'' } else { b'"' }
-      let special = @v128.v128_or_(
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(quote)),
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'&')),
+      let special = @simd.v128_or_(
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(quote)),
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'&')),
       )
-      @v128.v128_and_(ascii, @v128.v128_not(special))
+      @simd.v128_and_(ascii, @simd.v128_not(special))
     }
     JsxText => {
-      let braces = @v128.v128_or_(
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'{')),
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'}')),
+      let braces = @simd.v128_or_(
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'{')),
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'}')),
       )
-      let angles = @v128.v128_or_(
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'<')),
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'>')),
+      let angles = @simd.v128_or_(
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'<')),
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'>')),
       )
-      let special = @v128.v128_or_(
-        @v128.v128_or_(braces, angles),
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'&')),
+      let special = @simd.v128_or_(
+        @simd.v128_or_(braces, angles),
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'&')),
       )
-      @v128.v128_and_(ascii, @v128.v128_not(special))
+      @simd.v128_and_(ascii, @simd.v128_not(special))
     }
   }
-  @v128.i8x16_bitmask(accepted)
+  @simd.i8x16_bitmask(accepted)
 }
 
 ///|
@@ -161,6 +161,47 @@ fn ascii_scalar(
 }
 
 ///|
+/// The first marked lane is zero; borrow can also mark later lanes.
+#inline
+fn zero_byte_candidates(word : UInt64) -> UInt64 {
+  (word - 0x0101010101010101UL) & word.lnot() & ASCII_HIGH_BITS
+}
+
+///|
+/// Stop before UTF-8, a line break, or a possible block comment terminator.
+#inline(never)
+#warnings("-alert_experimental")
+fn comment_ascii_end(bytes : BytesView, start : Int32, block~ : Bool) -> Int32 {
+  let length = bytes.length()
+  let mut cursor = start
+  while length - cursor >= 8 {
+    let word = bytes.unsafe_extract_uint64_le_aligned(cursor)
+    let line_stops = (word & ASCII_HIGH_BITS) |
+      zero_byte_candidates(word ^ 0x0a0a0a0a0a0a0a0aUL) |
+      zero_byte_candidates(word ^ 0x0d0d0d0d0d0d0d0dUL)
+    let stops = if block {
+      line_stops | zero_byte_candidates(word ^ 0x2a2a2a2a2a2a2a2aUL)
+    } else {
+      line_stops
+    }
+    if stops != 0UL {
+      return cursor + stops.ctz() / 8
+    }
+    cursor += 8
+  }
+  ascii_scalar(
+    if block {
+      BlockComment
+    } else {
+      LineComment
+    },
+    bytes,
+    cursor,
+    length,
+  )
+}
+
+///|
 /// Load only complete blocks within the declared view and finish with a scalar tail.
 #warnings("-alert_experimental")
 fn ascii_vector(
@@ -171,7 +212,7 @@ fn ascii_vector(
 ) -> Int32 {
   let mut cursor = start
   while end - cursor >= 16 {
-    let rejected = ascii_mask(region, @v128.v128_load(bytes, cursor)) ^ 0xffff
+    let rejected = ascii_mask(region, @simd.v128_load(bytes, cursor)) ^ 0xffff
     if rejected != 0 {
       return cursor + rejected.ctz()
     }

@@ -42,7 +42,20 @@ fn verify_node(
       list_nodes(result, body, value["body"])
     }
     ExpressionStatement(expression) => {
-      let value = fields(expected, ["type", "start", "end", "expression"])
+      let value = match expected {
+        { "directive": String(directive), .. } => {
+          let flags = tree.flags(id)
+          assert_true((flags & @ast.DIRECTIVE) != 0U)
+          assert_eq(
+            (flags & @ast.USE_STRICT_DIRECTIVE) != 0U,
+            directive == "use strict",
+          )
+          let raw = @utf8.decode(tree.raw_text(expression))
+          assert_eq(raw[1:raw.length() - 1].to_owned(), directive)
+          fields(expected, ["type", "start", "end", "expression", "directive"])
+        }
+        _ => fields(expected, ["type", "start", "end", "expression"])
+      }
       same_span(expected, span, "ExpressionStatement")
       verify_node(result, expression, value["expression"])
     }
@@ -64,9 +77,7 @@ fn verify_node(
       same_span(expected, span, "Literal")
       let raw = @utf8.decode(tree.raw_text(id))
       assert_eq(raw, text(value["raw"]))
-      // These locked snapshots use canonical decimal literals; other numeric
-      // forms have separate native raw/flag oracles rather than a guessed value.
-      let number = @string.parse_double(raw)
+      let number = reference_number(raw)
       assert_eq(@json.to_json(number), value["value"])
     }
     PrivateIdentifier(_) => {

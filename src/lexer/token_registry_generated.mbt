@@ -91,7 +91,7 @@ pub(all) enum LexicalGoal {
 ///|
 /// Registered JS/TS/JSX vocabulary with explicitly assigned stable IDs.
 /// Keyword categories describe spelling; the parser decides contextual legality.
-#derive(Debug, Eq, Hash)
+#derive(Debug, Hash)
 pub(all) enum TokenKind {
   Eof
   Identifier
@@ -416,6 +416,12 @@ pub fn TokenKind::id(self : TokenKind) -> UInt32 {
     KwUnique => 156U
     KwUnknown => 157U
   }
+}
+
+///|
+/// Compare two token kinds by their stable vocabulary IDs.
+pub impl Eq for TokenKind with fn equal(self, other) {
+  self.id() == other.id()
 }
 
 ///|

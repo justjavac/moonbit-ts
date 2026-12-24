@@ -18,7 +18,7 @@ test "all 256 bytes in all lanes match ten scalar safe-region predicates" {
       for lane in 0..<16 {
         let bytes = FixedArray::make(16, b'a')
         bytes[lane] = value.to_byte()
-        let actual = ascii_mask(region, @v128.v128_load(bytes, 0))
+        let actual = ascii_mask(region, @simd.v128_load(bytes, 0))
         let mut expected = 0
         for i in 0..<16 {
           if ascii_accepts(region, bytes[i]) {
@@ -75,9 +75,9 @@ test "vector prefix respects nonaligned starts declared ends all tails and non-A
 ///|
 test "SIMD cache copies exactly the source view once and is independent of rewind semantics" {
   let buffer = @buffer.Buffer()
-  buffer.write_bytes(b"ignored:")
-  buffer.write_bytes(Bytes::from_array(FixedArray::make(8192, b'a')[:]))
-  buffer.write_bytes(b";:ignored")
+  buffer.write_bytesview(b"ignored:")
+  buffer.write_bytesview(Bytes::from_array(FixedArray::make(8192, b'a')[:]))
+  buffer.write_bytesview(b";:ignored")
   let owner = buffer.to_bytes()
   let source = @source.SourceText(
     owner[8:8201],
@@ -101,4 +101,23 @@ test "SIMD cache copies exactly the source view once and is independent of rewin
   )
   assert_eq(short.next().kind, Identifier)
   assert_true(short.simd_bytes is None)
+}
+
+///|
+test "SWAR comment runs agree with the scalar oracle in every lane of a subview" {
+  for (region, block) in [(LineComment, false), (BlockComment, true)] {
+    for lane in 0..<16 {
+      for value in 0..<256 {
+        let bytes = FixedArray::make(20, b'a')
+        bytes[1 + lane] = value.to_byte()
+        bytes[2 + lane] = b'\x0b'
+        let owner = Bytes::from_array(bytes[:])
+        let view = owner[1:18]
+        assert_eq(
+          comment_ascii_end(view, 0, block~),
+          ascii_scalar(region, view, 0, view.length()),
+        )
+      }
+    }
+  }
 }

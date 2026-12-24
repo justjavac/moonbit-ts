@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "justjavac/ts/parser"
 
 import {
@@ -10,7 +10,7 @@ import {
 }
 
 // Values
-pub fn parse(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceType, resource_management? : ResourceManagement, source_phase? : SourcePhaseImports, deferred_imports? : DeferredImports, import_assertions? : ImportAssertions, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_work? : Int32, max_depth? : Int32) -> ParseResult
+pub fn parse(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceType, declaration_file? : Bool, resource_management? : ResourceManagement, source_phase? : SourcePhaseImports, deferred_imports? : DeferredImports, import_assertions? : ImportAssertions, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_extras? : Int32, max_scratch? : Int32, max_work? : Int32, max_depth? : Int32) -> ParseResult
 
 // Errors
 

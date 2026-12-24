@@ -151,7 +151,7 @@ test "deterministic mixed text round trips every byte boundary against UTF16 ora
   let mut random = 0x12345678U
   for _ in 0..<512 {
     random = random * 1664525U + 1013904223U
-    buffer.write_bytes(
+    buffer.write_bytesview(
       fragments[(random % fragments.length().reinterpret_as_uint()).reinterpret_as_int()],
     )
   }
@@ -178,7 +178,7 @@ test "deterministic mixed text round trips every byte boundary against UTF16 ora
 test "long minified lines query sparse scalar boundaries in both directions" {
   let buffer = @buffer.Buffer()
   for _ in 0..<4096 {
-    buffer.write_bytes(b"abc\xf0\x9f\x98\x80\xe4\xb8\xad")
+    buffer.write_bytesview(b"abc\xf0\x9f\x98\x80\xe4\xb8\xad")
   }
   let bytes = buffer.to_bytes()
   let map = @source.LineMap(line_source(bytes), invalid_utf8=Reject)

@@ -1,10 +1,11 @@
 import {
   "justjavac/ts",
   "justjavac/ts/bench/frontend",
-  "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/async/stdio",
+  "moonbitlang/core/bench",
   "moonbitlang/core/env",
+  "moonbitlang/core/string",
 }
 
 supported_targets = "native"

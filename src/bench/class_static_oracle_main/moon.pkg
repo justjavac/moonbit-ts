@@ -4,7 +4,6 @@ import {
   "justjavac/ts/diagnostics",
   "justjavac/ts/internal/exprcheck",
   "moonbitlang/async/fs",
-  "moonbitlang/async",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
 }

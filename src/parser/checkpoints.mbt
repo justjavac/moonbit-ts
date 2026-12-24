@@ -10,6 +10,7 @@ priv struct GrammarFrame {
   yield_context : Bool
   in_parameters : Bool
   class_initializer : ClassInitializer
+  in_namespace : Bool
   strict : Bool
   loops : Int32
   switches : Int32
@@ -27,6 +28,7 @@ fn Context::save_frame(self : Context) -> GrammarFrame {
     yield_context: self.yield_context,
     in_parameters: self.in_parameters,
     class_initializer: self.class_initializer,
+    in_namespace: self.in_namespace,
     strict: self.strict,
     loops: self.loops,
     switches: self.switches,
@@ -44,6 +46,7 @@ fn Context::restore_frame(self : Context, frame : GrammarFrame) -> Unit {
   self.yield_context = frame.yield_context
   self.in_parameters = frame.in_parameters
   self.class_initializer = frame.class_initializer
+  self.in_namespace = frame.in_namespace
   self.strict = frame.strict
   self.loops = frame.loops
   self.switches = frame.switches
@@ -141,6 +144,7 @@ fn Context::checkpoint(self : Context) -> ParserCheckpoint raise {
   if self.checkpoint_nonce == 0xffffffffffffffffUL {
     raise ParseStop::WorkLimit
   }
+  self.reserve_scratch(1)
   let active = match self.active_checkpoints {
     Some(active) => active
     None => {

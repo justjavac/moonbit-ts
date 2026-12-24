@@ -19,9 +19,9 @@ fn fixture(
     "jsx-double-attribute" => (b"\"", b'a', b"\"", JsxAttribute)
     _ => abort("unknown lexer bulk workload")
   }
-  buffer.write_bytes(prefix)
-  buffer.write_bytes(Bytes::from_array(FixedArray::make(length, byte)[:]))
-  buffer.write_bytes(suffix)
+  buffer.write_bytesview(prefix)
+  buffer.write_bytesview(Bytes::from_array(FixedArray::make(length, byte)[:]))
+  buffer.write_bytesview(suffix)
   (
     @source.SourceText(
       buffer.to_bytes(),

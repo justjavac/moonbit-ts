@@ -312,7 +312,8 @@ pub fn Builder::variables(
   if kind is (Using | AwaitUsing) {
     for index in 0..<declarations.length() {
       guard self.data(self.list_at(declarations, index))
-        is VariableDeclarator(binding, _) else {
+        is (VariableDeclarator(binding, _)
+        | TypedVariableDeclarator(binding, _, _)) else {
         raise InvalidPayload
       }
       if !(self.data(binding) is (Identifier(_) | ErrorNode)) {
@@ -388,7 +389,7 @@ fn Builder::function_record(
   kind : NodeKind,
   name : NodeId?,
   parameters : IndexRange,
-  body : NodeId,
+  body : NodeId?,
   span : @source.Span,
   type_parameters? : IndexRange,
   return_type? : NodeId,
@@ -404,7 +405,9 @@ fn Builder::function_record(
   if return_type is Some(value) {
     self.check_child(value)
   }
-  self.check_child(body)
+  if body is Some(body) {
+    self.check_child(body)
+  }
   self.check_list(parameters)
   let types = type_parameters.unwrap_or({ start: 0, len: 0, })
   self.check_list(types)
@@ -417,7 +420,7 @@ fn Builder::function_record(
   )
   self.extras.push(parameters.start().reinterpret_as_uint())
   self.extras.push(parameters.length().reinterpret_as_uint())
-  self.extras.push(body.raw())
+  self.extras.push(body.map_or(NULL_NODE, id => id.raw()))
   self.extras.push(
     match return_type {
       Some(value) => value.raw()
@@ -463,20 +466,11 @@ pub fn Builder::call(
   arguments : IndexRange,
   span : @source.Span,
   optional~ : Bool = false,
+  types? : IndexRange,
   flags~ : UInt32 = 0U,
 ) -> NodeId raise AstError {
   let flags = flags | (if optional { OPTIONAL_CALL } else { 0U })
-  self.check_room(CallExpression, flags, span)
-  self.check_child(callee)
-  self.check_list(arguments)
-  self.append(
-    CallExpression,
-    callee.raw(),
-    arguments.start().reinterpret_as_uint(),
-    arguments.length().reinterpret_as_uint(),
-    span,
-    flags,
-  )
+  self.invocation(CallExpression, callee, arguments, types, span, flags)
 }
 
 ///|
@@ -508,6 +502,9 @@ pub fn Builder::program(
   source_type~ : SourceType = Module,
 ) -> NodeId raise AstError {
   self.check_room(Program, flags, span)
+  if (flags & DECLARATION_FILE) != 0U && lang != TypeScript {
+    raise InvalidPayload
+  }
   self.check_list(body)
   self.append(
     Program,

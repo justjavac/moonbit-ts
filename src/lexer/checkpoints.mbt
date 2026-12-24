@@ -116,10 +116,10 @@ pub fn Scanner::checkpoint(self : Scanner) -> Checkpoint raise CheckpointError {
 }
 
 ///|
-/// Retain a consumed slash or closing brace across a non-trivia contextual rescan.
+/// Retain a consumed punctuator across a non-trivia contextual rescan.
 ///
-/// The latest regular-goal Slash/SlashEquals/RightBrace and its original table
-/// slot are restored from the existing inline ScannerState on rewind. Earlier
+/// The latest supported slash, closing brace or compound right angle and its
+/// table slot are restored from the existing inline ScannerState on rewind. Earlier
 /// trivia/diagnostics stay immutable. Pending, stale or non-punctuator values
 /// use the ordinary checkpoint contract; trivia replay still invalidates the
 /// overwritten prefix. No token/comment/diagnostic table is copied.
@@ -144,7 +144,13 @@ pub fn Scanner::checkpoint_current(
 ) -> Checkpoint raise CheckpointError {
   let rescan_start = if !self.has_peek &&
     self.last_goal is (Div | RegExp | TemplateTail | RegExpOrTemplateTail) &&
-    current.kind is (Slash | SlashEquals | RightBrace) &&
+    (
+      current.kind is (Slash | SlashEquals | RightBrace) ||
+      (
+        self.last_goal == Div &&
+        (current.kind == ShiftLeft || current.kind.can_split_type_close())
+      )
+    ) &&
     current == self.peek_token &&
     self.cursor == current.span.end &&
     self.diagnostics.length() == self.last_diagnostics {

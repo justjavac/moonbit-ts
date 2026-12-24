@@ -98,6 +98,7 @@ test "class error cleanup restores inherited frame and parameter frontiers on wo
         b"class A extends (function f(a=()=>({x:1}),b=2){return a;}){}",
         source_type=Script,
       ),
+      max_scratch: 1_000_000,
       max_steps: limit,
     }
     context.loops = 3

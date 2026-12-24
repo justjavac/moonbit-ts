@@ -57,7 +57,7 @@ fn Context::module_attributes(
     if self.current.newline_before() &&
       module_recovery_anchor(self.current.kind) {
       self.charge(1)
-      if self.scanner.peek().kind != Colon {
+      if self.lookahead().kind != Colon {
         break
       }
     }
@@ -66,7 +66,7 @@ fn Context::module_attributes(
     let key_token = self.current
     let key = self.module_name(export_name=false)
     if key_token.kind == StringLiteral || key_token.kind.is_identifier_name() {
-      self.parameter_scratch.push(key_token)
+      self.scratch_push(self.parameter_scratch, key_token)
     }
     ignore(self.expect(Colon, "':'"))
     let value = if self.current.kind == StringLiteral {
@@ -91,7 +91,8 @@ fn Context::module_attributes(
     } else {
       0U
     }
-    self.scratch.push(
+    self.scratch_push(
+      self.scratch,
       self.builder.import_attribute(
         key.id,
         value.id,

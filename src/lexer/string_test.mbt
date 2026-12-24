@@ -109,11 +109,11 @@ test "all fixed Unicode escapes preserve every UTF-16 unit including surrogates"
   for code in 0..<65536 {
     let hex = @utf8.encode(code.to_string(radix=16))
     let buffer = @buffer.Buffer()
-    buffer.write_bytes(b"'\\u")
+    buffer.write_bytesview(b"'\\u")
     for _ in hex.length()..<4 {
       buffer.write_byte(b'0')
     }
-    buffer.write_bytes(hex)
+    buffer.write_bytesview(hex)
     buffer.write_byte(b'\'')
     let scanner = @lexer.Scanner(input(buffer.to_bytes()))
     let token = scanner.next()

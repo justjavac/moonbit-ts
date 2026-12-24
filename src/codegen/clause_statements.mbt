@@ -34,14 +34,20 @@ fn Printer::catch_clause(
   self.comments_before(self.tree.span(id).start)
   self.write(b"catch")
   if parameter is Some(parameter) {
-    if !self.binding_target(parameter, 128 - self.depth) {
-      raise InvalidPayload
-    }
     if !self.compact {
       self.write(b" ")
     }
     self.write(b"(")
-    self.expression(parameter, 1)
+    if self.tree.data(parameter)
+      is TypedParameter(binding, Some(annotation), None) &&
+      self.tree.flags(parameter) == 0U {
+      self.typed_parameter(parameter, binding, Some(annotation), None, true)
+    } else {
+      if !self.binding_target(parameter, 128 - self.depth) {
+        raise InvalidPayload
+      }
+      self.expression(parameter, 1)
+    }
     self.comments_before(self.tree.span(body).start)
     self.write(b")")
   }

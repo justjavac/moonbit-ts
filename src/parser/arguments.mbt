@@ -58,7 +58,7 @@ fn Context::arguments(
     }
     count += 1
     if retain_list {
-      self.scratch.push(id)
+      self.scratch_push(self.scratch, id)
     }
     end = argument.end
     if self.current.kind == Comma {
@@ -84,11 +84,29 @@ fn Context::call_link(
   self : Context,
   callee : Parsed,
   optional : Bool,
+  types? : ExpressionTypeArguments,
 ) -> Parsed raise {
-  let arguments = self.arguments()
-  let span : @source.Span = { start: callee.start, end: arguments.end, }
+  let (arguments, end, flags) = if self.current.kind == LeftParen {
+    let arguments = self.arguments()
+    (arguments.nodes, arguments.end, types.map_or(0U, types => types.flags))
+  } else {
+    ignore(self.expect(LeftParen, "'('"))
+    (
+      self.builder.list([]),
+      types.map_or(callee.end, types => types.end),
+      @ast.RECOVERED,
+    )
+  }
+  let span : @source.Span = { start: callee.start, end, }
   {
-    id: self.builder.call(callee.id, arguments.nodes, span, optional~),
+    id: self.builder.call(
+      callee.id,
+      arguments,
+      span,
+      optional~,
+      types?=types.map(types => types.nodes),
+      flags~,
+    ),
     start: span.start,
     end: span.end,
     facts: 0U,

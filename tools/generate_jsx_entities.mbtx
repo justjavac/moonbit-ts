@@ -158,8 +158,7 @@ async fn main {
       let explicit_report = arguments.length() == 3
       if explicit_report {
         assert_true(
-          report_path.has_prefix("docs/evidence/") &&
-          !report_path.contains(".."),
+          report_path.has_prefix("_build/") && !report_path.contains(".."),
         )
         assert_false(
           @fs.exists(report_path),

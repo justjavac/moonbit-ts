@@ -38,6 +38,7 @@ pub(all) enum RegExpCode {
   InvalidUnicodeSet
   InvalidClassString
   InvalidStringNegation
+  ScratchLimit
 }
 
 ///|
@@ -77,6 +78,7 @@ pub fn RegExpCode::id(self : RegExpCode) -> UInt32 {
     InvalidUnicodeSet => 21U
     InvalidClassString => 22U
     InvalidStringNegation => 23U
+    ScratchLimit => 24U
   }
 }
 

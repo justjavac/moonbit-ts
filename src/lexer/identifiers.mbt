@@ -134,7 +134,7 @@ fn normalized_identifier(raw : BytesView) -> BytesView raise IdentifierError {
         Some(output) => output
         None => {
           let output = @buffer.Buffer()
-          output.write_bytes(raw[:offset])
+          output.write_bytesview(raw[:offset])
           buffer = Some(output)
           output
         }
@@ -153,7 +153,7 @@ fn normalized_identifier(raw : BytesView) -> BytesView raise IdentifierError {
       }
       offset += rune.width
       if buffer is Some(output) {
-        output.write_bytes(raw[start:offset])
+        output.write_bytesview(raw[start:offset])
       }
     }
     first = false
@@ -202,6 +202,34 @@ fn Scanner::identifier(self : Scanner, private~ : Bool) -> ScannedName {
   }
   let content_start = self.cursor
   let mut first = true
+  let bytes = self.bytes
+  let length = bytes.length()
+  if !use_bulk &&
+    content_start < length &&
+    (ascii_flags(bytes.unsafe_get(content_start)) & ASCII_ID_START) != 0U {
+    // Ordinary names can skip escape decoding and Unicode classification.
+    let end = for pos = content_start + 1; pos < length; pos = pos + 1 {
+      if !identifier_byte(bytes.unsafe_get(pos)) {
+        break pos
+      }
+    } nobreak {
+      length
+    }
+    self.cursor = end
+    if end == length ||
+      ({
+        let next = bytes.unsafe_get(end)
+        next < b'\x80' && next != b'\\'
+      }) {
+      let kind = if private {
+        PrivateIdentifier
+      } else {
+        keyword(bytes[start:end]).unwrap_or(Identifier)
+      }
+      return { kind, flags: 0U, }
+    }
+    first = false
+  }
   let mut valid = true
   let mut flags = 0U
   let mut output : @buffer.Buffer? = None
@@ -227,7 +255,7 @@ fn Scanner::identifier(self : Scanner, private~ : Bool) -> ScannedName {
           Some(buffer) => buffer
           None => {
             let buffer = @buffer.Buffer()
-            buffer.write_bytes(self.bytes[content_start:before])
+            buffer.write_bytesview(self.bytes[content_start:before])
             output = Some(buffer)
             buffer
           }
@@ -255,7 +283,7 @@ fn Scanner::identifier(self : Scanner, private~ : Bool) -> ScannedName {
       }
       if output is Some(buffer) {
         if use_bulk {
-          buffer.write_bytes(self.bytes[before:self.cursor])
+          buffer.write_bytesview(self.bytes[before:self.cursor])
         } else {
           buffer.write_byte(byte)
         }
@@ -288,7 +316,7 @@ fn Scanner::identifier(self : Scanner, private~ : Bool) -> ScannedName {
       }
       self.cursor += rune.width
       if output is Some(buffer) {
-        buffer.write_bytes(self.bytes[before:self.cursor])
+        buffer.write_bytesview(self.bytes[before:self.cursor])
       }
       first = false
     }

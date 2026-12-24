@@ -11,9 +11,12 @@ test "export stable IDs inline node slots and explicit empty attributes" {
     assert_eq(@ast.NodeKind::from_id(kind.id()), Some(kind))
     assert_eq(kind.is_statement_list_item(), index < 3)
   }
-  assert_eq(@ast.SCHEMA_VERSION, 20U)
-  assert_eq(@ast.NODE_KIND_COUNT, 81)
-  assert_eq(@ast.NodeKind::from_id(82U), None)
+  assert_eq(@ast.SCHEMA_VERSION, 34U)
+  assert_eq(@ast.NODE_KIND_COUNT, 144)
+  assert_eq(
+    @ast.NodeKind::from_id(@ast.NODE_KIND_COUNT.reinterpret_as_uint() + 1U),
+    None,
+  )
   for present in [false, true] {
     let builder = @ast.Builder(source(b"'m'"))
     let literal = builder.string_literal({ start: 0, end: 3, })

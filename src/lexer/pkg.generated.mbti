@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "justjavac/ts/lexer"
 
 import {
@@ -239,7 +239,10 @@ pub fn Scanner::position(Self) -> Int32
 pub fn Scanner::preflight_checkpoint(Self, Checkpoint, latest? : Bool) -> Unit raise CheckpointError
 pub fn Scanner::rescan_regexp(Self, Token) -> Token?
 pub fn Scanner::rescan_template(Self, Token) -> Token?
+pub fn Scanner::rescan_type_close(Self, Token) -> Token?
+pub fn Scanner::rescan_type_open(Self, Token) -> Token?
 pub fn Scanner::rewind(Self, Checkpoint) -> Unit raise CheckpointError
+pub fn Scanner::scanned_bytes(Self) -> UInt64
 pub fn Scanner::simd_prepared_bytes(Self) -> Int32
 pub fn Scanner::source(Self) -> @source.SourceText
 pub fn Scanner::token_capacity(Self) -> Int32
@@ -263,7 +266,7 @@ pub fn Token::template_raw_text(Self, @source.SourceText) -> CookedText raise Li
 pub fn Token::template_source(Self, @source.SourceText) -> BytesView raise LiteralError
 pub fn Token::template_text(Self, @source.SourceText) -> CookedText? raise LiteralError
 
-#derive(Eq, Hash, @debug.Debug)
+#derive(Hash, @debug.Debug)
 pub(all) enum TokenKind {
   Eof
   Identifier
@@ -437,6 +440,7 @@ pub fn TokenKind::properties(Self) -> UInt32
 pub fn TokenKind::spelling(Self) -> Bytes?
 pub fn TokenKind::unary_operator(Self) -> @ast.Operator?
 pub fn TokenKind::update_operator(Self) -> @ast.Operator?
+pub impl Eq for TokenKind
 
 // Type aliases
 

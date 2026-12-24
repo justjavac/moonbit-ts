@@ -9,14 +9,26 @@ fn Printer::class_method(
     raise InvalidPayload
   }
   guard self.tree.data(id)
-    is MethodDefinition(key, value, kind, computed, is_static) else {
+    is (MethodDefinition(key, value, kind, computed, is_static)
+    | TypedMethodDefinition(key, value, kind, computed, is_static)) else {
     raise InvalidPayload
   }
-  guard self.tree.data(value)
-    is FunctionExpression(None, types, parameters, return_type, body) &&
-    types.length() == 0 &&
-    return_type is None &&
-    self.tree.kind(body) == Block else {
+  let (types, parameters, return_type, body) = match self.tree.data(value) {
+    FunctionExpression(None, types, parameters, return_type, body) if self.tree.kind(
+        body,
+      ) ==
+      Block => (types, parameters, return_type, Some(body))
+    FunctionSignature(None, types, parameters, return_type) if self.typescript =>
+      (types, parameters, return_type, None)
+    _ => raise InvalidPayload
+  }
+  let modifiers = if self.tree.kind(id) == TypedMethodDefinition {
+    self.tree.flags(id)
+  } else {
+    0U
+  }
+  if !self.typescript &&
+    (modifiers != 0U || types.length() != 0 || return_type is Some(_)) {
     raise InvalidPayload
   }
   let flags = self.tree.flags(value)
@@ -37,9 +49,7 @@ fn Printer::class_method(
   // before emitting the contiguous async/key pair, including computed keys.
   self.comments_before(self.tree.span(key).start)
   self.indent()
-  if is_static {
-    self.write(b"static ")
-  }
+  self.class_prefixes(modifiers, is_static)
   match kind {
     Get => self.write(b"get ")
     Set => self.write(b"set ")
@@ -68,11 +78,25 @@ fn Printer::class_method(
     }
     self.expression(key, 0)
   }
-  self.comments_before(self.tree.span(value).start)
-  self.parameters(parameters, self.tree.span(body).start)
-  if !self.compact {
-    self.write(b" ")
+  if (modifiers & @ast.CLASS_OPTIONAL) != 0U {
+    self.write(b"?")
   }
-  self.statement(body, function_body=true)
+  self.comments_before(self.tree.span(value).start)
+  self.type_parameters(types)
+  let end = if body is Some(body) {
+    self.tree.span(body).start
+  } else {
+    self.tree.span(id).end
+  }
+  self.typed_parameter_list(parameters, return_type, end)
+  if body is Some(body) {
+    if !self.compact {
+      self.write(b" ")
+    }
+    self.statement(body, function_body=true)
+  } else {
+    self.comments_before(end)
+    self.write(b";")
+  }
   self.depth -= 1
 }

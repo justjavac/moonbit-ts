@@ -24,6 +24,7 @@ test "static raw mutations rewind member function frames computed covers and all
             let context : Context = {
               ..statement_context(bytes, source_type~, max_depth=32),
               preserve_parens,
+              max_scratch: 1_000_000,
               max_steps: 8000,
             }
             let prefix = context.scratch[0]

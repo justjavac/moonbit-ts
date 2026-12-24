@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "name": "unclosed-object-before-declaration",
+      "source": "let broken: { value: number\nlet next: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["TypeLiteral", "PropertySignature", "NumberKeyword"]
+    },
+    {
+      "name": "unclosed-tuple-before-variable",
+      "source": "let broken: [number;\nlet next: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["TupleType", "NumberKeyword"]
+    },
+    {
+      "name": "unclosed-callable-before-semicolon",
+      "source": "let broken: (x: string;\nlet next: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["FunctionType", "Parameter", "NumberKeyword"]
+    }
+  ]
+}

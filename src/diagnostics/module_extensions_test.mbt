@@ -12,5 +12,5 @@ test "module extension diagnostics append stable identities with useful native m
     assert_eq(diagnostic.severity, @diagnostics.Severity::Error)
     assert_true(diagnostic.message().length() > 20)
   }
-  assert_eq(@diagnostics.SCHEMA_VERSION, 27U)
+  assert_eq(@diagnostics.SCHEMA_VERSION, 29U)
 }

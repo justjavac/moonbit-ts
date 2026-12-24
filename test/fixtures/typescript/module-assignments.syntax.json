@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "type_only_module_roles": true,
+  "cases": [
+    {"name":"external-import-equals","source":"import Loader = require(\"pkg\"); const loaded = Loader;","accepted":true,"requires_runtime":true,"kinds":["ImportEqualsDeclaration","ExternalModuleReference","VariableStatement"]},
+    {"name":"qualified-import-equals","source":"import Shape = Model.Inner.Shape; export { Shape };","accepted":true,"requires_runtime":true,"kinds":["ImportEqualsDeclaration","QualifiedName","ExportDeclaration"]},
+    {"name":"export-import-equals","source":"export import Value = Runtime.Value; const after = true;","accepted":true,"requires_runtime":true,"kinds":["ImportEqualsDeclaration","ExportKeyword","QualifiedName"]},
+    {"name":"type-import-equals","source":"import type Api = Models.Api; export type { Api };","accepted":true,"requires_runtime":true,"kinds":["ImportEqualsDeclaration","QualifiedName","ExportDeclaration"]},
+    {"name":"export-equals-expression","source":"const value = {ok: true}; export = value;","accepted":true,"requires_runtime":true,"kinds":["VariableStatement","ExportAssignment","Identifier"]},
+    {"name":"ambient-external-module","source":"declare module \"pkg\" { import Other = require(\"other\"); export = Other; }","accepted":true,"kinds":["ModuleDeclaration","ImportEqualsDeclaration","ExportAssignment"]},
+    {"name":"declaration-file-module-assignment","filename":"common.d.cts","source":"import Api = require(\"pkg\"); export = Api;","accepted":true,"kinds":["ImportEqualsDeclaration","ExportAssignment"]},
+    {"name":"namespace-import-equals","source":"namespace N { export import Alias = Larger.N; } const after = 1;","accepted":true,"requires_runtime":true,"kinds":["ModuleDeclaration","ImportEqualsDeclaration","QualifiedName"]},
+    {"name":"contextual-require-in-module","source":"const require = 1; const type = 2; export default require + type;","accepted":true,"kinds":["VariableStatement","ExportAssignment","BinaryExpression"]},
+    {"name":"import-equals-recovery","source":"import A = ;\nconst tail = 1;","accepted":false,"kinds":["ImportEqualsDeclaration","VariableStatement"]},
+    {"name":"export-equals-recovery","source":"export = ;\nconst tail = 1;","accepted":false,"kinds":["ExportAssignment","VariableStatement"]}
+  ]
+}

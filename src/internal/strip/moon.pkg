@@ -1,0 +1,15 @@
+import {
+  "justjavac/ts/ast",
+  "justjavac/ts/diagnostics",
+  "justjavac/ts/lexer",
+  "justjavac/ts/parser",
+  "justjavac/ts/source",
+  "moonbitlang/core/buffer",
+}
+
+supported_targets = "native"
+
+options(
+  "native-stub": [ "mask_native.c" ],
+)
+

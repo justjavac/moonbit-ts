@@ -216,14 +216,7 @@ test "mixed module all language requests and budget stops retain owning metadata
               preserve_parens~,
             )
             result.tree.validate()
-            assert_eq(
-              result.has_errors(),
-              lang != JavaScript || source_type != Module,
-            )
-            if lang != JavaScript {
-              assert_eq(result.diagnostics().length(), 1)
-              assert_eq(result.diagnostics()[0].code, UnsupportedLanguage)
-            }
+            assert_eq(result.has_errors(), source_type != Module)
             assert_eq(result.lang, lang)
             assert_eq(result.tree.lang(), lang)
             assert_eq(result.source_type, source_type)

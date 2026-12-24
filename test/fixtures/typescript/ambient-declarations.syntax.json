@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "cases": [
+    { "name": "declare-variables-and-signature", "source": "declare const value: string; declare let version: number; declare function lookup<T>(key: string): T; const live = 'ok';", "accepted": true, "kinds": ["DeclareKeyword", "VariableStatement", "FunctionDeclaration", "TypeParameter"] },
+    { "name": "ordinary-overload-group", "source": "function read(value: string): string;\nfunction read(value: number): number;\nfunction read(value: string | number) { return value; }\nconst result = read(42);", "accepted": true, "kinds": ["FunctionDeclaration", "UnionType", "Block"] },
+    { "name": "exported-overload-group", "source": "export function load(path: string): string;\nexport function load(path: string) { return path; }", "accepted": true, "kinds": ["ExportKeyword", "FunctionDeclaration", "Block"] },
+    { "name": "exported-and-ambient-type-declarations", "source": "export declare const enabled: boolean; declare interface Internal { id: string } declare type ID = Internal['id']; declare class Token {}", "accepted": true, "kinds": ["DeclareKeyword", "ExportKeyword", "InterfaceDeclaration", "TypeAliasDeclaration", "ClassDeclaration"] },
+    { "name": "declaration-file-module", "filename": "sample.d.mts", "source": "export const Ω: unique symbol; export function use(x: typeof Ω): void; export default function main(): void; interface Config { name?: string }", "accepted": true, "kinds": ["FunctionDeclaration", "TypeQuery", "DefaultKeyword", "InterfaceDeclaration"] },
+    { "name": "declaration-file-script", "filename": "sample.d.ts", "source": "declare const mode: string; interface Options { readonly port: number } type Key = keyof Options;", "accepted": true, "kinds": ["DeclareKeyword", "VariableStatement", "InterfaceDeclaration", "TypeAliasDeclaration"] },
+    { "name": "signature-asi", "source": "declare function read(): string\nlet live = read();", "accepted": true, "kinds": ["FunctionDeclaration", "VariableStatement"] },
+    { "name": "missing-ambient-return-type", "source": "declare function missing(): ;\nlet tail: number;", "accepted": false, "kinds": ["FunctionDeclaration", "VariableStatement"] }
+  ]
+}

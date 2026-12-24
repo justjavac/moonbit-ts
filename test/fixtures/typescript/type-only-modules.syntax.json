@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "type_only_module_roles": true,
+  "cases": [
+    {"name":"type-default-import","source":"import type Default from \"pkg\"; const live: Default = 1;","accepted":true,"kinds":["ImportDeclaration","ImportClause","VariableStatement"]},
+    {"name":"type-namespace-import","source":"import type * as Model from \"pkg\"; type Key = Model.Key;","accepted":true,"kinds":["ImportDeclaration","NamespaceImport","TypeAliasDeclaration"]},
+    {"name":"named-import-only","source":"import type { Original as Alias, Other, } from \"pkg\";","accepted":true,"kinds":["ImportDeclaration","ImportSpecifier"]},
+    {"name":"mixed-import-with-attributes","source":"import { type Model, ready, type Meta as Info, } from \"pkg\" with { mode: \"eager\" };","accepted":true,"kinds":["ImportDeclaration","ImportSpecifier"]},
+    {"name":"mixed-default-and-named-import","source":"import Factory, { type Model, start } from \"pkg\"; Factory(start);","accepted":true,"kinds":["ImportDeclaration","ImportSpecifier","CallExpression"]},
+    {"name":"contextual-type-import","source":"import type from \"pkg\"; import { type, type as value, type as as alias, type T, \"type\" as text } from \"other\";","accepted":true,"kinds":["ImportDeclaration","ImportSpecifier"]},
+    {"name":"type-local-export","source":"interface Shape {} export type { Shape as Public, };","accepted":true,"kinds":["InterfaceDeclaration","ExportDeclaration","ExportSpecifier"]},
+    {"name":"type-reexports","source":"export type { Name as Public } from \"pkg\"; export type * from \"types\"; export type * as TypeNS from \"types\";","accepted":true,"kinds":["ExportDeclaration","ExportSpecifier","NamespaceExport"]},
+    {"name":"mixed-export-with-attributes","source":"export { run, type Model, type Name as Public } from \"pkg\" with { mode: \"eager\" };","accepted":true,"kinds":["ExportDeclaration","ExportSpecifier"]},
+    {"name":"contextual-type-export","source":"const type = 1; export { type, type as value }; export { type as as alias, type T, \"type\" as text } from \"pkg\";","accepted":true,"kinds":["VariableStatement","ExportDeclaration","ExportSpecifier"]},
+    {"name":"all-mixed-specifiers","source":"import { type A, type B, } from \"effect\"; export { type X } from \"reexport\";","accepted":true,"kinds":["ImportDeclaration","ExportDeclaration"]},
+    {"name":"preserved-empty-and-side-effect","source":"import \"effect\"; import {} from \"empty\"; import Factory, {} from \"pkg\"; export {} from \"reexport\"; export {};","accepted":true,"kinds":["ImportDeclaration","ExportDeclaration"]},
+    {"name":"type-export-alias-and-local-list","source":"export type Alias<T> = T; export type { Alias }; const value: Alias<number> = 1;","accepted":true,"kinds":["TypeAliasDeclaration","ExportDeclaration","VariableStatement"]},
+    {"name":"type-import-recovery","source":"import type { Broken as , Next } from \"pkg\";\nconst tail = 1;","accepted":false,"kinds":["ImportDeclaration","ImportSpecifier","VariableStatement"]},
+    {"name":"type-export-recovery","source":"export type { Broken as , Next } from \"pkg\";\nconst tail = 1;","accepted":false,"kinds":["ExportDeclaration","ExportSpecifier","VariableStatement"]}
+  ]
+}

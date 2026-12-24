@@ -16,6 +16,7 @@ test "ordinary nested covers parse once and rejected async defaults stay bounded
       let bytes = @utf8.encode(text.to_string())
       let context = {
         ..statement_context(bytes, source_type=Script, max_depth=512),
+        max_scratch: 1_000_000,
         max_steps: 1000000,
       }
       let expression = context.expression(1)

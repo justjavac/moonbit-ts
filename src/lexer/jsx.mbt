@@ -5,29 +5,34 @@ fn Scanner::jsx_identifier(self : Scanner) -> TokenKind {
   let mut first = true
   while self.cursor < self.bytes.length() {
     let byte = self.bytes[self.cursor]
-    let rune = @source.decode_rune(self.bytes, self.cursor)
-    let allowed = if first {
-      rune.valid && identifier_start(rune.code)
+    let (code, width, valid) = if byte < b'\x80' {
+      (byte.to_uint(), 1, true)
     } else {
-      byte == b'-' || (rune.valid && identifier_continue(rune.code))
+      let rune = @source.decode_rune(self.bytes, self.cursor)
+      (rune.code, rune.width, rune.valid)
+    }
+    let allowed = if first {
+      valid && identifier_start(code)
+    } else {
+      byte == b'-' || (valid && identifier_continue(code))
     }
     if !allowed {
       if first {
         self.error(
-          if rune.valid {
+          if valid {
             InvalidIdentifier
           } else {
             InvalidUtf8
           },
           self.cursor,
-          self.cursor + rune.width,
+          self.cursor + width,
         )
-        self.cursor += rune.width
+        self.cursor += width
         return Unknown
       }
       break
     }
-    self.cursor += rune.width
+    self.cursor += width
     if use_bulk && byte < b'\x80' {
       self.cursor = self.ascii_end(JsxName, self.cursor)
     }
@@ -56,11 +61,15 @@ fn Scanner::jsx_text(self : Scanner) -> ScannedString {
         continue
       }
     }
-    let rune = self.rune()
-    valid = valid && rune.valid
-    self.cursor += rune.width
-    if use_bulk && byte < b'\x80' {
-      self.cursor = self.ascii_end(JsxText, self.cursor)
+    if byte < b'\x80' {
+      self.cursor += 1
+      if use_bulk {
+        self.cursor = self.ascii_end(JsxText, self.cursor)
+      }
+    } else {
+      let rune = self.rune()
+      valid = valid && rune.valid
+      self.cursor += rune.width
     }
   }
   if self.cursor == start {
@@ -106,18 +115,22 @@ fn Scanner::jsx_attribute(self : Scanner) -> ScannedString {
         continue
       }
     }
-    let rune = self.rune()
-    valid = valid && rune.valid
-    self.cursor += rune.width
-    if use_bulk && byte < b'\x80' {
-      self.cursor = self.ascii_end(
-        if quote == b'\'' {
-          SingleJsxAttribute
-        } else {
-          DoubleJsxAttribute
-        },
-        self.cursor,
-      )
+    if byte < b'\x80' {
+      self.cursor += 1
+      if use_bulk {
+        self.cursor = self.ascii_end(
+          if quote == b'\'' {
+            SingleJsxAttribute
+          } else {
+            DoubleJsxAttribute
+          },
+          self.cursor,
+        )
+      }
+    } else {
+      let rune = self.rune()
+      valid = valid && rune.valid
+      self.cursor += rune.width
     }
   }
   if !closed {

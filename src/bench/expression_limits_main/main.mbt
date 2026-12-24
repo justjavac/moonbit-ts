@@ -3,13 +3,13 @@
 fn nested_source(head : BytesView, tail : BytesView, count : Int32) -> Bytes {
   let output = @buffer.Buffer()
   for _ in 0..<count {
-    output.write_bytes(head)
+    output.write_bytesview(head)
   }
-  output.write_bytes(b"a")
+  output.write_bytesview(b"a")
   for _ in 0..<count {
-    output.write_bytes(tail)
+    output.write_bytesview(tail)
   }
-  output.write_bytes(b";")
+  output.write_bytesview(b";")
   output.to_bytes()
 }
 
@@ -53,11 +53,11 @@ fn main raise {
     _ => abort("expression_limits_main [reverse]")
   }
   let member_buffer = @buffer.Buffer()
-  member_buffer.write_bytes(b"a")
+  member_buffer.write_bytesview(b"a")
   for _ in 0..<2048 {
-    member_buffer.write_bytes(b".b")
+    member_buffer.write_bytesview(b".b")
   }
-  member_buffer.write_bytes(b";")
+  member_buffer.write_bytesview(b";")
   let members = member_buffer.to_bytes()
   let cases : Array[(String, Bytes, Int32, Int32, Int32, @ts.Code)] = [
     (

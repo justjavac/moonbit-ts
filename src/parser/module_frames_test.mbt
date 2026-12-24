@@ -118,7 +118,7 @@ test "module versions remain owning metadata on language node work and depth sto
       for import_assertions in [@parser.ImportAssertions::Disabled, Legacy2021] {
         for
           (lang, max_nodes, max_work, max_depth) in [
-            (@parser.Lang::TypeScript, 100, 1000, 64),
+            (@parser.Lang::Tsx, 100, 1000, 64),
             (JavaScript, 0, 1000, 64),
             (JavaScript, 100, 1, 64),
             (JavaScript, 100, 1000, 0),
@@ -126,6 +126,7 @@ test "module versions remain owning metadata on language node work and depth sto
           let result = @parser.parse(
             input(b"import.source('m');"),
             lang~,
+            declaration_file=lang == Tsx,
             source_type=CommonJs,
             source_phase~,
             deferred_imports~,

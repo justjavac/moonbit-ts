@@ -20,6 +20,7 @@ pub struct Budget {
   depth : Int32
   max_captures : Int32
   captures : Int32
+  max_scratch : Int32
 }
 
 ///|
@@ -28,11 +29,24 @@ pub fn Budget::new(
   max_work : Int32,
   max_depth : Int32,
   max_captures : Int32,
+  max_scratch~ : Int32 = 0x0fffffff,
 ) -> Budget raise BudgetStop {
-  if max_work < 0 || max_depth < 0 || max_captures < 0 {
+  if max_work < 0 ||
+    max_depth < 0 ||
+    max_captures < 0 ||
+    max_scratch < 0 ||
+    max_scratch > 0x0fffffff {
     raise InvalidLimits
   }
-  { max_work, used: 0, max_depth, depth: 0, max_captures, captures: 0, }
+  {
+    max_work,
+    used: 0,
+    max_depth,
+    depth: 0,
+    max_captures,
+    captures: 0,
+    max_scratch,
+  }
 }
 
 ///|

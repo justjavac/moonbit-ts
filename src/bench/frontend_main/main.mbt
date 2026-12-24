@@ -1,12 +1,4 @@
 ///|
-/// Core emit result keeps both actual AST and byte output alive after timing.
-#valtype
-priv struct Emitted {
-  result : @ts.ParseResult
-  output : Bytes
-}
-
-///|
 #derive(ToJson)
 struct Report {
   schema_version : Int32
@@ -30,8 +22,135 @@ struct Report {
 }
 
 ///|
-fn main raise {
+async fn main {
   let args = @env.args()[1:]
+  if args is ["ts-annotation-oracle", fixture, reference, .. names] {
+    verify_type_annotations(fixture, reference, names)
+    return
+  }
+  if args is ["ts-expression-oracle", fixture, reference] {
+    verify_type_expressions(fixture, reference)
+    return
+  }
+  if args is ["ts-declaration-oracle", fixture, reference] {
+    verify_type_declarations(fixture, reference)
+    return
+  }
+  if args is ["ts-class-oracle", fixture, reference] {
+    verify_class_types(fixture, reference)
+    return
+  }
+  if args is ["ts-enum-namespace-oracle", fixture, reference] {
+    verify_enum_namespaces(fixture, reference)
+    return
+  }
+  if args is ["ts-type-only-module-oracle", fixture, reference] {
+    verify_type_only_modules(fixture, reference)
+    return
+  }
+  if args is ["ts-module-assignment-oracle", fixture, reference] {
+    verify_module_assignments(fixture, reference)
+    return
+  }
+  if args is ["jsx-oracle" | "tsx-oracle" as mode, fixture, reference] {
+    verify_jsx(fixture, reference, if mode == "tsx-oracle" { Tsx } else { Jsx })
+    return
+  }
+  if args is ["strip-ranges", file, samples] {
+    measure_strip_ranges(file, @string.parse_int(samples))
+    return
+  }
+  if args is ["strip-output", file, goal, output] {
+    verify_strip_output(file, goal, output)
+    return
+  }
+  if args is ["strip-bench", file, goal, samples, .. options] {
+    let declaration_file = match options {
+      [] => false
+      ["--declaration-file"] => true
+      _ => abort("strip-bench <file> <goal> <samples> [--declaration-file]")
+    }
+    measure_strip_output(
+      file,
+      goal,
+      @string.parse_int(samples),
+      declaration_file~,
+    )
+    return
+  }
+  if args is ["strip-observe", file, goal, samples] {
+    observe_strip_output(file, goal, @string.parse_int(samples))
+    return
+  }
+  if args is ["strip-phases", file, goal, samples] {
+    measure_strip_phases(file, goal, @string.parse_int(samples))
+    return
+  }
+  if args is ["strip-mask", file, samples] {
+    measure_strip_mask(file, @string.parse_int(samples))
+    return
+  }
+  if args
+    is [
+      "compare-parse"
+      | "parse-lifetime" as mode,
+      file,
+      batch,
+      samples,
+      .. goal,
+    ] {
+    let source_type : @ts.SourceType = match goal {
+      [] => Module
+      ["script"] => Script
+      _ => abort("\{mode} <file> <batch> <samples> [script]")
+    }
+    let batch = @string.parse_int(batch)
+    let samples = @string.parse_int(samples)
+    if mode == "parse-lifetime" {
+      measure_parse_lifetime(file, batch, samples, source_type~)
+    } else {
+      measure_parser_comparison(file, batch, samples, source_type~)
+    }
+    return
+  }
+  if args is ["strip-matrix", .. files] {
+    verify_strip_matrix(files)
+    return
+  }
+  if args is ["js-gate", file, goal, comments, tokens, samples] {
+    run_file_workload(
+      file,
+      goal,
+      comments,
+      tokens,
+      @string.parse_int(samples),
+      lang=JavaScript,
+    )
+    return
+  }
+  if args is ["ts-annotations", file, goal, comments, tokens, samples] {
+    run_file_workload(
+      file,
+      goal,
+      comments,
+      tokens,
+      @string.parse_int(samples),
+      lang=TypeScript,
+    )
+    return
+  }
+  if args
+    is ["jsx-core" | "tsx-core" as mode, file, goal, comments, tokens, samples] {
+    run_file_workload(
+      file,
+      goal,
+      comments,
+      tokens,
+      @string.parse_int(samples),
+      lang=if mode == "tsx-core" { Tsx } else { Jsx },
+    )
+    return
+  }
   let (mode, args) = match args {
     ["primary", .. args] => ("primary", args)
     ["operators", .. args] => ("operators", args)
@@ -296,48 +415,6 @@ fn main raise {
   }
   assert_eq(baseline.tree.node_count(), groups * nodes_per_group + fixed_nodes)
   let baseline_output = @ts.print(baseline.tree, comments=baseline.comments())
-  let core = @support.measure("parse-core", parse, @frontend.checksum, samples~).unwrap()
-  let full = @support.measure(
-    "parse-consume-release",
-    () => @frontend.checksum(parse()),
-    value => value,
-    samples~,
-  ).unwrap()
-  let emit = @support.measure(
-    "parse-print-core",
-    () => {
-      let result = parse()
-      let output = try! @ts.print(result.tree, comments=result.comments())
-      Emitted::{ result, output, }
-    },
-    emitted => {
-      @frontend.checksum(emitted.result) ^
-      @frontend.bytes_checksum(emitted.output)
-    },
-    samples~,
-  ).unwrap()
-  let emitted_full = @support.measure(
-    "parse-print-consume-release",
-    () => {
-      let result = parse()
-      let output = try! @ts.print(result.tree, comments=result.comments())
-      @frontend.bytes_checksum(output)
-    },
-    value => value,
-    samples~,
-  ).unwrap()
-  let batch = @support.measure(
-    "batch10-parse-consume-release",
-    () => {
-      let mut sum = 0UL
-      for _ in 0..<10 {
-        sum += @frontend.checksum(parse())
-      }
-      sum
-    },
-    value => value,
-    samples~,
-  ).unwrap()
   let report : Report = {
     schema_version: 1,
     backend: "native",
@@ -437,7 +514,7 @@ fn main raise {
     node_reserved_payload_bytes: baseline.tree.reserved_payload_bytes(),
     input_checksum: @frontend.bytes_checksum(bytes),
     output_bytes: baseline_output.length(),
-    measurements: [core, full, emit, emitted_full, batch],
+    measurements: measure_frontend(parse, samples, observe_emit_tree=false),
   }
   println(@json.to_json(report).stringify())
 }

@@ -6,6 +6,7 @@ import {
   "justjavac/ts/diagnostics",
   "justjavac/ts/parser",
   "justjavac/ts/codegen",
+  "justjavac/ts/internal/strip",
 }
 
 supported_targets = "native"

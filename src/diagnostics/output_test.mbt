@@ -31,6 +31,7 @@ test "all registered error messages and identities are available without a parse
     (UnsupportedLanguage, "Language is not supported by this prototype."),
     (NodeBudgetExceeded, "AST node or payload budget exceeded."),
     (WorkBudgetExceeded, "Parser work or nesting budget exceeded."),
+    (OutputBudgetExceeded, "Type erasure output byte budget exceeded."),
     (InvalidAst, "Invalid AST schema or node reference."),
     (InvalidIdentifier, "Invalid identifier spelling."),
     (InvalidIdentifierEscape, "Invalid Unicode escape in identifier."),

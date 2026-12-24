@@ -4,6 +4,24 @@ fn trivia_input(bytes : BytesView) -> @source.SourceText {
 }
 
 ///|
+test "horizontal runs preserve CRLF and stop at the declared view end" {
+  let owner = b"x\t\t   \x0b\x0b\x0c\x0c\r\n    y    z"
+  let view = owner[1:owner.length() - 1]
+  let scanner = @lexer.Scanner(trivia_input(view), tokens=true)
+  let token = scanner.peek()
+  assert_eq(scanner.position(), 0)
+  assert_eq(token.kind, Identifier)
+  assert_eq(token.span, { start: 15, end: 16, })
+  assert_true(token.newline_before())
+  assert_eq(scanner.next(), token)
+  let eof = scanner.next()
+  assert_eq(eof.kind, Eof)
+  assert_eq(eof.span, { start: view.length(), end: view.length(), })
+  assert_false(eof.newline_before())
+  assert_eq(scanner.scanned_bytes(), view.length().to_uint64())
+}
+
+///|
 test "peek caches token trivia diagnostics and EOF with an unread logical cursor" {
   let scanner = @lexer.Scanner(
     trivia_input(b"/* x */\r\n const x=1; // tail"),
@@ -84,8 +102,8 @@ test "complete whitespace line terminators and exclusions preserve token boundar
   for code in spaces {
     let prefix = @utf8.encode(code.to_char().unwrap().to_string())
     let buffer = @buffer.Buffer()
-    buffer.write_bytes(prefix)
-    buffer.write_bytes(b"x")
+    buffer.write_bytesview(prefix)
+    buffer.write_bytesview(b"x")
     let scanner = @lexer.Scanner(trivia_input(buffer.to_bytes()), tokens=true)
     let token = scanner.peek()
     assert_eq(token.kind, Identifier)
@@ -102,7 +120,7 @@ test "complete whitespace line terminators and exclusions preserve token boundar
   for code in [0x85, 0x180e, 0x200b] {
     let buffer = @buffer.Buffer()
     buffer.write_string_utf8(code.to_char().unwrap().to_string())
-    buffer.write_bytes(b"x")
+    buffer.write_bytesview(b"x")
     let scanner = @lexer.Scanner(trivia_input(buffer.to_bytes()))
     assert_eq(scanner.peek().kind, Unknown)
     assert_eq(scanner.next().kind, Unknown)
@@ -115,8 +133,8 @@ test "complete whitespace line terminators and exclusions preserve token boundar
 test "hashbang accepts only the declared source start and preserves raw spans" {
   for prefix in [b"", b"\xef\xbb\xbf"] {
     let buffer = @buffer.Buffer()
-    buffer.write_bytes(prefix)
-    buffer.write_bytes(b"#!\xe4\xb8\xad\r\nx")
+    buffer.write_bytesview(prefix)
+    buffer.write_bytesview(b"#!\xe4\xb8\xad\r\nx")
     let scanner = @lexer.Scanner(trivia_input(buffer.to_bytes()))
     let token = scanner.next()
     assert_eq(token.kind, Identifier)
@@ -203,12 +221,29 @@ test "Annex B HTML comments are explicit and close only after a line boundary" {
 }
 
 ///|
+test "trivia prefixes stop at the source view boundary" {
+  let cases : Array[(BytesView, @lexer.TokenKind)] = [
+    (b"x//"[1:2], Slash),
+    (b"x/*"[1:2], Slash),
+    (b"x/="[1:3], SlashEquals),
+    (b"x<!--"[1:4], LessThan),
+    (b"x-->"[1:3], MinusMinus),
+    (b"x#!"[1:2], Unknown),
+  ]
+  for (bytes, kind) in cases {
+    let scanner = @lexer.Scanner(trivia_input(bytes), html_comments=true)
+    assert_eq(scanner.next().kind, kind)
+    assert_true(scanner.comments().is_empty())
+  }
+}
+
+///|
 test "all payload bytes in skipped block comments are validated and consumed once" {
   for value in 0..<256 {
     let buffer = @buffer.Buffer()
-    buffer.write_bytes(b"/* ")
+    buffer.write_bytesview(b"/* ")
     buffer.write_byte(value.to_byte())
-    buffer.write_bytes(b" */x")
+    buffer.write_bytesview(b" */x")
     let scanner = @lexer.Scanner(
       trivia_input(buffer.to_bytes()),
       comments=Skip,

@@ -1,7 +1,7 @@
 ///|
 test "schema 4 call optional and new parentheses are typed bits without new kinds" {
-  assert_eq(@ast.SCHEMA_VERSION, 20U)
-  assert_eq(@ast.NODE_KIND_COUNT, 81)
+  assert_eq(@ast.SCHEMA_VERSION, 34U)
+  assert_eq(@ast.NODE_KIND_COUNT, 144)
   assert_eq(@ast.NodeKind::CallExpression.id(), 16U)
   assert_eq(@ast.NodeKind::NewExpression.id(), 29U)
   let input = source(b"f x")

@@ -1,8 +1,5 @@
 ///|
 /// Package version of the native toolkit.
-///
-/// Language support is tracked separately in PROGRESS.md; this constant does
-/// not claim that the complete TypeScript frontend is implemented.
 pub const VERSION : String = "0.1.0"
 
 ///|
@@ -40,6 +37,9 @@ pub using @ast {
   type MethodKind,
   type TemplateRole,
   type VariableKind,
+  type TypeKeyword,
+  type TypeOperator,
+  type MappedModifier,
   type ImportAttributes,
   type ImportPhase,
   type NodeSlot,
@@ -47,6 +47,19 @@ pub using @ast {
   ASYNC,
   GENERATOR,
   ARROW_EXPRESSION_BODY,
+  TYPE_ARGUMENTS_PRESENT,
+  TYPEOF_IMPORT_TYPE,
+  TYPE_ONLY_MODULE,
+  PARAMETER_OPTIONAL,
+  PARAMETER_REST,
+  THIS_PARAMETER,
+  TUPLE_OPTIONAL,
+  TUPLE_REST,
+  TYPE_MEMBER_OPTIONAL,
+  TYPE_MEMBER_READONLY,
+  TYPE_MEMBER_COMPUTED,
+  ABSTRACT_CONSTRUCTOR,
+  ASSERTS_PREDICATE,
   LEGACY_OCTAL_NUMBER,
   LEGACY_NON_OCTAL_NUMBER,
   LEGACY_OCTAL_STRING_ESCAPE,
@@ -97,7 +110,7 @@ pub using @regexp {
 /// Only a Valid status certifies the implemented grammar. Limited preserves the
 /// work already consumed, and Invalid includes syntax and raw UTF-8 failures. All
 /// Legacy/u/v rules use these three outcomes without a placeholder state. Negative
-/// limits raise InvalidLimits. Literal parser integration is a later milestone.
+/// limits raise InvalidLimits. The parser uses the same validator for literals.
 ///
 /// ```mbt check
 /// test {
@@ -147,8 +160,9 @@ pub using @parser {
 }
 
 ///|
-/// Native prototype parse and print entry points.
+/// Native JavaScript and TypeScript parser.
 pub using @parser {parse}
 
 ///|
+/// Print a valid AST in its original language.
 pub using @codegen {print}

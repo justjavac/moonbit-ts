@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "import_type_roles": true,
+  "cases": [
+    {
+      "name": "template-raw-no-substitution",
+      "source": "let x: `head\\n😀`; let y: `nested`['key'];",
+      "accepted": true,
+      "kinds": ["LiteralType", "NoSubstitutionTemplateLiteral", "IndexedAccessType"]
+    },
+    {
+      "name": "template-types-in-place-of-expressions",
+      "source": "let x: `prefix${A extends B ? X : Y}${{ [K in Keys]: Value<K> }['value']}${`inner${T}`}tail`;",
+      "accepted": true,
+      "kinds": ["TemplateLiteralType", "TemplateLiteralTypeSpan", "ConditionalType", "MappedType", "IndexedAccessType"]
+    },
+    {
+      "name": "unqualified-qualified-and-generic-import-types",
+      "source": "let x: import('pkg'); let y: typeof import('pkg').Ω.class<Z>; let z: import('pkg')<T>;",
+      "accepted": true,
+      "kinds": ["ImportType", "QualifiedName", "LiteralType", "TypeReference"]
+    },
+    {
+      "name": "with-and-assert-attribute-syntax",
+      "source": "let x: import('pkg', { with: { 'resolution-mode': 'import' }, }).A; let y: import('pkg', { assert: { kind: 'x' } }).B;",
+      "accepted": true,
+      "kinds": ["ImportType", "ImportAttributes", "ImportAttribute"]
+    },
+    {
+      "name": "attribute-values-retain-syntax",
+      "source": "let x: import('p', { with: { arbitrary: value(), count: 1 } }).T;",
+      "accepted": true,
+      "kinds": ["ImportType", "ImportAttribute", "CallExpression", "NumericLiteral"]
+    },
+    {
+      "name": "empty-import-type-attributes",
+      "source": "let x: import('pkg', { with: {} });",
+      "accepted": true,
+      "kinds": ["ImportType", "ImportAttributes", "LiteralType"]
+    },
+    {
+      "name": "missing-type-at-template-tail",
+      "source": "let x: `a${}tail`; let end: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["TemplateLiteralType", "TemplateLiteralTypeSpan", "VariableStatement"]
+    },
+    {
+      "name": "missing-import-type-argument-and-following-declaration",
+      "source": "let x: import().A; let end: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["ImportType", "VariableStatement"]
+    }
+  ]
+}

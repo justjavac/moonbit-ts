@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "name": "tuples-labeled-optional-rest",
+      "source": "// 😀\nlet value: readonly [头: string, tail?: number, ...more: boolean[]]; let plain: [number?, ...string[]]; let empty: [];",
+      "accepted": true,
+      "kinds": ["TupleType", "NamedTupleMember", "OptionalType", "RestType", "QuestionToken", "DotDotDotToken"]
+    },
+    {
+      "name": "object-members",
+      "source": "let obj: { readonly kind: 'ok'; value?: number; map<T>(x: T): T; }; let names: { readonly [name: string]: number; [Symbol.iterator](): Iter };",
+      "accepted": true,
+      "kinds": ["TypeLiteral", "PropertySignature", "MethodSignature", "IndexSignature", "ComputedPropertyName"]
+    },
+    {
+      "name": "callable-types-packed-angles",
+      "source": "let map: <T>(input: T, ...tail: T[]) => T; let build: abstract new (value: number) => Box; let packed: Outer<<T>(x: T) => T>; let key: (K | V) & { name: K };",
+      "accepted": true,
+      "kinds": ["FunctionType", "ConstructorType", "AbstractKeyword", "TypeParameter", "ArrayType", "ParenthesizedType"]
+    },
+    {
+      "name": "call-construct-and-accessors",
+      "source": "let factory: { <T>(x: T): Box<T>, new (name: string): Item; get id(): number; set id(x: number); };",
+      "accepted": true,
+      "kinds": ["CallSignature", "ConstructSignature", "GetAccessor", "SetAccessor"]
+    },
+    {
+      "name": "object-default-and-value-query",
+      "source": "function id<T extends Model = Model, U = { value: T }>(value: T, other: U): T { return value; } let q: typeof source.factory<Model>;",
+      "accepted": true,
+      "compare_functions": true,
+      "kinds": ["FunctionDeclaration", "TypeParameter", "TypeQuery", "QualifiedName"]
+    },
+    {
+      "name": "receiver-and-predicates",
+      "source": "function assertModel(this: Model, {x}: {x: number}, ...rest: number[]): asserts this is Model {} let check: (item: unknown) => item is Model; let verdict: this is Model;",
+      "accepted": true,
+      "compare_functions": true,
+      "kinds": ["ThisType", "TypePredicate", "Parameter", "ObjectBindingPattern", "TypeLiteral", "AssertsKeyword"]
+    },
+    {
+      "name": "pattern-parameter-or-parenthesized-tuple",
+      "source": "let f: ({x}: {x: number}) => number; let t: ([x: number]); let box: ({x: number});",
+      "accepted": true,
+      "kinds": ["FunctionType", "ObjectBindingPattern", "ParenthesizedType", "TupleType", "TypeLiteral"]
+    },
+    {
+      "name": "missing-tuple-element-type",
+      "source": "let broken: [head: , tail: string];\nlet next: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["TupleType", "NamedTupleMember", "NumberKeyword"]
+    },
+    {
+      "name": "missing-property-annotation",
+      "source": "let broken: { value: };\nlet next: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["TypeLiteral", "PropertySignature", "NumberKeyword"]
+    },
+    {
+      "name": "missing-callable-result",
+      "source": "let broken: () => ;\nlet next: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["FunctionType", "NumberKeyword"]
+    }
+  ]
+}

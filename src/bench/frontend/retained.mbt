@@ -2,6 +2,7 @@
 /// Isolated memory-probe owner for actual native parser results.
 pub struct Retained {
   priv source : @ts.SourceText
+  priv lang : @ts.Lang
   priv source_type : @ts.SourceType
   priv resource_management : @ts.ResourceManagement
   priv source_phase : @ts.SourcePhaseImports
@@ -16,6 +17,7 @@ pub struct Retained {
 /// Prepare input before the parent records its process memory baseline.
 pub fn Retained::Retained(
   source : @ts.SourceText,
+  lang~ : @ts.Lang = JavaScript,
   source_type~ : @ts.SourceType = Module,
   resource_management~ : @ts.ResourceManagement = Disabled,
   source_phase~ : @ts.SourcePhaseImports = Disabled,
@@ -26,6 +28,7 @@ pub fn Retained::Retained(
 ) -> Retained {
   {
     source,
+    lang,
     source_type,
     resource_management,
     source_phase,
@@ -43,7 +46,7 @@ pub fn Retained::load(self : Retained) -> Unit {
   self.result = Some(
     @ts.parse(
       self.source,
-      lang=JavaScript,
+      lang=self.lang,
       source_type=self.source_type,
       resource_management=self.resource_management,
       source_phase=self.source_phase,

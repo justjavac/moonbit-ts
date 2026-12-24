@@ -1,7 +1,7 @@
 # justjavac/ts
 
-纯 MoonBit native 工具链，当前提供 owning 源码、紧凑 AST、lexer、JS expressions/statements/patterns/functions/arrows、完整class、import/export与标准attributes、async/generator/for-await/methods/super及显式Tc39V1资源声明的parse/print；所有regexp literal完整验证Legacy/u/v，支持共享预算、结构诊断与恢复。完整JS/TS compiler实施与验收见PROGRESS.md。
+单文件 TypeScript 类型擦除的 MoonBit native 库。`strip_types` 擦除类型标注、泛型、断言、声明和显式类型导入导出。TSX 擦除后保留 JSX。另提供解析、AST、结构化诊断和打印。[语法支持与限制](docs/COMPATIBILITY.md)
 
-运行示例：moon run --release --target native src/examples/source。
+在 `moon.pkg` 导入 `"justjavac/ts"`，使用 `--target native` 构建。源码包附带可运行示例 `moon run --release --target native src/examples/strip`。
 
-详细能力、构建方式与证据见 README.md；实际任务状态见 PROGRESS.md。
+[CLI 与 API 用法](README.md) · [性能对比](docs/PERFORMANCE.md) · [版本记录](CHANGELOG.md)

@@ -276,20 +276,43 @@ pub fn Builder::new_expression(
   arguments : IndexRange,
   span : @source.Span,
   has_arguments~ : Bool = true,
+  types? : IndexRange,
   flags~ : UInt32 = 0U,
 ) -> NodeId raise AstError {
   let flags = flags | (if has_arguments { NEW_WITH_ARGUMENTS } else { 0U })
   if (flags & NEW_WITH_ARGUMENTS) == 0U && arguments.length() != 0 {
     raise InvalidPayload
   }
-  self.check_room(NewExpression, flags, span)
+  self.invocation(NewExpression, callee, arguments, types, span, flags)
+}
+
+///|
+fn Builder::invocation(
+  self : Builder,
+  kind : NodeKind,
+  callee : NodeId,
+  arguments : IndexRange,
+  types : IndexRange?,
+  span : @source.Span,
+  flags : UInt32,
+) -> NodeId raise AstError {
+  if (flags & TYPE_ARGUMENTS_PRESENT) != 0U {
+    raise InvalidPayload
+  }
+  let flags = flags |
+    (if types is Some(_) { TYPE_ARGUMENTS_PRESENT } else { 0U })
+  self.check_room(kind, flags, span)
   self.check_child(callee)
   self.check_list(arguments)
+  let payload = match types {
+    Some(types) => self.invocation_types(types, arguments.length(), flags)
+    None => arguments.length().reinterpret_as_uint()
+  }
   self.append(
-    NewExpression,
+    kind,
     callee.raw(),
     arguments.start().reinterpret_as_uint(),
-    arguments.length().reinterpret_as_uint(),
+    payload,
     span,
     flags,
   )
@@ -405,10 +428,41 @@ pub fn Builder::template_literal(
   span : @source.Span,
   flags~ : UInt32 = 0U,
 ) -> NodeId raise AstError {
-  self.check_room(TemplateLiteral, flags, span)
+  self.template_record(TemplateLiteral, quasis, expressions, span, flags)
+}
+
+///|
+/// Store type substitutions and raw template quasis in alternating source order.
+pub fn Builder::template_literal_type(
+  self : Builder,
+  quasis : IndexRange,
+  types : IndexRange,
+  span : @source.Span,
+  flags~ : UInt32 = 0U,
+) -> NodeId raise AstError {
+  self.check_list(types)
+  let recovered = (flags & RECOVERED) != 0U
+  for i in 0..<types.length() {
+    if !self.kind(self.list_at(types, i)).is_type_child(recovered) {
+      raise InvalidPayload
+    }
+  }
+  self.template_record(TemplateLiteralType, quasis, types, span, flags)
+}
+
+///|
+fn Builder::template_record(
+  self : Builder,
+  kind : NodeKind,
+  quasis : IndexRange,
+  substitutions : IndexRange,
+  span : @source.Span,
+  flags : UInt32,
+) -> NodeId raise AstError {
+  self.check_room(kind, flags, span)
   self.check_list(quasis)
-  self.check_list(expressions)
-  if quasis.length() != expressions.length() + 1 {
+  self.check_list(substitutions)
+  if quasis.length() != substitutions.length() + 1 {
     raise InvalidPayload
   }
   if 4 > self.max_extras - self.extras.length() {
@@ -417,7 +471,7 @@ pub fn Builder::template_literal(
   for index in 0..<quasis.length() {
     let raw = self.extras[quasis.start() + index]
     let record = self.hot[raw.reinterpret_as_int()]
-    let expected : TemplateRole = if expressions.length() == 0 {
+    let expected : TemplateRole = if substitutions.length() == 0 {
       NoSubstitution
     } else if index == 0 {
       Head
@@ -434,9 +488,9 @@ pub fn Builder::template_literal(
   let first = self.extras.length().reinterpret_as_uint()
   self.extras.push(quasis.start().reinterpret_as_uint())
   self.extras.push(quasis.length().reinterpret_as_uint())
-  self.extras.push(expressions.start().reinterpret_as_uint())
-  self.extras.push(expressions.length().reinterpret_as_uint())
-  self.append(TemplateLiteral, first, 0U, 0U, span, flags)
+  self.extras.push(substitutions.start().reinterpret_as_uint())
+  self.extras.push(substitutions.length().reinterpret_as_uint())
+  self.append(kind, first, 0U, 0U, span, flags)
 }
 
 ///|
@@ -446,6 +500,7 @@ pub fn Builder::tagged_template(
   tag : NodeId,
   quasi : NodeId,
   span : @source.Span,
+  types? : IndexRange,
   flags~ : UInt32 = 0U,
 ) -> NodeId raise AstError {
   self.check_child(quasi)
@@ -453,7 +508,25 @@ pub fn Builder::tagged_template(
     NodeKind::TemplateLiteral.id() {
     raise InvalidPayload
   }
-  self.two_children(TaggedTemplateExpression, tag, quasi, span, 0U, flags)
+  if (flags & TYPE_ARGUMENTS_PRESENT) != 0U {
+    raise InvalidPayload
+  }
+  if types is Some(types) {
+    let flags = flags | TYPE_ARGUMENTS_PRESENT
+    self.check_room(TaggedTemplateExpression, flags, span)
+    self.check_child(tag)
+    let payload = self.invocation_types(types, 0, flags)
+    self.append(
+      TaggedTemplateExpression,
+      tag.raw(),
+      quasi.raw(),
+      payload,
+      span,
+      flags,
+    )
+  } else {
+    self.two_children(TaggedTemplateExpression, tag, quasi, span, 0U, flags)
+  }
 }
 
 ///|

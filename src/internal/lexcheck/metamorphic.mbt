@@ -6,9 +6,9 @@ pub fn verify_raw(
   bulk~ : @lexer.BulkPolicy = Scalar,
 ) -> Failure? {
   let buffer = @buffer.Buffer()
-  buffer.write_bytes(b"ignored:")
-  buffer.write_bytes(bytes)
-  buffer.write_bytes(b":ignored")
+  buffer.write_bytesview(b"ignored:")
+  buffer.write_bytesview(bytes)
+  buffer.write_bytesview(b":ignored")
   let owner = buffer.to_bytes()
   let source = @source.SourceText(
     owner[8:8 + bytes.length()],

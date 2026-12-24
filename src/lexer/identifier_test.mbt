@@ -24,6 +24,7 @@ test "Unicode ASCII escaped and private names preserve spelling and canonical by
     (b"c\\u006fnst", b"const", KwConst, true),
     (b"constructor", b"constructor", KwConstructor, false),
     (b"#class", b"class", PrivateIdentifier, false),
+    (b"#ab\\u0063", b"abc", PrivateIdentifier, true),
     (b"#\\u0069f", b"if", PrivateIdentifier, true),
     (b"#\\u{10400}", b"\xf0\x90\x90\x80", PrivateIdentifier, true),
   ]
@@ -52,15 +53,15 @@ test "all keyword spellings and escaped spellings preserve lexical role flags" {
     let scanner = @lexer.Scanner(name_source(raw))
     assert_eq(scanner.next().kind, kind)
     let buffer = @buffer.Buffer()
-    buffer.write_bytes(b"\\u{")
+    buffer.write_bytesview(b"\\u{")
     // Decimal byte spelling is not hex; use the original first ASCII letter's
     // two hexadecimal nibbles through a fixed digit alphabet.
     let digits = b"0123456789abcdef"
     let first = raw[0].to_int()
     buffer.write_byte(digits[first >> 4])
     buffer.write_byte(digits[first & 15])
-    buffer.write_bytes(b"}")
-    buffer.write_bytes(raw[1:])
+    buffer.write_bytesview(b"}")
+    buffer.write_bytesview(raw[1:])
     let source = name_source(buffer.to_bytes())
     let escaped = @lexer.Scanner(source).next()
     assert_eq(escaped.kind, kind)

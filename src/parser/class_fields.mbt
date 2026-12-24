@@ -15,8 +15,10 @@ fn Context::finish_class_field(
   computed~ : Bool,
   is_static~ : Bool,
   diagnostic_base~ : Int32,
+  modifiers~ : UInt32 = 0U,
 ) -> @ast.NodeId raise {
   let mut end = key_end
+  let mut flags = modifiers
   if !computed {
     let name = self.class_field_name(key_token)
     if name == 1 ||
@@ -24,7 +26,32 @@ fn Context::finish_class_field(
       self.error(InvalidClassField, key_token.span)
     }
   }
+  if self.lang.is_typescript() && !self.current.newline_before() {
+    match self.current.kind {
+      QuestionMark => flags = flags | @ast.CLASS_OPTIONAL
+      LogicalNot => flags = flags | @ast.CLASS_DEFINITE
+      _ => ()
+    }
+    if (flags & (@ast.CLASS_OPTIONAL | @ast.CLASS_DEFINITE)) != 0U {
+      end = self.current.span.end
+      self.advance()
+    }
+  }
+  let annotation = if self.lang.is_typescript() {
+    self.optional_type_annotation()
+  } else {
+    None
+  }
+  if annotation is Some(annotation) {
+    end = self.builder.span(annotation).end
+  }
   let value = if self.current.kind == Equals {
+    if (
+        flags & (@ast.CLASS_ABSTRACT | @ast.CLASS_DECLARE | @ast.CLASS_DEFINITE)
+      ) !=
+      0U {
+      self.error(InvalidClassField, self.current.span)
+    }
     self.advance()
     let value = self.class_field_initializer()
     end = value.end
@@ -39,6 +66,26 @@ fn Context::finish_class_field(
     ignore(self.expect(Semicolon, "';' after a class field"))
     end = self.class_field_tail(end)
     end = self.semicolon(end)
+  }
+  if (flags & @ast.CLASS_DEFINITE) != 0U && annotation is None {
+    self.error(InvalidClassField, key_token.span)
+  }
+  if annotation is Some(_) || flags != 0U {
+    flags = flags |
+      (if computed { @ast.CLASS_COMPUTED } else { 0U }) |
+      (if is_static { @ast.CLASS_STATIC } else { 0U }) |
+      (if self.diagnostics.length() > diagnostic_base {
+        @ast.RECOVERED
+      } else {
+        0U
+      })
+    return self.builder.typed_property_definition(
+      key.id,
+      annotation,
+      value,
+      { start: token.span.start, end, },
+      flags~,
+    )
   }
   self.builder.property_definition(
     key.id,

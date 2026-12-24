@@ -75,6 +75,7 @@ test "sibling async generators restore transient lengths while reusing bounded p
   let context : Context = {
     ..statement_context(bytes, source_type=Module, max_depth=64),
     resource_management: Tc39V1,
+    max_scratch: 1_000_000,
     max_steps: 2000000,
     preserve_parens: false,
   }

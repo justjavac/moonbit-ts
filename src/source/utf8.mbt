@@ -47,41 +47,49 @@ pub fn decode_rune(bytes : BytesView, offset : Int32) -> Rune {
   }
   let invalid : Rune = { code: 0xfffdU, width: 1, valid: false, }
   let remaining = bytes.length() - offset
-  let lead = bytes[offset].to_int()
+  // Each load is bounded by the remaining bytes of this view.
+  let lead = bytes.unsafe_get(offset).to_int()
   if lead < 0x80 {
     return { code: lead.reinterpret_as_uint(), width: 1, valid: true, }
   }
-  let width = if lead >= 0xc2 && lead <= 0xdf {
-    2
-  } else if lead >= 0xe0 && lead <= 0xef {
-    3
-  } else if lead >= 0xf0 && lead <= 0xf4 {
-    4
-  } else {
+  if lead < 0xc2 || lead > 0xf4 || remaining < 2 {
     return invalid
   }
-  if remaining < width {
-    return invalid
-  }
-  let second = bytes[offset + 1].to_int()
-  if second < 0x80 ||
-    second > 0xbf ||
-    (lead == 0xe0 && second < 0xa0) ||
-    (lead == 0xed && second >= 0xa0) ||
-    (lead == 0xf0 && second < 0x90) ||
-    (lead == 0xf4 && second >= 0x90) {
-    return invalid
-  }
-  let mut code = lead &
-    (if width == 2 { 0x1f } else if width == 3 { 0x0f } else { 0x07 })
-  for index in 1..<width {
-    let byte = bytes[offset + index].to_int()
-    if byte < 0x80 || byte > 0xbf {
+  let second = bytes.unsafe_get(offset + 1).to_int()
+  if lead < 0xe0 {
+    if (second & 0xc0) != 0x80 {
       return invalid
     }
-    code = (code << 6) | (byte & 0x3f)
+    let code = ((lead & 0x1f) << 6) | (second & 0x3f)
+    return { code: code.reinterpret_as_uint(), width: 2, valid: true, }
   }
-  { code: code.reinterpret_as_uint(), width, valid: true, }
+  if remaining < 3 {
+    return invalid
+  }
+  let third = bytes.unsafe_get(offset + 2).to_int()
+  // A continuation byte has bits 10xxxxxx. Combine failures across lanes.
+  let continuation_errors = (second ^ 0x80) | (third ^ 0x80)
+  let payload = ((second & 0x3f) << 6) | (third & 0x3f)
+  if lead < 0xf0 {
+    let code = ((lead & 0x0f) << 12) | payload
+    if (continuation_errors & 0xc0) != 0 ||
+      code < 0x800 ||
+      (code - 0xd800).reinterpret_as_uint() < 0x800U {
+      return invalid
+    }
+    return { code: code.reinterpret_as_uint(), width: 3, valid: true, }
+  }
+  if remaining < 4 {
+    return invalid
+  }
+  let fourth = bytes.unsafe_get(offset + 3).to_int()
+  let code = ((lead & 7) << 18) | (payload << 6) | (fourth & 0x3f)
+  if ((continuation_errors | (fourth ^ 0x80)) & 0xc0) != 0 ||
+    code < 0x10000 ||
+    code > 0x10ffff {
+    return invalid
+  }
+  { code: code.reinterpret_as_uint(), width: 4, valid: true, }
 }
 
 ///|
@@ -90,10 +98,22 @@ pub fn decode_rune(bytes : BytesView, offset : Int32) -> Rune {
 /// ASCII is checked directly and other scalars use decode_rune. The first bad
 /// byte raises InvalidSequence. This optional pass is separate from the lexer,
 /// whose normal entry validates the regions it consumes, including skipped text.
+#warnings("-alert_experimental")
 pub fn validate_utf8(bytes : BytesView) -> Unit raise Utf8Error {
-  for offset = 0; offset < bytes.length(); {
-    if bytes[offset] < b'\x80' {
-      continue offset + 1
+  let length = bytes.length()
+  for cursor = 0; cursor < length; {
+    let offset = if bytes[cursor] < b'\x80' {
+      if length - cursor < 8 {
+        continue cursor + 1
+      }
+      let high = bytes.unsafe_extract_uint64_le_aligned(cursor) &
+        0x8080808080808080UL
+      if high == 0UL {
+        continue cursor + 8
+      }
+      cursor + high.ctz() / 8
+    } else {
+      cursor
     }
     let rune = decode_rune(bytes, offset)
     if !rune.valid {

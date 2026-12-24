@@ -8,15 +8,15 @@ pub fn operator_corpus(groups : Int32) -> Bytes? {
     return None
   }
   let output = @buffer.Buffer(capacity=groups * 512)
-  output.write_bytes(b"// moonbit-ts P2 operator corpus v1\n")
+  output.write_bytesview(b"// moonbit-ts P2 operator corpus v1\n")
   for _ in 0..<groups {
-    output.write_bytes(
+    output.write_bytesview(
       b"/*group*/{a+b;a-b;a*b;a/b;a%b;a**b;a==b;a!=b;a===b;a!==b;a<b;a<=b;a>b;a>=b;a|b;a^b;a&b;a<<b;a>>b;a>>>b;a in b;a instanceof b;a&&b;a||b;a??b;",
     )
-    output.write_bytes(
+    output.write_bytesview(
       b"+a;-a;!a;~a;typeof a;void a;delete f();++a;--a;a++;a--;",
     )
-    output.write_bytes(b"(-a)**b;(a??b)||c;a??(b&&c);a**b**c;a++ + +b;}\n")
+    output.write_bytesview(b"(-a)**b;(a??b)||c;a??(b&&c);a**b**c;a++ + +b;}\n")
   }
   Some(output.to_bytes())
 }

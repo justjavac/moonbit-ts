@@ -41,13 +41,13 @@ fn Context::parenthesized_cover(
       first_end = value.end
       first_facts = value.facts
     }
-    self.scratch.push(value.id)
+    self.scratch_push(self.scratch, value.id)
     inner_end = value.end
     if self.current.kind != Comma {
       break
     }
     if spread {
-      self.rest_commas.push(value.id)
+      self.scratch_push(self.rest_commas, value.id)
     }
     self.advance()
     if self.current.kind == RightParen {
@@ -88,12 +88,16 @@ fn Context::parenthesized_cover(
       }
       if count == 1 && self.builder.kind(id) == Identifier {
         self.charge(1)
-        self.parameter_scratch.push(first_token)
+        self.scratch_push(self.parameter_scratch, first_token)
       } else {
         self.collect_parameter_names(id)
       }
     }
-    let parameters : FormalParameters = { nodes: self.list(base), simple, }
+    let parameters : FormalParameters = {
+      nodes: self.list(base),
+      simple,
+      end: close.span.end,
+    }
     return self.arrow_body(parameters, state, is_async=false, allow_in~)
   }
   if self.scratch.length() == base {
@@ -110,7 +114,7 @@ fn Context::parenthesized_cover(
     }
     first_start = value.start
     first_end = value.end
-    self.scratch.push(value.id)
+    self.scratch_push(self.scratch, value.id)
     inner_end = value.end
   }
   if trailing_comma {
@@ -119,7 +123,7 @@ fn Context::parenthesized_cover(
       end: close.span.start,
     }
     self.error(ExpectedExpression, span)
-    self.scratch.push(self.builder.error_node(span))
+    self.scratch_push(self.scratch, self.builder.error_node(span))
     inner_end = span.end
   }
   for index in base..<self.scratch.length() {
@@ -168,6 +172,11 @@ fn Context::parenthesized_cover(
         FACT_PRIVATE_MEMBER
       )
     ) |
+    (if (inner.facts & FACT_ASSERTION_TARGET) != 0U {
+      FACT_ASSIGNABLE
+    } else {
+      0U
+    }) |
     FACT_GROUPED,
   }
 }

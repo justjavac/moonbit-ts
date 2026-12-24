@@ -16,7 +16,8 @@ pub(all) enum RegExpMode {
 ///
 /// InvalidSpan identifies a range outside the owning source view. InvalidFlags
 /// reports an unknown mask bit or the mutually exclusive u/v combination.
-/// InvalidLimits is reserved for negative work/depth/capture configuration.
+/// InvalidLimits reports negative work/depth/capture/scratch or unrepresentable
+/// native scratch configuration.
 #derive(Debug, Eq)
 pub(all) suberror RegExpInputError {
   InvalidSpan(@source.Span)

@@ -10,10 +10,12 @@ pub fn module_mixed_corpus(groups : Int32, proposals~ : Bool = false) -> Bytes? 
   let output = @buffer.Buffer(
     capacity=groups * (if proposals { 1600 } else { 1200 }),
   )
-  output.write_bytes(
+  output.write_bytesview(
     b"// native mixed module corpus: fixed unique names, no resolution\n",
   )
-  output.write_bytes(b"export default function(){return import('default');}\n")
+  output.write_bytesview(
+    b"export default function(){return import('default');}\n",
+  )
   for group in 0..<groups {
     let n = group.to_string()
     output.write_string_utf8(

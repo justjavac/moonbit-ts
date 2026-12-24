@@ -7,6 +7,9 @@ fn Context::statement(
   annex_function~ : Bool = false,
   resource_scope~ : Bool = true,
   modules~ : Bool = false,
+  declaration_file~ : Bool = false,
+  namespace_body~ : Bool = false,
+  namespace_imports~ : Bool = false,
 ) -> Parsed raise {
   if self.starts_label() {
     return self.labeled_statement()
@@ -20,12 +23,47 @@ fn Context::statement(
   }
   if self.current.kind == KwImport {
     self.charge(1)
-    if !(self.scanner.peek().kind is (LeftParen | Dot)) {
-      return self.import_declaration(modules)
+    if !(self.lookahead().kind is (LeftParen | Dot)) {
+      let commonjs = self.source_type == CommonJs &&
+        self.depth == 0 &&
+        declarations
+      return self.import_declaration(
+        modules && (!namespace_body || namespace_imports),
+        alias_allowed=modules || commonjs,
+        external_alias_allowed=!namespace_body || namespace_imports,
+      )
     }
   }
   if self.current.kind == KwExport {
-    return self.export_declaration(modules)
+    let commonjs = self.source_type == CommonJs &&
+      self.depth == 0 &&
+      declarations
+    return self.export_declaration(
+      modules,
+      declaration_file~,
+      equals_allowed=(modules && !namespace_body) ||
+        namespace_imports ||
+        commonjs,
+      external_alias_allowed=!namespace_body || namespace_imports,
+    )
+  }
+  if self.starts_ambient_declaration() {
+    if !declarations {
+      self.error(UnexpectedToken, self.current.span)
+    }
+    return self.ambient_declaration()
+  }
+  if self.starts_type_declaration() {
+    if !declarations {
+      self.error(UnexpectedToken, self.current.span)
+    }
+    return self.type_declaration()
+  }
+  if self.starts_enum_namespace() {
+    if !declarations {
+      self.error(UnexpectedToken, self.current.span)
+    }
+    return self.enum_or_namespace(declaration_file)
   }
   if self.starts_resource(for_head=false) {
     if !declarations {
@@ -36,11 +74,25 @@ fn Context::statement(
     }
     return self.variables()
   }
+  if self.starts_abstract_class() {
+    if !declarations {
+      self.error(UnexpectedToken, self.current.span)
+    }
+    return if declaration_file {
+      self.ambient_class()
+    } else {
+      self.class_definition(declaration=true)
+    }
+  }
   if self.async_function_prefix() {
     if !declarations {
       self.error(UnexpectedToken, self.current.span)
     }
-    return self.function(is_async=true)
+    return self.function(
+      is_async=true,
+      ambient=declaration_file,
+      allow_signature=declarations,
+    )
   }
   if !declarations &&
     (
@@ -54,15 +106,22 @@ fn Context::statement(
     !self.strict &&
     self.current.kind == KwFunction {
     self.charge(1)
-    if self.scanner.peek().kind == Star {
+    if self.lookahead().kind == Star {
       self.error(UnexpectedToken, self.current.span)
     }
   }
   match self.current.kind {
-    KwVar | KwLet | KwConst => self.variables(for_head=false)
+    KwVar | KwLet | KwConst =>
+      self.variables(for_head=false, ambient=declaration_file)
     LeftBrace => self.block()
-    KwFunction => self.function()
-    KwClass => self.class_definition(declaration=true)
+    KwFunction =>
+      self.function(ambient=declaration_file, allow_signature=declarations)
+    KwClass =>
+      if declaration_file {
+        self.ambient_class()
+      } else {
+        self.class_definition(declaration=true)
+      }
     KwReturn => self.return_statement()
     KwIf => self.if_statement()
     KwWhile => self.while_statement()
@@ -113,7 +172,7 @@ fn Context::expression_statement(
         facts = facts | FACT_USE_STRICT
       }
       if !self.strict && string_flags(token) != 0U {
-        self.legacy_directives.push(token.span)
+        self.scratch_push(self.legacy_directives, token.span)
       }
     }
   }
@@ -152,7 +211,11 @@ fn Context::block(self : Context, directives~ : Bool = false) -> Parsed raise {
 /// CommonJS returns stop at a static block; nested functions rebuild permission.
 fn Context::return_allowed(self : Context) -> Bool {
   self.functions > 0 ||
-  (self.source_type == CommonJs && self.class_initializer != Static)
+  (
+    self.source_type == CommonJs &&
+    self.class_initializer != Static &&
+    !self.in_namespace
+  )
 }
 
 ///|

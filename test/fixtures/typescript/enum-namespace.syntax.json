@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "cases": [
+    { "name": "runtime-enum", "source": "enum Status { Ready, Done = 2, Text = 'ok', ['quoted'] = 3 } const live = 1;", "accepted": true, "requires_runtime": true, "kinds": ["EnumDeclaration", "EnumMember", "VariableStatement"] },
+    { "name": "const-enum", "source": "export const enum Status { Ready = 1, Done = Ready + 1 }", "accepted": true, "requires_runtime": true, "kinds": ["EnumDeclaration", "ConstKeyword", "ExportKeyword", "BinaryExpression"] },
+    { "name": "ambient-enum", "source": "declare enum Status { Ready, Done = 2 } export declare const enum Flags { Active = 1 } const live = 1;", "accepted": true, "kinds": ["EnumDeclaration", "DeclareKeyword", "ConstKeyword"] },
+    { "name": "runtime-namespace", "source": "namespace Models { export const value = 1; export function live() { return value; } } let tail = 2;", "accepted": true, "requires_runtime": true, "kinds": ["ModuleDeclaration", "ModuleBlock", "FunctionDeclaration"] },
+    { "name": "type-only-namespace", "source": "namespace Models { export interface Item { id: number; } export type Key = keyof Item; } const value: Models.Key = 'id';", "accepted": true, "kinds": ["ModuleDeclaration", "ModuleBlock", "InterfaceDeclaration", "TypeAliasDeclaration"] },
+    { "name": "ambient-namespaces-and-dotted-names", "source": "declare namespace API.Errors { export interface Error { message: string } export function fail(): never; } declare module 'example' { export interface Item {} }", "accepted": true, "kinds": ["ModuleDeclaration", "ModuleBlock", "InterfaceDeclaration", "FunctionDeclaration", "StringLiteral"] },
+    { "name": "global-augmentation-file", "filename": "globals.d.ts", "source": "export {}; declare global { interface Window { name: string } } declare namespace API { export const version: string; }", "accepted": true, "kinds": ["ModuleDeclaration", "Identifier", "ModuleBlock", "InterfaceDeclaration"] },
+    { "name": "enum-comma-recovery", "source": "enum Bad { First = , Next }\nconst tail = 1;", "accepted": false, "kinds": ["EnumDeclaration", "EnumMember", "VariableStatement"] },
+    { "name": "namespace-contextual-names", "source": "const namespace = 1; const module = 2; const global = 3; namespace + module + global;", "accepted": true, "kinds": ["VariableStatement", "BinaryExpression"] }
+  ]
+}

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "justjavac/ts/internal/regexpbudget"
 
 import {
@@ -26,12 +26,13 @@ pub struct Budget {
   depth : Int32
   max_captures : Int32
   captures : Int32
+  max_scratch : Int32
 }
 pub fn Budget::capture(Self) -> Self raise BudgetStop
 pub fn Budget::charge(Self, Int32) -> Self raise BudgetStop
 pub fn Budget::enter(Self) -> Self raise BudgetStop
 pub fn Budget::leave(Self) -> Self raise BudgetStop
-pub fn Budget::new(Int32, Int32, Int32) -> Self raise BudgetStop
+pub fn Budget::new(Int32, Int32, Int32, max_scratch? : Int32) -> Self raise BudgetStop
 
 // Type aliases
 

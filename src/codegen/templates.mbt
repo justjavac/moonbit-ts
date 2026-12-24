@@ -8,8 +8,10 @@ fn Printer::template(
   if (self.tree.flags(id) & @ast.RECOVERED) != 0U {
     raise InvalidPayload
   }
-  guard self.tree.data(id) is TemplateLiteral(quasis, expressions) else {
-    raise InvalidPayload
+  let (quasis, substitutions, types) = match self.tree.data(id) {
+    TemplateLiteral(quasis, expressions) => (quasis, expressions, false)
+    TemplateLiteralType(quasis, substitutions) => (quasis, substitutions, true)
+    _ => raise InvalidPayload
   }
   self.comments_before(self.tree.span(id).start)
   self.write(b"`")
@@ -27,9 +29,14 @@ fn Printer::template(
       self.write(b"}")
     }
     self.write(self.bytes[raw.start:raw.end])
-    if i < expressions.length() {
+    if i < substitutions.length() {
       self.write(b"${")
-      self.expression(self.tree.list_at(expressions, i), 0)
+      let child = self.tree.list_at(substitutions, i)
+      if types {
+        self.type_node(child)
+      } else {
+        self.expression(child, 0)
+      }
     }
   }
   self.write(b"`")

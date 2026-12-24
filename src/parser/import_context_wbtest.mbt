@@ -94,6 +94,7 @@ test "attribute table work can stop after complete grammar without hiding behind
   text.write_string("};")
   let context : Context = {
     ..statement_context(@utf8.encode(text.to_string())),
+    max_scratch: 1_000_000,
     max_steps: 600,
   }
   try context.import_declaration(true) catch {

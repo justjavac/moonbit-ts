@@ -1,7 +1,9 @@
 ///|
 /// Parser-only work-budget stop, converted to a structured result at the entry.
+#derive(Debug)
 priv suberror ParseStop {
   WorkLimit
+  ScratchLimit
   RegExpLimit(@regexp.RegExpDiagnostic)
 }
 
@@ -116,6 +118,10 @@ const FACT_DECL_RESOURCE : UInt32 = 8388608U
 const FACT_ARROW : UInt32 = 33554432U
 
 ///|
+/// A TS type assertion becomes a simple assignment target when parenthesized.
+const FACT_ASSERTION_TARGET : UInt32 = 67108864U
+
+///|
 /// A source-backed label frame; no decoded String or per-label heap record.
 #valtype
 priv struct LabelFrame {
@@ -149,6 +155,7 @@ priv struct Context {
   preserve_parens : Bool
   max_depth : Int32
   max_steps : Int32
+  max_scratch : Int32
   mut depth : Int32
   mut steps : Int32
   mut functions : Int32
@@ -160,9 +167,11 @@ priv struct Context {
   mut in_parameters : Bool
   mut class_initializer : ClassInitializer
   mut checkpoint_nonce : UInt64
+  mut lexical_accounted : UInt64
   mut active_checkpoints : Array[ParserCheckpointMark]?
   mut rejected_arrows : Array[ArrowRejection]?
   mut arrow_rejection_count : Int32
+  mut in_namespace : Bool
   mut strict : Bool
   mut loops : Int32
   mut switches : Int32
@@ -172,9 +181,14 @@ priv struct Context {
 
 ///|
 /// Advance only on the grammar's explicit token-consumption path.
-fn Context::advance(self : Context) -> Unit raise ParseStop {
+fn Context::advance(
+  self : Context,
+  goal~ : @lexer.LexicalGoal = Div,
+) -> Unit raise ParseStop {
   self.charge(1)
-  self.current = self.scanner.next()
+  let next = self.scanner.next(goal~)
+  self.speculative_bytes()
+  self.current = next
 }
 
 ///|
@@ -217,10 +231,11 @@ fn Context::expect(
   self : Context,
   kind : @lexer.TokenKind,
   spelling : String,
+  goal~ : @lexer.LexicalGoal = Div,
 ) -> Bool raise ParseStop {
   if self.current.kind == kind &&
     (!kind.is_keyword() || (self.current.flags & @lexer.HAS_ESCAPE) == 0U) {
-    self.advance()
+    self.advance(goal~)
     true
   } else {
     self.diagnostics.push(

@@ -6,9 +6,9 @@ fn bulk_input(
   suffix : BytesView,
 ) -> @source.SourceText {
   let buffer = @buffer.Buffer()
-  buffer.write_bytes(prefix)
-  buffer.write_bytes(Bytes::from_array(FixedArray::make(length, byte)[:]))
-  buffer.write_bytes(suffix)
+  buffer.write_bytesview(prefix)
+  buffer.write_bytesview(Bytes::from_array(FixedArray::make(length, byte)[:]))
+  buffer.write_bytesview(suffix)
   input(buffer.to_bytes())
 }
 
@@ -79,6 +79,22 @@ test "complete scalar and SIMD scanners agree around long-run thresholds quotes 
     ]
     for (source, goal) in cases {
       compare_bulk(source, goal)
+    }
+  }
+}
+
+///|
+test "ASCII string scans stop at every special byte lane inside a source view" {
+  for lane in 0..<8 {
+    let ascii = Bytes::from_array(FixedArray::make(8 + lane, b'a')[:])
+    for
+      suffix in [
+        b"';nextName", b"\\'';nextName", b"\rnextName", b"\nnextName", b"\xe2\x80\xa8';nextName",
+        b"\xf0\x9f\x98\x80';nextName", b"\xff';nextName", b"\xf0\x9f", b"",
+      ] {
+      let source = b"'" + ascii + suffix
+      let raw = b"prefix" + source + b"'sentinel"
+      compare_bulk(input(raw[6:6 + source.length()]), Div)
     }
   }
 }

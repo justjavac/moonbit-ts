@@ -23,6 +23,7 @@ test "raw export mutations rewind parser AST frames source goals and scanner par
             let context : Context = {
               ..statement_context(bytes, source_type~, max_depth=32),
               preserve_parens,
+              max_scratch: 1_000_000,
               max_steps: 10000,
             }
             let state = context.save_state()

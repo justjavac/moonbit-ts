@@ -2,13 +2,16 @@
 test "statement-list classification uses all stable kinds without changing their IDs" {
   let ids = [
     9U, 10U, 11U, 12U, 13U, 14U, 15U, 42U, 43U, 44U, 45U, 46U, 47U, 48U, 50U, 52U,
-    53U, 54U, 55U, 56U, 57U, 67U, 73U, 78U, 79U, 80U,
+    53U, 54U, 55U, 56U, 57U, 67U, 73U, 78U, 79U, 80U, 120U, 121U, 122U, 123U, 124U,
+    129U, 131U, 133U, 135U,
   ]
   for raw in 1..<=@ast.NODE_KIND_COUNT {
     let kind = @ast.NodeKind::from_id(raw.reinterpret_as_uint()).unwrap()
+    assert_eq(kind.id(), raw.reinterpret_as_uint())
     assert_eq(kind.is_statement_list_item(), ids.contains(kind.id()))
   }
-  assert_eq(@ast.SCHEMA_VERSION, 20U)
+  assert_true(@ast.NodeKind::from_id(0xffffffffU) is None)
+  assert_eq(@ast.SCHEMA_VERSION, 34U)
 }
 
 ///|

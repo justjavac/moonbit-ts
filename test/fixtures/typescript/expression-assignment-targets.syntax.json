@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "name": "parenthesized-assertions-as-assignment-targets",
+      "source": "const a = (name as T) = value; const b = (<T>item) = value; const c = (slot satisfies T) = value;",
+      "accepted": true,
+      "kinds": ["AsExpression", "TypeAssertionExpression", "SatisfiesExpression", "EqualsToken"]
+    }
+  ]
+}

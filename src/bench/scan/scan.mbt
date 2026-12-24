@@ -34,53 +34,53 @@ pub fn accepts(class : Class, byte : Byte) -> Bool {
 pub fn mask(class : Class, vector : V128) -> Int32 {
   let valid = match class {
     IdentifierContinue => {
-      let lower = @v128.v128_or_(vector, @v128.i8x16_splat(b' '))
-      let letters = @v128.v128_and_(
-        @v128.i8x16_ge_u(lower, @v128.i8x16_splat(b'a')),
-        @v128.i8x16_le_u(lower, @v128.i8x16_splat(b'z')),
+      let lower = @simd.v128_or_(vector, @simd.i8x16_splat(b' '))
+      let letters = @simd.v128_and_(
+        @simd.i8x16_ge_u(lower, @simd.i8x16_splat(b'a')),
+        @simd.i8x16_le_u(lower, @simd.i8x16_splat(b'z')),
       )
-      let digits = @v128.v128_and_(
-        @v128.i8x16_ge_u(vector, @v128.i8x16_splat(b'0')),
-        @v128.i8x16_le_u(vector, @v128.i8x16_splat(b'9')),
+      let digits = @simd.v128_and_(
+        @simd.i8x16_ge_u(vector, @simd.i8x16_splat(b'0')),
+        @simd.i8x16_le_u(vector, @simd.i8x16_splat(b'9')),
       )
-      let special = @v128.v128_or_(
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'_')),
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'$')),
+      let special = @simd.v128_or_(
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'_')),
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'$')),
       )
-      @v128.v128_or_(@v128.v128_or_(letters, digits), special)
+      @simd.v128_or_(@simd.v128_or_(letters, digits), special)
     }
     HorizontalWhitespace =>
-      @v128.v128_or_(
-        @v128.v128_or_(
-          @v128.i8x16_eq(vector, @v128.i8x16_splat(b' ')),
-          @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\t')),
+      @simd.v128_or_(
+        @simd.v128_or_(
+          @simd.i8x16_eq(vector, @simd.i8x16_splat(b' ')),
+          @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\t')),
         ),
-        @v128.v128_or_(
-          @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\x0b')),
-          @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\x0c')),
+        @simd.v128_or_(
+          @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\x0b')),
+          @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\x0c')),
         ),
       )
     DoubleQuotedString => {
-      let printable = @v128.v128_and_(
-        @v128.i8x16_ge_u(vector, @v128.i8x16_splat(b' ')),
-        @v128.i8x16_lt_u(vector, @v128.i8x16_splat(b'\x80')),
+      let printable = @simd.v128_and_(
+        @simd.i8x16_ge_u(vector, @simd.i8x16_splat(b' ')),
+        @simd.i8x16_lt_u(vector, @simd.i8x16_splat(b'\x80')),
       )
-      let special = @v128.v128_or_(
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'"')),
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\\')),
+      let special = @simd.v128_or_(
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'"')),
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\\')),
       )
-      @v128.v128_and_(printable, @v128.v128_not(special))
+      @simd.v128_and_(printable, @simd.v128_not(special))
     }
     LineComment => {
-      let ascii = @v128.i8x16_lt_u(vector, @v128.i8x16_splat(b'\x80'))
-      let newline = @v128.v128_or_(
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\r')),
-        @v128.i8x16_eq(vector, @v128.i8x16_splat(b'\n')),
+      let ascii = @simd.i8x16_lt_u(vector, @simd.i8x16_splat(b'\x80'))
+      let newline = @simd.v128_or_(
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\r')),
+        @simd.i8x16_eq(vector, @simd.i8x16_splat(b'\n')),
       )
-      @v128.v128_and_(ascii, @v128.v128_not(newline))
+      @simd.v128_and_(ascii, @simd.v128_not(newline))
     }
   }
-  @v128.i8x16_bitmask(valid)
+  @simd.i8x16_bitmask(valid)
 }
 
 ///|
@@ -139,7 +139,7 @@ pub fn vector_fixed(
     if end - cursor < 16 {
       break
     }
-    let accepted = mask(class, @v128.v128_load(bytes, cursor))
+    let accepted = mask(class, @simd.v128_load(bytes, cursor))
     let invalid = accepted ^ 0xffff
     if invalid != 0 {
       return Some(cursor + invalid.ctz())

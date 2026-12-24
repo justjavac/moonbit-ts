@@ -9,10 +9,13 @@ fn Printer::statement_needs_grouping(
   for current = id {
     match self.tree.data(current) {
       FunctionExpression(_, _, _, _, _) => break functions
-      ClassExpression(_, _, _) => break functions
+      ClassExpression(_, _, _) | TypedClassExpression(_, _, _, _, _) =>
+        break functions
       ObjectExpression(_) | ObjectPattern(_) => break !in_postfix
       BinaryExpression(left, _, _)
       | LogicalExpression(left, _, _)
+      | AsExpression(left, _)
+      | SatisfiesExpression(left, _)
       | AssignmentExpression(left, _, _) => {
         if in_postfix {
           break false
@@ -32,6 +35,10 @@ fn Printer::statement_needs_grouping(
       CallExpression(callee, _, _) | TaggedTemplateExpression(callee, _) => {
         in_postfix = true
         continue callee
+      }
+      NonNullExpression(operand) | InstantiationExpression(operand, _) => {
+        in_postfix = true
+        continue operand
       }
       ChainExpression(inner) => {
         if in_postfix {

@@ -131,7 +131,7 @@ fn Context::import_binding(
     if consume {
       self.advance()
     }
-    self.parameter_scratch.push(token)
+    self.scratch_push(self.parameter_scratch, token)
     return {
       id,
       start: token.span.start,

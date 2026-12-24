@@ -53,6 +53,25 @@ test "validator rejects corrupted kinds flags source spans and root roles" {
 }
 
 ///|
+test "raw text rejects malformed literal metadata before reading its span" {
+  let input = @source.SourceText(
+    b"true",
+    file_id=@source.FileId::from_index(0).unwrap(),
+  )
+  let builder = Builder(input)
+  let span : @source.Span = { start: 0, end: 4, }
+  let literal = builder.boolean_literal(true, span)
+  let tree = builder.finish(builder.program(builder.list([literal]), span))
+  let index = literal.raw().reinterpret_as_int()
+  tree.hot[index] = { ..tree.hot[index], p0: 2U, }
+  try tree.raw_text(literal) catch {
+    error => assert_eq(error, InvalidPayload)
+  } noraise {
+    _ => fail("raw text accepted a malformed literal")
+  }
+}
+
+///|
 test "complex node payloads reject invalid enum words truncated extras and reserved fields" {
   let input = @source.SourceText(
     b"f x",

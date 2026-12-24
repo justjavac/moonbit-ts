@@ -97,6 +97,7 @@ test "field initializer work stops restore its caller scalar frame and temporary
         b"()=>({a:function(a=1){return a;},b:`${(x,y)}`,c:class{x=1;}})",
         source_type=Script,
       ),
+      max_scratch: 1_000_000,
       max_steps: limit,
     }
     context.functions = 2

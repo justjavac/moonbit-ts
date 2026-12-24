@@ -1,7 +1,6 @@
 import {
   "justjavac/ts/ast",
   "justjavac/ts/bench/ast_v2",
-  "moonbitlang/async",
   "moonbitlang/async/stdio",
   "moonbitlang/core/env",
 }

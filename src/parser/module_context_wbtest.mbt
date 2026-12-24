@@ -53,12 +53,13 @@ test "module source phase second lookahead remains charged and restores scanner 
   let context : Context = {
     ..statement_context(b"source /*lookahead*/ from /*second*/ from 'm';"),
     source_phase: Tc39V1,
+    max_scratch: 1_000_000,
     max_steps: 4,
   }
   let state = context.save_state()
   let tokens = context.scanner.tokens().to_owned()
   let comments = context.scanner.comments().to_owned()
-  try context.module_second() catch {
+  try context.second_lookahead() catch {
     ParseStop::WorkLimit => ()
     error => fail("unexpected module lookahead stop \{Repr(error)}")
   } noraise {

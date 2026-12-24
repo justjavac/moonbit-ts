@@ -13,7 +13,8 @@ fn Context::array_expression(self : Context) -> Parsed raise {
     }
     let token = self.current
     if token.kind == Comma {
-      self.scratch.push(
+      self.scratch_push(
+        self.scratch,
         self.builder.array_hole({
           start: token.span.start,
           end: token.span.start,
@@ -36,11 +37,11 @@ fn Context::array_expression(self : Context) -> Parsed raise {
     } else {
       element.id
     }
-    self.scratch.push(element_id)
+    self.scratch_push(self.scratch, element_id)
     end = element.end
     if self.current.kind == Comma {
       if spread {
-        self.rest_commas.push(element_id)
+        self.scratch_push(self.rest_commas, element_id)
       }
       self.advance()
       continue

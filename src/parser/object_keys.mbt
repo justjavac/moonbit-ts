@@ -82,7 +82,7 @@ fn Context::object_property(self : Context) -> Parsed raise {
   let mut kind : @ast.PropertyKind = Init
   if token.kind == KwAsync {
     self.charge(1)
-    let next = self.scanner.peek()
+    let next = self.lookahead()
     if !next.newline_before() &&
       (object_key_start(next.kind) || next.kind == Star) {
       is_async = true
@@ -99,7 +99,7 @@ fn Context::object_property(self : Context) -> Parsed raise {
   if !is_async && !is_generator && self.current.kind is (KwGet | KwSet) {
     self.charge(1)
     let prefix = self.current
-    if object_key_start(self.scanner.peek().kind) {
+    if object_key_start(self.lookahead().kind) {
       kind = if prefix.kind == KwGet { Get } else { Set }
       if (prefix.flags & @lexer.HAS_ESCAPE) != 0U {
         self.error(UnexpectedToken, prefix.span)
@@ -212,7 +212,7 @@ fn Context::object_property(self : Context) -> Parsed raise {
     flags=if recovered { @ast.RECOVERED } else { 0U },
   )
   if initialized_cover {
-    self.cover_errors.push({
+    self.scratch_push(self.cover_errors, {
       owner: @ast.NULL_NODE,
       site: property,
       code: InvalidObjectProperty,

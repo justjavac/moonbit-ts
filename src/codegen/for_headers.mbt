@@ -133,7 +133,8 @@ fn Printer::for_left(
       raise InvalidPayload
     }
     guard self.tree.data(self.tree.list_at(declarations, 0))
-      is VariableDeclarator(binding, initializer) else {
+      is (VariableDeclarator(binding, initializer)
+      | TypedVariableDeclarator(binding, _, initializer)) else {
       raise InvalidPayload
     }
     if (is_in && kind is (Using | AwaitUsing)) ||
@@ -151,7 +152,8 @@ fn Printer::for_left(
       !(self.tree.kind(id) is (ArrayPattern | ObjectPattern)) {
       raise InvalidPayload
     }
-    if self.for_of_group(id, is_await~, is_in~) {
+    if (self.typescript && self.type_target_needs_group(id)) ||
+      self.for_of_group(id, is_await~, is_in~) {
       self.grouped(id)
     } else {
       self.expression(id, 1)

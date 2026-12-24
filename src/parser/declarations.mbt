@@ -2,7 +2,7 @@
 /// Distinguish sloppy let references from the lexical declaration lookahead.
 fn Context::let_is_identifier(self : Context) -> Bool raise ParseStop {
   self.charge(1)
-  let next = self.scanner.peek()
+  let next = self.lookahead()
   if next.kind is (LeftBracket | LeftBrace) {
     false
   } else {
@@ -69,7 +69,11 @@ fn Context::binding_identifier(
 
 ///|
 /// Share ordinary/resource binding lists; the loop owner checks its production.
-fn Context::variables(self : Context, for_head~ : Bool = false) -> Parsed raise {
+fn Context::variables(
+  self : Context,
+  for_head~ : Bool = false,
+  ambient~ : Bool = false,
+) -> Parsed raise {
   let token = self.current
   let kind : @ast.VariableKind = match token.kind {
     KwVar => Var
@@ -105,11 +109,11 @@ fn Context::variables(self : Context, for_head~ : Bool = false) -> Parsed raise 
         // A single direct name cannot duplicate itself. Start the shared name
         // slice only for a pattern or a second declarator, reusing raw tokens.
         if !names_active && count > 0 {
-          self.parameter_scratch.push(first_name)
+          self.scratch_push(self.parameter_scratch, first_name)
         }
         names_active = true
         if (binding.facts & FACT_IDENTIFIER) != 0U {
-          self.parameter_scratch.push(binding_token)
+          self.scratch_push(self.parameter_scratch, binding_token)
         } else {
           self.collect_parameter_names(binding.id)
         }
@@ -120,14 +124,32 @@ fn Context::variables(self : Context, for_head~ : Bool = false) -> Parsed raise 
     }
     count += 1
     let mut initializer : @ast.NodeId? = None
-    end = binding.end
+    let annotation = if self.current.kind == Colon && self.lang.is_typescript() {
+      let colon_end = self.current.span.end
+      self.advance()
+      let (annotation, type_end) = self.type_annotation(colon_end)
+      end = type_end
+      Some(annotation)
+    } else {
+      end = binding.end
+      None
+    }
     if self.current.kind == Equals {
       self.advance()
       let value = self.expression(2, allow_in=!for_head)
+      if ambient &&
+        (
+          kind != Const ||
+          annotation is Some(_) ||
+          !self.ambient_const_initializer(value.id)
+        ) {
+        self.error(UnexpectedToken, { start: value.start, end: value.end, })
+      }
       initializer = Some(value.id)
       end = value.end
       head_facts = head_facts | FACT_DECL_INITIALIZED
     } else if !for_head &&
+      !ambient &&
       (
         (
           kind is (Const | Using | AwaitUsing) &&
@@ -147,11 +169,19 @@ fn Context::variables(self : Context, for_head~ : Bool = false) -> Parsed raise 
       ) {
       head_facts = head_facts | FACT_DECL_MISSING_INITIALIZER
     }
-    let declaration = self.builder.declarator(binding.id, initializer, {
-      start: binding.start,
-      end,
-    })
-    self.scratch.push(declaration)
+    let span : @source.Span = { start: binding.start, end, }
+    let declaration = match annotation {
+      Some(annotation) =>
+        self.builder.typed_declarator(
+          binding.id,
+          annotation,
+          initializer,
+          span,
+          flags=self.builder.flags(annotation) & @ast.RECOVERED,
+        )
+      None => self.builder.declarator(binding.id, initializer, span)
+    }
+    self.scratch_push(self.scratch, declaration)
     if self.current.kind != Comma {
       break
     }

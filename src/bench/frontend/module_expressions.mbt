@@ -10,10 +10,10 @@ pub fn module_expression_corpus(groups : Int32) -> Bytes? {
     return None
   }
   let buffer = @buffer.Buffer(capacity=groups * 768)
-  buffer.write_bytes(
+  buffer.write_bytesview(
     b"// native module expressions v1: source=yuku-v1 defer=tc39-v1 assert=legacy-2021\n",
   )
-  buffer.write_bytes(
+  buffer.write_bytesview(
     b"import defer from 'ordinary';import source from from 'phase';import source source from 'phase2';\n",
   )
   for group in 0..<groups {

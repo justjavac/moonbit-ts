@@ -4,6 +4,7 @@ fn empty_tree(
   source : @source.SourceText,
   lang : Lang,
   source_type : SourceType,
+  declaration_file~ : Bool = false,
 ) -> @ast.Tree {
   let builder = try! @ast.Builder(
     source,
@@ -15,7 +16,12 @@ fn empty_tree(
   let root = try! builder.program(
     try! builder.list([]),
     { start: 0, end: source.length(), },
-    flags=@ast.RECOVERED,
+    flags=@ast.RECOVERED |
+      (if declaration_file && lang == TypeScript {
+        @ast.DECLARATION_FILE
+      } else {
+        0U
+      }),
     lang~,
     source_type~,
   )
@@ -77,7 +83,8 @@ fn empty_tree(
 /// Static blocks publish direct statement lists in isolated strict control and
 /// Await/return/arguments frames. Canonical private declarations use a reusable
 /// value table; one getter/setter pair with the same staticness is allowed.
-/// Full class scope/reference resolution and TS/JSX remain later work.
+/// The parser applies local syntax rules. Class scope and cross-declaration
+/// reference resolution require a separate semantic pass.
 /// Regexp literals validate complete patterns in source coordinates and share
 /// parser work/depth limits. Invalid patterns retain RECOVERED nodes; resource
 /// stops preserve the pattern reason/span in an owning empty Program.
@@ -88,10 +95,21 @@ fn empty_tree(
 /// Source/deferred imports and legacy assert are independently disabled unless
 /// an explicit version is selected; immutable profiles survive every frame and
 /// budget failure. Source Tc39V1 and YukuV1 differ in options/attributes syntax.
+/// max_extras bounds actual shared child/payload words, including the root list.
+/// max_scratch bounds the total logical live records in grammar scratch, parser
+/// checkpoint marks and rejection slots; it is not an allocator or RSS byte cap.
+/// Regexp validation shares the remaining limit for active frames, canonical
+/// names, alternatives, partitions, map entries and scalar/name-reference pools.
+/// Failed speculation preserves work/nonces and discards uncommitted frontiers.
+/// A bounded lexical scan may finish before excess work is charged; source
+/// admission pays for one full scan, and the scanner counts actual repeated bytes.
+/// Pass `declaration_file=true` with TypeScript for ambient declaration-file
+/// grammar. `source_type` still determines Script, Module, or CommonJS syntax.
 pub fn parse(
   source : @source.SourceText,
   lang~ : Lang,
   source_type~ : SourceType = Module,
+  declaration_file~ : Bool = false,
   resource_management~ : ResourceManagement = Disabled,
   source_phase~ : SourcePhaseImports = Disabled,
   deferred_imports~ : DeferredImports = Disabled,
@@ -100,12 +118,14 @@ pub fn parse(
   tokens~ : Bool = false,
   preserve_parens~ : Bool = true,
   max_nodes~ : Int32 = 1_000_000,
+  max_extras~ : Int32 = 4_000_000,
+  max_scratch~ : Int32 = 1_000_000,
   max_work~ : Int32 = 10_000_000,
   max_depth~ : Int32 = 128,
 ) -> ParseResult {
-  if lang != JavaScript {
+  if declaration_file && lang != TypeScript {
     return try! ParseResult::from_tree(
-      empty_tree(source, lang, source_type),
+      empty_tree(source, lang, source_type, declaration_file~),
       lang~,
       source_type~,
       resource_management~,
@@ -117,9 +137,12 @@ pub fn parse(
       ],
     )
   }
-  if max_nodes < 1 {
+  if max_nodes < 1 ||
+    max_nodes > 0x0fffffff ||
+    max_extras < 0 ||
+    max_extras > 0x1fffffff {
     return try! ParseResult::from_tree(
-      empty_tree(source, lang, source_type),
+      empty_tree(source, lang, source_type, declaration_file~),
       lang~,
       source_type~,
       resource_management~,
@@ -131,9 +154,25 @@ pub fn parse(
       ],
     )
   }
+  if max_scratch < 0 || max_scratch > 0x0fffffff {
+    return try! ParseResult::from_tree(
+      empty_tree(source, lang, source_type, declaration_file~),
+      lang~,
+      source_type~,
+      resource_management~,
+      source_phase~,
+      deferred_imports~,
+      import_assertions~,
+      diagnostics=[
+        @diagnostics.Diagnostic(ScratchBudgetExceeded, { start: 0, end: 0, }, parameters=[
+          Number(max_scratch),
+        ]),
+      ],
+    )
+  }
   if max_work <= source.length() || max_depth < 1 {
     return try! ParseResult::from_tree(
-      empty_tree(source, lang, source_type),
+      empty_tree(source, lang, source_type, declaration_file~),
       lang~,
       source_type~,
       resource_management~,
@@ -157,7 +196,12 @@ pub fn parse(
   )
   let diagnostics : Array[@diagnostics.Diagnostic] = []
   let tree = try {
-    let builder = @ast.Builder(source, max_nodes~, max_checkpoints=max_depth)
+    let builder = @ast.Builder(
+      source,
+      max_nodes~,
+      max_extras~,
+      max_checkpoints=max_depth,
+    )
     let context : Context = {
       scanner,
       builder,
@@ -181,6 +225,7 @@ pub fn parse(
       preserve_parens,
       max_depth,
       max_steps: max_work - source.length(),
+      max_scratch,
       depth: 0,
       steps: 0,
       functions: 0,
@@ -191,7 +236,9 @@ pub fn parse(
       yield_context: false,
       in_parameters: false,
       class_initializer: None,
+      in_namespace: false,
       checkpoint_nonce: 0UL,
+      lexical_accounted: 0UL,
       active_checkpoints: None,
       rejected_arrows: None,
       arrow_rejection_count: 0,
@@ -206,29 +253,53 @@ pub fn parse(
       0,
       directives=true,
       modules=source_type == Module,
+      declaration_file~,
     )
     context.flush_cover_errors()
     let root = builder.program(
       items.body,
       { start: 0, end: source.length(), },
-      flags=if diagnostics.any(issue => issue.severity == Error) ||
-        scanner.diagnostics().any(issue => issue.severity == Error) {
-        @ast.RECOVERED
-      } else {
-        0U
-      },
+      flags=(if declaration_file { @ast.DECLARATION_FILE } else { 0U }) |
+        (if diagnostics.any(issue => issue.severity == Error) ||
+          scanner.diagnostics().any(issue => issue.severity == Error) {
+          @ast.RECOVERED
+        } else {
+          0U
+        }),
       lang~,
       source_type~,
     )
     builder.finish(root)
   } catch {
-    ParseStop::RegExpLimit(issue) => {
+    ParseStop::ScratchLimit => {
       diagnostics.push(
-        @diagnostics.Diagnostic(WorkBudgetExceeded, issue.span, parameters=[
-          Number(issue.code.id().reinterpret_as_int()),
-        ]),
+        @diagnostics.Diagnostic(
+          ScratchBudgetExceeded,
+          { start: scanner.position(), end: scanner.position(), },
+          parameters=[Number(max_scratch)],
+        ),
       )
-      empty_tree(source, lang, source_type)
+      empty_tree(source, lang, source_type, declaration_file~)
+    }
+    ParseStop::RegExpLimit(issue) => {
+      let scratch = issue.code == @regexp.RegExpCode::ScratchLimit
+      let parameters : Array[@diagnostics.Parameter] = if scratch {
+        [Number(max_scratch), Number(issue.code.id().reinterpret_as_int())]
+      } else {
+        [Number(issue.code.id().reinterpret_as_int())]
+      }
+      diagnostics.push(
+        @diagnostics.Diagnostic(
+          if scratch {
+            ScratchBudgetExceeded
+          } else {
+            WorkBudgetExceeded
+          },
+          issue.span,
+          parameters~,
+        ),
+      )
+      empty_tree(source, lang, source_type, declaration_file~)
     }
     ParseStop::WorkLimit => {
       diagnostics.push(
@@ -237,7 +308,7 @@ pub fn parse(
           end: scanner.position(),
         }),
       )
-      empty_tree(source, lang, source_type)
+      empty_tree(source, lang, source_type, declaration_file~)
     }
     @ast.AstError::CapacityLimit => {
       diagnostics.push(
@@ -246,7 +317,7 @@ pub fn parse(
           end: scanner.position(),
         }),
       )
-      empty_tree(source, lang, source_type)
+      empty_tree(source, lang, source_type, declaration_file~)
     }
     _ => {
       diagnostics.push(
@@ -255,7 +326,7 @@ pub fn parse(
           end: scanner.position(),
         }),
       )
-      empty_tree(source, lang, source_type)
+      empty_tree(source, lang, source_type, declaration_file~)
     }
   }
   diagnostics.append(scanner.diagnostics())

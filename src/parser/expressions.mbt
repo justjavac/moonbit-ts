@@ -4,12 +4,13 @@ fn Context::expression(
   self : Context,
   minimum : Int32,
   allow_in~ : Bool = true,
+  jsx_slot~ : Bool = false,
 ) -> Parsed raise {
   self.enter()
   if minimum <= 2 && self.yield_context && self.current.kind == KwYield {
     let value = self.yield_expression(allow_in~)
     let result = if minimum <= 1 && self.current.kind == Comma {
-      self.sequence(value, allow_in~)
+      self.sequence(value, allow_in~, jsx_slot~)
     } else {
       value
     }
@@ -18,7 +19,7 @@ fn Context::expression(
   }
   if minimum <= 2 && self.try_arrow(allow_in) is ParsedArrow(arrow) {
     let result = if minimum <= 1 && self.current.kind == Comma {
-      self.sequence(arrow, allow_in~)
+      self.sequence(arrow, allow_in~, jsx_slot~)
     } else {
       arrow
     }
@@ -29,18 +30,21 @@ fn Context::expression(
     let value = self.parenthesized_cover(allow_arrow=minimum <= 2, allow_in~)
     if (value.facts & FACT_ARROW) != 0U {
       let result = if minimum <= 1 && self.current.kind == Comma {
-        self.sequence(value, allow_in~)
+        self.sequence(value, allow_in~, jsx_slot~)
       } else {
         value
       }
       self.leave()
       return result
     }
-    self.postfix_update(self.suffix(value, true))
+    self.postfix_update(self.suffix(value))
   } else {
     self.unary()
   }
   for ;; {
+    if jsx_slot && self.jsx_slot_ends_before_close() {
+      break
+    }
     let operator = self.current.kind.operator()
     if (left.facts & FACT_PRIVATE_NAME) != 0U &&
       !(allow_in &&
@@ -50,15 +54,23 @@ fn Context::expression(
       self.error(InvalidPrivateName, { start: left.start, end: left.end, })
     }
     if minimum <= 3 && self.current.kind == QuestionMark {
-      left = self.conditional(left, allow_in~)
+      left = self.conditional(left, allow_in~, jsx_slot~)
       if minimum <= 1 && self.current.kind == Comma {
-        left = self.sequence(left, allow_in~)
+        left = self.sequence(left, allow_in~, jsx_slot~)
       }
       break
     }
     if minimum <= 1 && self.current.kind == Comma {
-      left = self.sequence(left, allow_in~)
+      left = self.sequence(left, allow_in~, jsx_slot~)
       break
+    }
+    if self.current.kind is (KwAs | KwSatisfies) && self.lang.is_typescript() {
+      if minimum > @ast.Operator::LessThan.precedence() ||
+        self.current.newline_before() {
+        break
+      }
+      left = self.type_assertion_suffix(left)
+      continue
     }
     guard operator is Some(operator) &&
       operator.position() is (Binary | Logical | Assignment) &&
@@ -80,11 +92,12 @@ fn Context::expression(
         precedence + 1
       },
       allow_in~,
+      jsx_slot~,
     )
     left = self.infix(left, right, token, operator)
     if operator.position() == Assignment {
       if minimum <= 1 && self.current.kind == Comma {
-        left = self.sequence(left, allow_in~)
+        left = self.sequence(left, allow_in~, jsx_slot~)
       }
       break
     }
@@ -111,6 +124,10 @@ fn Context::primary(self : Context) -> Parsed raise {
     }
   } else {
     match token.kind {
+      LessThan if self.lang is (Jsx | Tsx) => {
+        let (element, _) = self.jsx_tree(Div)
+        element
+      }
       LeftBracket => self.array_expression()
       LeftBrace => self.object_expression()
       TemplateHead | NoSubstitutionTemplate => self.template_literal(false)

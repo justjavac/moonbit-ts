@@ -76,6 +76,28 @@ fn NameStore::new() -> NameStore {
 }
 
 ///|
+fn NameStore::storage_size(self : NameStore) -> Int32 {
+  self.scalars.length() +
+  self.entries.length() +
+  self.buckets.length() +
+  self.alternatives.length() +
+  self.captures.length() +
+  self.partitions.length() +
+  self.children.length() +
+  self.references.length() +
+  self.scratch.length()
+}
+
+///|
+fn NameStore::reserve(
+  self : NameStore,
+  engine : Engine,
+  amount : Int32,
+) -> Unit raise Halt {
+  engine.storage_room(amount, self.storage_size())
+}
+
+///|
 fn NameStore::intern(
   self : NameStore,
   engine : Engine,
@@ -104,6 +126,7 @@ fn NameStore::intern(
     continue entry.next
   }
   engine.charge(1)
+  self.reserve(engine, if head < 0 { 2 } else { 1 })
   let id = self.entries.length()
   self.entries.push({ start, length, next: head, root: -1, })
   self.buckets.set(hash, id)
@@ -119,6 +142,7 @@ fn NameStore::alternative(
   branch : Int32,
 ) -> Int32 raise Halt {
   engine.charge(1)
+  self.reserve(engine, 1)
   let depth = if parent < 0 { 0 } else { self.alternatives[parent].depth + 1 }
   let id = self.alternatives.length()
   self.alternatives.push({ owner, parent, branch, depth, })
@@ -139,6 +163,7 @@ fn NameStore::prepare_path(
   self.scratch.clear()
   for current = path; current >= 0; {
     engine.charge(1)
+    self.reserve(engine, 1)
     self.scratch.push(current)
     continue self.alternatives[current].parent
   }
@@ -205,6 +230,7 @@ fn NameStore::insert(
           }
           None => {
             engine.charge(1)
+            self.reserve(engine, 1)
             self.children.set(key, leaf)
             return old_root
           }
@@ -214,6 +240,7 @@ fn NameStore::insert(
     match self.split(engine, self.captures[node.capture].path, depth) {
       Some(split) => {
         engine.charge(3)
+        self.reserve(engine, 3)
         let id = self.partitions.length()
         self.partitions.push({
           owner: split.owner,
@@ -248,6 +275,7 @@ fn NameStore::register_capture(
   path : Int32,
 ) -> Unit raise Halt {
   engine.charge(2)
+  self.reserve(engine, 2)
   let capture = self.captures.length()
   self.captures.push({ path, span, })
   let leaf = self.partitions.length()
@@ -269,6 +297,7 @@ fn NameStore::reference(
   span : @source.Span,
 ) -> Unit raise Halt {
   engine.charge(1)
+  self.reserve(engine, 1)
   self.references.push({ name, span, })
 }
 

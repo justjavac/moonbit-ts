@@ -18,20 +18,15 @@ test "printer reads checked root language and preserves every JavaScript source 
       checked += 1
     }
   }
-  for lang in [@parser.Lang::Jsx, TypeScript, Tsx] {
-    for source_type in [@parser.SourceType::Script, Module, CommonJs] {
-      let parsed = @parser.parse(source(b"value;"), lang~, source_type~)
-      assert_eq(parsed.tree.lang(), lang)
-      try @codegen.print(parsed.tree) catch {
-        @ast.AstError::InvalidPayload => ()
-        error => fail("unexpected unsupported root output \{Repr(error)}")
-      } noraise {
-        _ => fail("non JavaScript root was printed")
-      }
-    }
+  for source_type in [@parser.SourceType::Script, Module, CommonJs] {
+    let jsx = @parser.parse(source(b"value;"), lang=Jsx, source_type~)
+    assert_eq(@codegen.print(jsx.tree, compact=true), b"value;")
+    let tsx = @parser.parse(source(b"value;"), lang=Tsx, source_type~)
+    assert_eq(tsx.tree.lang(), @parser.Lang::Tsx)
+    assert_eq(@codegen.print(tsx.tree, compact=true), b"value;")
   }
   assert_eq(checked, 6)
   println(
-    "program-root-printer source-goals=3 semantic-fixed-points=6 unsupported-roots=9",
+    "program-root-printer source-goals=3 semantic-fixed-points=6 jsx-goals=3 tsx-goals=3",
   )
 }

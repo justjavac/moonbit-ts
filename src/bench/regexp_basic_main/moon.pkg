@@ -1,7 +1,6 @@
 import {
   "justjavac/ts",
   "justjavac/ts/bench/support",
-  "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/core/env",
   "moonbitlang/core/json",

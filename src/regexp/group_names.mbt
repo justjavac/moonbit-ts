@@ -49,6 +49,7 @@ fn Engine::group_name(self : Engine) -> (Int32, @source.Span) raise Halt {
       self.stop(InvalidName, character_start, self.cursor)
     }
     self.charge(1)
+    store.reserve(self, 1)
     store.scalars.push(scalar)
     hash = (hash ^ scalar.to_uint64()) * 1099511628211UL
     count += 1

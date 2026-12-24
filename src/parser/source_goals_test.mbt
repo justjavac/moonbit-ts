@@ -1,5 +1,5 @@
 ///|
-test "native success and unsupported language roots preserve requested metadata under every table policy" {
+test "native roots preserve requested metadata under every table policy" {
   let source = input(b"/*root*/let value=1;")
   let mut checked = 0
   for lang in [@parser.Lang::JavaScript, Jsx, TypeScript, Tsx] {
@@ -25,16 +25,8 @@ test "native success and unsupported language roots preserve requested metadata 
               start: 0,
               end: source.length(),
             })
-            if lang == JavaScript {
-              assert_false(result.has_errors())
-              assert_eq(result.tree.node_count(), 5)
-            } else {
-              assert_eq(result.diagnostics().length(), 1)
-              assert_eq(result.diagnostics()[0].code, UnsupportedLanguage)
-              assert_eq(result.tree.node_count(), 1)
-              assert_eq(result.tokens().length(), 0)
-              assert_eq(result.comments().length(), 0)
-            }
+            assert_false(result.has_errors())
+            assert_eq(result.tree.node_count(), 5)
             checked += 1
           }
         }

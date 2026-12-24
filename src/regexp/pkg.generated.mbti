@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "justjavac/ts/regexp"
 
 import {
@@ -7,7 +7,7 @@ import {
 }
 
 // Values
-pub fn validate(RegExpInput, max_work~ : Int32, max_depth~ : Int32, max_captures~ : Int32) -> RegExpValidation raise RegExpInputError
+pub fn validate(RegExpInput, max_work~ : Int32, max_depth~ : Int32, max_captures~ : Int32, max_scratch? : Int32) -> RegExpValidation raise RegExpInputError
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -43,6 +43,7 @@ pub(all) enum RegExpCode {
   InvalidUnicodeSet
   InvalidClassString
   InvalidStringNegation
+  ScratchLimit
 }
 pub fn RegExpCode::id(Self) -> UInt32
 

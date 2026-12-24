@@ -45,7 +45,11 @@ test "repeated label lookahead keeps current token and deduplicates owned trivia
 
 ///|
 test "raw label comparisons charge bytes monotonically before their work" {
-  let context : Context = { ..statement_context(b"aaaa:;"), max_steps: 5, }
+  let context : Context = {
+    ..statement_context(b"aaaa:;"),
+    max_scratch: 1_000_000,
+    max_steps: 5,
+  }
   let token : @lexer.Token = {
     kind: Identifier,
     flags: 0U,

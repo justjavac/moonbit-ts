@@ -28,11 +28,13 @@ fn Context::regexp_literal(
   }
   let pattern : @source.Span = { start: token.span.start + 1, end: end - 1, }
   let remaining = self.max_steps - self.steps
+  self.reserve_scratch(0)
   let validation = @regexp.validate(
     @regexp.RegExpInput(source, pattern, flags=mask),
     max_work=remaining,
     max_depth=self.max_depth - self.depth,
     max_captures=remaining,
+    max_scratch=self.max_scratch - self.scratch_size(),
   )
   self.charge(validation.work())
   let flags = match validation.status() {

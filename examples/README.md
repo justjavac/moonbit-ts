@@ -1,28 +1,19 @@
-# Native examples
+# Native 示例
 
-源码位于 src/examples，保持项目 source = src 约定。
+在模块根目录运行这些 MoonBit 示例。
 
-运行源码视图示例：
+| 示例 | 演示内容 |
+| --- | --- |
+| `moon run --release --target native src/examples/strip` | 调用 `strip_types`，输出 `const answer         = 42;` |
+| `moon run --release --target native src/examples/source` | 从 UTF-8 缓冲区借用子视图 |
+| `moon run --release --target native src/examples/ast` | 构造、校验 AST 并读取原文 |
+| `moon run --release --target native src/examples/parse` | 解析和打印 JavaScript 声明 |
+| `moon run --release --target native src/examples/limits` | 验证解析与正则共享的暂存预算 |
 
-```powershell
-moon run --release --target native src/examples/source
+CLI 可直接读取 [TypeScript 函数](typed-functions.ts) 和 [TSX](tsx.tsx)。以下两个命令分别把输出写到标准输出和文件。
+
+```sh
+moon run --release --target native src/cmd/main -- strip examples/typed-functions.ts
+moon run --release --target native src/cmd/main -- strip examples/tsx.tsx -o example.jsx
 ```
-
-该示例使用根包公开的 FileId、SourceText 和 Span，从大缓冲区借用子视图并打印 answer。
-
-运行 AST 构造、校验与原文读取示例：
-
-```powershell
-moon run --release --target native src/examples/ast
-```
-
-实际输出 {"nodes":7,"root_kind_id":1,"binding":"answer"}；该示例构造初版 AST。
-
-运行实际 JS 解析和打印示例：
-
-```powershell
-moon run --release --target native src/examples/parse
-```
-
-此示例通过公开 parse / print API 输出带注释和正确运算分组的 const 声明。原型支持集见 src/parser/README.mbt.md。
 

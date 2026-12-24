@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "jsx_roles": true,
+  "cases": [
+    {"name":"elements-and-text","filename":"elements-and-text.jsx","source":"const view = <main>Hello &amp; world <span>again</span>!</main>;","accepted":true,"kinds":["JsxElement","JsxOpeningElement","JsxClosingElement","JsxText"]},
+    {"name":"self-closing-and-fragments","filename":"self-closing-and-fragments.jsx","source":"const tree = <><Header /><main><Slot /></main></>;","accepted":true,"kinds":["JsxFragment","JsxOpeningFragment","JsxClosingFragment","JsxSelfClosingElement","JsxElement"]},
+    {"name":"attributes-and-spread","filename":"attributes-and-spread.jsx","source":"const item = <Ui.List.Item disabled aria-label=\"A &quot; B\" value={item.value} {...extras} data-id='x' />;","accepted":true,"kinds":["JsxSelfClosingElement","JsxAttributes","JsxAttribute","JsxSpreadAttribute","JsxExpression","PropertyAccessExpression"]},
+    {"name":"namespaced-jsx","filename":"namespaced-jsx.jsx","source":"const icon = <svg:path xmlns:xlink=\"urn:test\"></svg:path>;","accepted":true,"kinds":["JsxElement","JsxNamespacedName","JsxAttribute"]},
+    {"name":"comment-and-expression-slots","filename":"comment-and-expression-slots.jsx","source":"const view = <section>{/* empty */}{item?.name ?? \"empty\"}{({nested: 1}).nested}</section>;","accepted":true,"kinds":["JsxElement","JsxExpression","ObjectLiteralExpression"]},
+    {"name":"unicode-expression-and-text","filename":"unicode-expression-and-text.jsx","source":"const 节点 = <组件 数据-id=\"&#x4E2D;\">\r\n  内容 &lt; {你好} \n </组件>;","accepted":true,"kinds":["JsxElement","JsxText","JsxAttribute","JsxExpression"]},
+    {"name":"nested-attribute-expression","filename":"nested-attribute-expression.jsx","source":"const view = <Modal header={<><strong>Title</strong></>} footer={null} />;","accepted":true,"kinds":["JsxSelfClosingElement","JsxAttribute","JsxFragment"]},
+    {"name":"raw-attribute-whitespace","filename":"raw-attribute-whitespace.jsx","source":"const value = <item label=\"first\r\nsecond &amp; \\n\" quote='it\"s' />;","accepted":true,"kinds":["JsxSelfClosingElement","JsxAttribute","StringLiteral"]},
+    {"name":"jsx-and-javascript-goals","filename":"jsx-and-javascript-goals.jsx","source":"const less = a < b; const render = value => <Card value={value} />; const prop = (<Box />).type;","accepted":true,"kinds":["BinaryExpression","ArrowFunction","JsxSelfClosingElement","PropertyAccessExpression"]},
+    {"name":"jsx-expression-template","filename":"jsx-expression-template.jsx","source":"const node = <item>{`text ${name}`}{child ? <A/> : <B/>}</item>;","accepted":true,"kinds":["JsxElement","JsxExpression","TemplateExpression","ConditionalExpression"]},
+    {"name":"mismatched-closing-tag","filename":"mismatched-closing-tag.jsx","source":"const node = <main><p>text</main>;\nconst tail = 1;","accepted":false,"kinds":["JsxElement","JsxClosingElement","VariableStatement"]},
+    {"name":"missing-attribute-value","filename":"missing-attribute-value.jsx","source":"const node = <item name=word />;\nconst tail = 1;","accepted":false,"kinds":["JsxSelfClosingElement","JsxAttribute","VariableStatement"]},
+    {"name":"unclosed-jsx-expression","filename":"unclosed-jsx-expression.jsx","source":"const node = <item>{value</item>;\nconst tail = 1;","accepted":false,"kinds":["JsxElement","JsxExpression"]},
+    {"name":"bare-close-tag","filename":"bare-close-tag.jsx","source":"const node = </item>;\nconst tail = 1;","accepted":false,"kinds":["VariableStatement"]},
+    {"name":"tsx-generic-element","filename":"tsx-generic-element.tsx","source":"const view = <List<Entry> items={rows as Entry[]} render={(row: Entry) => <Item<Entry> value={row}/>} />;","accepted":true,"kinds":["JsxSelfClosingElement","AsExpression","ArrowFunction","TypeReference"]},
+    {"name":"tsx-arrow-and-fragment","filename":"tsx-arrow-and-fragment.tsx","source":"const map = <T,>(x: T): T => x; const view = <>{map<string>(\"abc\")}{(map(1) satisfies number)!}</>;","accepted":true,"kinds":["ArrowFunction","JsxFragment","SatisfiesExpression","NonNullExpression"]}
+  ]
+}

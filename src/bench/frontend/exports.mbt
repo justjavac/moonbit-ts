@@ -9,7 +9,7 @@ pub fn export_corpus(groups : Int32) -> Bytes? {
     return None
   }
   let output = @buffer.Buffer(capacity=groups * 1600)
-  output.write_bytes(
+  output.write_bytesview(
     b"// moonbit-ts native exports corpus v1\nexport default async function* main(a=1){yield await a;}\n",
   )
   for group in 0..<groups {

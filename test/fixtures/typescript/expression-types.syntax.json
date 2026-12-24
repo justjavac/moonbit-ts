@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "name": "assertion-forms",
+      "source": "// 😀\nconst first = value as Ω; const second = value satisfies Shape; const angle = (<Box<Ω>>value);",
+      "accepted": true,
+      "kinds": ["AsExpression", "SatisfiesExpression", "TypeAssertionExpression", "TypeReference"]
+    },
+    {
+      "name": "assertion-precedence",
+      "source": "const math = a + b as number * c; const chain = value as Model as Shape satisfies Named; const test = (x satisfies Box<T>) ? y : z;",
+      "accepted": true,
+      "kinds": ["BinaryExpression", "AsExpression", "SatisfiesExpression", "ConditionalExpression"]
+    },
+    {
+      "name": "non-null-and-optional-call",
+      "source": "const v = value!.field; const out = factory?.<Model>(v); const chain = receiver?.item!.next();",
+      "accepted": true,
+      "kinds": ["NonNullExpression", "PropertyAccessExpression", "CallExpression", "QuestionDotToken"]
+    },
+    {
+      "name": "generic-calls-constructors-and-tags",
+      "source": "const call = factory<Model>(item); const box = new Builder<Model>(value); const proto = new Builder<Model>; const text = tag<Box<Item>>`raw`;",
+      "accepted": true,
+      "kinds": ["CallExpression", "NewExpression", "TaggedTemplateExpression", "TypeReference"]
+    },
+    {
+      "name": "instantiation-and-relational",
+      "source": "const maker = factory<pkg.Model>; const compare = a < b > c; const shifted = a < b >> c; const unary = a < b > +c; const bracket = factory<T>[index];",
+      "accepted": true,
+      "kinds": ["ExpressionWithTypeArguments", "BinaryExpression", "PrefixUnaryExpression", "ArrayLiteralExpression"]
+    },
+    {
+      "name": "packed-opening-angles",
+      "source": "const call = f<<T>(x: T) => T>(value); const shifted = a << b; const asserted = <Box<Box<T>>> value;",
+      "accepted": true,
+      "kinds": ["FunctionType", "CallExpression", "BinaryExpression", "TypeAssertionExpression"]
+    },
+    {
+      "name": "missing-as-type",
+      "source": "const result = value as;\nlet next: number;",
+      "accepted": false,
+      "kinds": ["AsExpression", "NumberKeyword"]
+    },
+    {
+      "name": "missing-satisfies-type",
+      "source": "const result = value satisfies;\nlet next: number;",
+      "accepted": false,
+      "kinds": ["SatisfiesExpression", "NumberKeyword"]
+    },
+    {
+      "name": "missing-generic-argument",
+      "source": "const result = make<Left,,Right>(source);\nlet next: number;",
+      "accepted": false,
+      "kinds": ["NumberKeyword"]
+    },
+    {
+      "name": "missing-asserted-expression",
+      "source": "const result = <Model>;\nlet next: number;",
+      "accepted": false,
+      "kinds": ["TypeAssertionExpression", "NumberKeyword"]
+    }
+  ]
+}

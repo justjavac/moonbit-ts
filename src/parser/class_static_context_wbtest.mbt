@@ -82,6 +82,7 @@ test "static work stops restore frames and private table is cleared on validatio
         b"static{const f=async()=>await value;const D=class{#x;#y;};while(x){break;}}",
         source_type=CommonJs,
       ),
+      max_scratch: 1_000_000,
       max_steps: limit,
     }
     context.functions = 2
@@ -116,6 +117,7 @@ test "static work stops restore frames and private table is cleared on validatio
   for limit in [10, 14, 15] {
     let context : Context = {
       ..statement_context(b"#x;#y;#z;", source_type=Script),
+      max_scratch: 1_000_000,
       max_steps: limit,
     }
     let fields : Array[@ast.NodeId] = []

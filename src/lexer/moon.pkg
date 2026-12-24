@@ -3,10 +3,14 @@ import {
   "justjavac/ts/ast",
   "justjavac/ts/diagnostics",
   "moonbitlang/core/buffer",
-  "moonbitlang/core/v128",
+  "moonbitlang/core/simd",
 }
 
 supported_targets = "native"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/simd" ],
+)
 
 import {
   "justjavac/ts/source",

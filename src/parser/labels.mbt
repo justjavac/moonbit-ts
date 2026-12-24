@@ -5,7 +5,7 @@ fn Context::starts_label(self : Context) -> Bool raise ParseStop {
     return false
   }
   self.charge(1)
-  self.scanner.peek().kind == Colon
+  self.lookahead().kind == Colon
 }
 
 ///|
@@ -52,8 +52,11 @@ fn Context::labeled_statement(self : Context) -> Parsed raise {
         break
       }
     }
-    self.scratch.push(self.builder.identifier(token.span, role=Name))
-    self.labels.push({
+    self.scratch_push(
+      self.scratch,
+      self.builder.identifier(token.span, role=Name),
+    )
+    self.scratch_push(self.labels, {
       span: token.span,
       escaped: (token.flags & @lexer.HAS_ESCAPE) != 0U,
       iteration: false,

@@ -28,6 +28,7 @@ test "nested expression lists restore both scratch checkpoints and all depth fra
         import_assertions: Disabled,
         preserve_parens,
         max_depth: 64,
+        max_scratch: 1_000_000,
         max_steps: 10000,
         depth: 0,
         steps: 0,
@@ -39,6 +40,8 @@ test "nested expression lists restore both scratch checkpoints and all depth fra
         yield_context: false,
         in_parameters: false,
         class_initializer: None,
+        in_namespace: false,
+        lexical_accounted: 0UL,
         checkpoint_nonce: 0UL,
         active_checkpoints: None,
         rejected_arrows: None,
@@ -98,6 +101,7 @@ test "work charging is monotonic and a rejected charge never resets prior work" 
     import_assertions: Disabled,
     preserve_parens: true,
     max_depth: 1,
+    max_scratch: 1_000_000,
     max_steps: 5,
     depth: 0,
     steps: 0,
@@ -109,6 +113,8 @@ test "work charging is monotonic and a rejected charge never resets prior work" 
     yield_context: false,
     in_parameters: false,
     class_initializer: None,
+    in_namespace: false,
+    lexical_accounted: 0UL,
     checkpoint_nonce: 0UL,
     active_checkpoints: None,
     rejected_arrows: None,
@@ -131,7 +137,7 @@ test "work charging is monotonic and a rejected charge never resets prior work" 
   for amount in [2, -1] {
     try context.charge(amount) catch {
       WorkLimit => ()
-      RegExpLimit(_) => fail("ordinary charge returned a regexp limit")
+      _ => fail("ordinary charge returned a non-work limit")
     } noraise {
       _ => fail("invalid work charge accepted")
     }
@@ -141,7 +147,7 @@ test "work charging is monotonic and a rejected charge never resets prior work" 
   assert_eq(context.steps, 5)
   try context.charge(1) catch {
     WorkLimit => ()
-    RegExpLimit(_) => fail("ordinary charge returned a regexp limit")
+    _ => fail("ordinary charge returned a non-work limit")
   } noraise {
     _ => fail("work limit ignored")
   }
@@ -149,7 +155,7 @@ test "work charging is monotonic and a rejected charge never resets prior work" 
   context.enter()
   try context.enter() catch {
     WorkLimit => ()
-    RegExpLimit(_) => fail("ordinary depth returned a regexp limit")
+    _ => fail("ordinary depth returned a non-work limit")
   } noraise {
     _ => fail("depth limit ignored")
   }

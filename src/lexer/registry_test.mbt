@@ -37,6 +37,18 @@ test "registered kinds preserve IDs and every keyword has exact byte spelling" {
 }
 
 ///|
+test "token kind equality agrees with every registered tag pair" {
+  let kinds = Array::makei(@lexer.TOKEN_KIND_COUNT, index => {
+    @lexer.TokenKind::from_id(index.reinterpret_as_uint()).unwrap()
+  })
+  for left, a in kinds {
+    for right, b in kinds {
+      assert_eq(a == b, left == right)
+    }
+  }
+}
+
+///|
 test "operator ordering and reserved/contextual roles are independent" {
   let plus : @lexer.TokenKind = Plus
   let star : @lexer.TokenKind = Star

@@ -24,6 +24,7 @@ test "whole mixed module byte mutations rewind all native participants and charg
                 deferred_imports: Tc39V1,
                 import_assertions: Legacy2021,
                 preserve_parens,
+                max_scratch: 1_000_000,
                 max_steps: 10000,
               }
               errdefer println(

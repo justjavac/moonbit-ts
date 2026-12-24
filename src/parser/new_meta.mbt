@@ -63,7 +63,7 @@ fn Context::new_expression(self : Context) -> Parsed raise {
   let result = if self.current.kind == Dot {
     self.meta_property(keyword, true)
   } else {
-    let callee = self.member_head()
+    let (callee, types) = self.suffix_with_types(self.member_primary(), false)
     if (callee.facts & FACT_PRIVATE_NAME) != 0U {
       self.error(InvalidPrivateName, { start: callee.start, end: callee.end, })
     }
@@ -80,7 +80,7 @@ fn Context::new_expression(self : Context) -> Parsed raise {
       let arguments = self.arguments()
       (arguments.nodes, arguments.end)
     } else {
-      (self.builder.list([]), callee.end)
+      (self.builder.list([]), types.map_or(callee.end, types => types.end))
     }
     let span : @source.Span = { start: keyword.span.start, end, }
     {
@@ -89,6 +89,8 @@ fn Context::new_expression(self : Context) -> Parsed raise {
         arguments,
         span,
         has_arguments~,
+        types?=types.map(types => types.nodes),
+        flags=types.map_or(0U, types => types.flags),
       ),
       start: span.start,
       end,
@@ -108,7 +110,7 @@ fn Context::import_expression(self : Context) -> Parsed raise {
   let mut phase : @ast.ImportPhase = Evaluate
   if self.current.kind == Dot {
     self.charge(1)
-    let property = self.scanner.peek()
+    let property = self.lookahead()
     if property.kind is (KwSource | KwDefer) {
       self.advance()
       phase = if property.kind == KwSource { Source } else { Defer }

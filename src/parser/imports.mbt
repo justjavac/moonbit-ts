@@ -2,6 +2,8 @@
 /// Read one named import, using the original token for an unaliased local binding.
 fn Context::import_named_specifier(self : Context) -> Parsed raise {
   let before = self.diagnostics.length()
+  let start = self.current.span.start
+  let type_only = self.take_type_only_specifier()
   let imported_token = self.current
   let imported = self.module_name()
   let binding = if self.current.kind == KwAs {
@@ -29,19 +31,20 @@ fn Context::import_named_specifier(self : Context) -> Parsed raise {
     }
   }
   let end = binding.end.max(imported.end)
-  let flags = if self.diagnostics.length() != before {
+  let recovered = if self.diagnostics.length() != before {
     @ast.RECOVERED
   } else {
     0U
   }
+  let flags = recovered | (if type_only { @ast.TYPE_ONLY_MODULE } else { 0U })
   {
     id: self.builder.import_specifier(
       imported.id,
       binding.id,
-      { start: imported.start, end, },
+      { start, end, },
       flags~,
     ),
-    start: imported.start,
+    start,
     end,
     facts: 0U,
   }
@@ -61,13 +64,13 @@ fn Context::import_named_clause(self : Context) -> Int32 raise {
     if self.current.newline_before() &&
       module_recovery_anchor(self.current.kind) {
       self.charge(1)
-      if self.scanner.peek().kind != KwAs {
+      if self.lookahead().kind != KwAs {
         break
       }
     }
     let before = self.current.span.start
     let specifier = self.import_named_specifier()
-    self.scratch.push(specifier.id)
+    self.scratch_push(self.scratch, specifier.id)
     end = specifier.end
     if self.current.kind == Comma {
       self.advance()
@@ -80,7 +83,7 @@ fn Context::import_named_clause(self : Context) -> Int32 raise {
     ignore(self.expect(Comma, "','"))
     if self.current.kind == KwFrom {
       self.charge(1)
-      if self.scanner.peek().kind == StringLiteral {
+      if self.lookahead().kind == StringLiteral {
         break
       }
     }
@@ -131,16 +134,48 @@ fn Context::import_namespace(self : Context) -> Parsed raise {
 
 ///|
 /// Parse static imports only when explicitly dispatched by a statement-list owner.
-fn Context::import_declaration(self : Context, allowed : Bool) -> Parsed raise {
+fn Context::import_declaration(
+  self : Context,
+  allowed : Bool,
+  alias_allowed~ : Bool = false,
+  external_alias_allowed~ : Bool = true,
+  exported~ : Bool = false,
+) -> Parsed raise {
   self.enter()
   let before = self.diagnostics.length()
   let keyword = self.current
+  self.advance()
+  let type_only = self.take_type_only_import()
+  if self.starts_import_equals() {
+    if !alias_allowed {
+      self.error(InvalidModuleContext, keyword.span)
+    }
+    let result = self.import_equals(
+      keyword.span.start,
+      before,
+      type_only,
+      external_alias_allowed,
+    )
+    self.leave()
+    return result
+  }
+  if exported {
+    self.error(InvalidExportDeclaration, keyword.span)
+    let start = keyword.span.start
+    let end = self.semicolon(self.module_tail(keyword.span.end))
+    let id = self.builder.error_node({ start, end, })
+    self.leave()
+    return { id, start, end, facts: 0U, }
+  }
   if !allowed {
     self.error(InvalidModuleContext, keyword.span)
   }
-  self.advance()
   let phase_marker = self.current
-  let phase = self.static_import_phase()
+  let phase = if type_only {
+    @ast.ImportPhase::Evaluate
+  } else {
+    self.static_import_phase()
+  }
   let mut additional_source_clause = false
   let base = self.scratch.length()
   let names = self.parameter_scratch.length()
@@ -153,7 +188,8 @@ fn Context::import_declaration(self : Context, allowed : Bool) -> Parsed raise {
         let start = self.current.span.start
         let diagnostics = self.diagnostics.length()
         let binding = self.import_binding(self.current, true)
-        self.scratch.push(
+        self.scratch_push(
+          self.scratch,
           self.builder.import_default_specifier(
             binding.id,
             { start, end: binding.end, },
@@ -176,7 +212,7 @@ fn Context::import_declaration(self : Context, allowed : Bool) -> Parsed raise {
         }
       }
       if self.current.kind == Star {
-        self.scratch.push(self.import_namespace().id)
+        self.scratch_push(self.scratch, self.import_namespace().id)
       } else if self.current.kind == LeftBrace {
         ignore(self.import_named_clause())
       }
@@ -201,11 +237,12 @@ fn Context::import_declaration(self : Context, allowed : Bool) -> Parsed raise {
     additional_source_clause,
   )
   let end = self.semicolon(attributes.end)
-  let flags = if self.diagnostics.length() == before {
+  let recovered = if self.diagnostics.length() == before {
     0U
   } else {
     @ast.RECOVERED
   }
+  let flags = recovered | (if type_only { @ast.TYPE_ONLY_MODULE } else { 0U })
   let id = self.builder.import_declaration(
     specifiers,
     source.id,

@@ -27,6 +27,7 @@ test "phased imports meta and legacy assertion raw mutations restore all native 
                 deferred_imports: Tc39V1,
                 import_assertions: Legacy2021,
                 preserve_parens,
+                max_scratch: 1_000_000,
                 max_steps: 10000,
               }
               let state = context.save_state()

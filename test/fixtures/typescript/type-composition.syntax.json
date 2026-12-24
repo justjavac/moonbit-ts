@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "name": "union-intersection-arrays",
+      "source": "let x: (A | B) & C; let y: readonly (A | B)[][];",
+      "accepted": true,
+      "kinds": ["UnionType", "IntersectionType", "ParenthesizedType", "ArrayType", "TypeOperator"]
+    },
+    {
+      "name": "literal-types",
+      "source": "let value: -1 | 0n | 'ok' | true | false | null;",
+      "accepted": true,
+      "kinds": ["LiteralType", "PrefixUnaryExpression", "BigIntLiteral", "StringLiteral", "TrueKeyword", "FalseKeyword", "NullKeyword"]
+    },
+    {
+      "name": "arguments-with-composed-types",
+      "source": "// Ω 😀\nlet value: Box<readonly string[], (A | Ω) & B>;",
+      "accepted": true,
+      "kinds": ["TypeReference", "UnionType", "IntersectionType", "TypeOperator"]
+    },
+    {
+      "name": "mixed-precedence-and-leading-operators",
+      "source": "let value: | keyof A[] | B & C[]; let single: & unique symbol;",
+      "accepted": true,
+      "kinds": ["UnionType", "IntersectionType", "TypeOperator", "ArrayType", "SymbolKeyword"]
+    },
+    {
+      "name": "missing-union-constituent",
+      "source": "let first: A | ;\nlet next: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["UnionType", "NumberKeyword"]
+    }
+  ]
+}

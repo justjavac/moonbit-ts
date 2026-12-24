@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "justjavac/ts/ast"
 
 import {
@@ -7,15 +7,59 @@ import {
 }
 
 // Values
+pub const ABSTRACT_CLASS : UInt32 = 4
+
+pub const ABSTRACT_CONSTRUCTOR : UInt32 = 16384
+
 pub const ARROW_EXPRESSION_BODY : UInt32 = 8192
 
+pub const ASSERTS_PREDICATE : UInt32 = 16384
+
 pub const ASYNC : UInt32 = 4
+
+pub const CLASS_ABSTRACT : UInt32 = 1024
+
+pub const CLASS_ACCESSIBILITY : UInt32 = 112
+
+pub const CLASS_COMPUTED : UInt32 = 4
+
+pub const CLASS_DECLARE : UInt32 = 512
+
+pub const CLASS_DEFINITE : UInt32 = 4096
+
+pub const CLASS_MODIFIERS : UInt32 = 2032
+
+pub const CLASS_OPTIONAL : UInt32 = 2048
+
+pub const CLASS_OVERRIDE : UInt32 = 256
+
+pub const CLASS_PRIVATE : UInt32 = 64
+
+pub const CLASS_PROTECTED : UInt32 = 32
+
+pub const CLASS_PUBLIC : UInt32 = 16
+
+pub const CLASS_READONLY : UInt32 = 128
+
+pub const CLASS_STATIC : UInt32 = 8
+
+pub const COMPUTED_ENUM_MEMBER : UInt32 = 4
+
+pub const CONST_ENUM : UInt32 = 4
+
+pub const DECLARATION_FILE : UInt32 = 4
 
 pub const DIRECTIVE : UInt32 = 2048
 
 pub const FOR_AWAIT : UInt32 = 1024
 
 pub const GENERATOR : UInt32 = 8
+
+pub const JSX_NAMESPACE_NAME : UInt32 = 4
+
+pub const JSX_SELF_CLOSING : UInt32 = 4
+
+pub const JSX_SPREAD : UInt32 = 4
 
 pub const LEGACY_NON_OCTAL_NUMBER : UInt32 = 32
 
@@ -27,7 +71,7 @@ pub const LEGACY_OCTAL_STRING_ESCAPE : UInt32 = 64
 
 pub const NEW_WITH_ARGUMENTS : UInt32 = 512
 
-pub const NODE_KIND_COUNT : Int32 = 81
+pub const NODE_KIND_COUNT : Int32 = 144
 
 pub const NULL_NODE : UInt32 = 0xffffffff
 
@@ -35,11 +79,33 @@ pub const OPERATOR_COUNT : Int32 = 50
 
 pub const OPTIONAL_CALL : UInt32 = 256
 
+pub const PARAMETER_OPTIONAL : UInt32 = 16384
+
+pub const PARAMETER_REST : UInt32 = 32768
+
 pub const RECOVERED : UInt32 = 2
 
-pub const SCHEMA_VERSION : UInt32 = 20
+pub const SCHEMA_VERSION : UInt32 = 34
 
 pub const SYNTHETIC : UInt32 = 1
+
+pub const THIS_PARAMETER : UInt32 = 8192
+
+pub const TUPLE_OPTIONAL : UInt32 = 16384
+
+pub const TUPLE_REST : UInt32 = 32768
+
+pub const TYPEOF_IMPORT_TYPE : UInt32 = 8192
+
+pub const TYPE_ARGUMENTS_PRESENT : UInt32 = 16384
+
+pub const TYPE_MEMBER_COMPUTED : UInt32 = 8192
+
+pub const TYPE_MEMBER_OPTIONAL : UInt32 = 16384
+
+pub const TYPE_MEMBER_READONLY : UInt32 = 32768
+
+pub const TYPE_ONLY_MODULE : UInt32 = 4
 
 pub const USE_STRICT_DIRECTIVE : UInt32 = 4096
 
@@ -72,9 +138,11 @@ pub struct Builder {
   // private fields
 }
 pub fn Builder::Builder(@source.SourceText, node_capacity? : Int32, extras_capacity? : Int32, max_nodes? : Int32, max_extras? : Int32, max_checkpoints? : Int32) -> Self raise AstError
+pub fn Builder::ambient_declaration(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::array_expression(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::array_hole(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::array_pattern(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::array_type(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::arrow_function(Self, IndexRange, NodeId, @source.Span, expression_body~ : Bool, type_parameters? : IndexRange, return_type? : NodeId, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::assignment(Self, NodeId, NodeId, @source.Span, operator? : Operator, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::assignment_pattern(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
@@ -84,7 +152,7 @@ pub fn Builder::binary(Self, NodeId, NodeId, Operator, @source.Span, flags? : UI
 pub fn Builder::block(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::boolean_literal(Self, Bool, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::break_statement(Self, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
-pub fn Builder::call(Self, NodeId, IndexRange, @source.Span, optional? : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::call(Self, NodeId, IndexRange, @source.Span, optional? : Bool, types? : IndexRange, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::catch_clause(Self, NodeId?, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::chain(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::checkpoint(Self) -> Checkpoint raise CheckpointError
@@ -93,18 +161,23 @@ pub fn Builder::class_declaration(Self, NodeId?, NodeId?, NodeId, @source.Span, 
 pub fn Builder::class_expression(Self, NodeId?, NodeId?, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::commit(Self, Checkpoint) -> Unit raise CheckpointError
 pub fn Builder::conditional(Self, NodeId, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::conditional_type(Self, NodeId, NodeId, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::continue_statement(Self, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::data(Self, NodeId) -> NodeData raise AstError
 pub fn Builder::debugger_statement(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::declarator(Self, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::do_while_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::empty_statement(Self, @source.Span) -> NodeId raise AstError
+pub fn Builder::enum_declaration(Self, NodeId, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::enum_member(Self, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::error_node(Self, @source.Span) -> NodeId raise AstError
 pub fn Builder::export_all_declaration(Self, NodeId, @source.Span, exported? : NodeSlot, attributes? : ImportAttributes, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::export_default_declaration(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::export_equals(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::export_named_declaration(Self, IndexRange, @source.Span, declaration? : NodeSlot, source? : NodeSlot, attributes? : ImportAttributes, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::export_specifier(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::expression_statement(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::external_module_reference(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::finish(Self, NodeId) -> Tree raise AstError
 pub fn Builder::flags(Self, NodeId) -> UInt32 raise AstError
 pub fn Builder::for_in_statement(Self, NodeId, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
@@ -112,34 +185,61 @@ pub fn Builder::for_of_statement(Self, NodeId, NodeId, NodeId, @source.Span, is_
 pub fn Builder::for_statement(Self, NodeId?, NodeId?, NodeId?, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::function_declaration(Self, NodeId?, IndexRange, NodeId, @source.Span, type_parameters? : IndexRange, return_type? : NodeId, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::function_expression(Self, NodeId?, IndexRange, NodeId, @source.Span, type_parameters? : IndexRange, return_type? : NodeId, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::function_signature(Self, NodeId?, IndexRange, @source.Span, type_parameters? : IndexRange, return_type? : NodeId, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::identifier(Self, @source.Span, role? : IdentifierRole, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::if_statement(Self, NodeId, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::import_attribute(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::import_declaration(Self, IndexRange, NodeId, @source.Span, attributes? : ImportAttributes, phase? : ImportPhase, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::import_default_specifier(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::import_equals(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::import_expression(Self, NodeId, NodeId?, @source.Span, phase? : ImportPhase, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::import_namespace_specifier(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::import_specifier(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::import_type(Self, NodeId, NodeId?, IndexRange, ImportAttributes, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::import_type_attribute(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::indexed_access_type(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::infer_type(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::instantiation(Self, NodeId, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::interface_declaration(Self, NodeId, IndexRange, IndexRange, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::intersection_type(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::jsx_attribute(Self, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::jsx_closing(Self, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::jsx_element(Self, NodeId, IndexRange, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::jsx_expression(Self, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::jsx_opening(Self, NodeId?, IndexRange, @source.Span, type_arguments? : IndexRange, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::jsx_qualified_name(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::jsx_spread_attribute(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::jsx_text(Self, @source.Span, quoted? : Bool) -> NodeId raise AstError
+pub fn Builder::keyword_type(Self, TypeKeyword, @source.Span) -> NodeId raise AstError
 pub fn Builder::kind(Self, NodeId) -> NodeKind raise AstError
 pub fn Builder::labeled_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::list(Self, ArrayView[NodeId]) -> IndexRange raise AstError
 pub fn Builder::list_at(Self, IndexRange, Int32) -> NodeId raise AstError
+pub fn Builder::literal_type(Self, NodeId, @source.Span) -> NodeId raise AstError
 pub fn Builder::logical(Self, NodeId, NodeId, Operator, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::mapped_type(Self, NodeId, NodeId?, NodeId?, IndexRange, @source.Span, readonly_modifier? : MappedModifier, optional? : MappedModifier, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::member_access(Self, NodeId, NodeId, @source.Span, computed? : Bool, optional? : Bool, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::meta_property(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::method_definition(Self, NodeId, NodeId, @source.Span, kind? : MethodKind, computed? : Bool, is_static? : Bool, flags? : UInt32) -> NodeId raise AstError
-pub fn Builder::new_expression(Self, NodeId, IndexRange, @source.Span, has_arguments? : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::namespace_body(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::namespace_declaration(Self, NamespaceForm, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::new_expression(Self, NodeId, IndexRange, @source.Span, has_arguments? : Bool, types? : IndexRange, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::non_null(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::null_literal(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::number(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::object_expression(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::object_pattern(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::parameter_property(Self, NodeId, @source.Span, flags~ : UInt32) -> NodeId raise AstError
 pub fn Builder::parenthesized(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::parenthesized_type(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::pattern_property(Self, NodeId, NodeId, @source.Span, shorthand? : Bool, computed? : Bool, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::preflight_checkpoint(Self, Checkpoint, latest? : Bool) -> Unit raise CheckpointError
 pub fn Builder::private_identifier(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::program(Self, IndexRange, @source.Span, flags? : UInt32, lang? : Lang, source_type? : SourceType) -> NodeId raise AstError
 pub fn Builder::property(Self, NodeId, NodeId, @source.Span, kind? : PropertyKind, is_method? : Bool, shorthand? : Bool, computed? : Bool, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::property_definition(Self, NodeId, NodeId?, @source.Span, computed? : Bool, is_static? : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::property_signature(Self, NodeId, NodeId?, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::qualified_type_name(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::recover_node(Self, NodeId, span? : @source.Span) -> Unit raise AstError
 pub fn Builder::regexp_literal(Self, @source.Span, UInt32, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::reinterpret_pattern(Self, NodeId) -> Unit raise AstError
@@ -156,13 +256,31 @@ pub fn Builder::string_literal(Self, @source.Span, flags? : UInt32) -> NodeId ra
 pub fn Builder::super_expression(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::switch_case(Self, NodeId?, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::switch_statement(Self, NodeId, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
-pub fn Builder::tagged_template(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::tagged_template(Self, NodeId, NodeId, @source.Span, types? : IndexRange, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::template_element(Self, @source.Span, TemplateRole, @source.Span, invalid_escape? : Bool, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::template_literal(Self, IndexRange, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::template_literal_type(Self, IndexRange, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::this_expression(Self, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::throw_statement(Self, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::try_statement(Self, NodeId, NodeId?, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::tuple_element(Self, NodeId?, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::tuple_type(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::type_alias_declaration(Self, NodeId, IndexRange, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::type_assertion(Self, NodeKind, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::type_literal(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::type_operator(Self, TypeOperator, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::type_parameter(Self, NodeId, NodeId?, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::type_predicate(Self, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::type_query(Self, NodeId, @source.Span, arguments? : IndexRange, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::type_reference(Self, NodeId, @source.Span, arguments? : IndexRange, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::type_signature(Self, NodeKind, NodeId?, IndexRange, IndexRange, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::typed_class(Self, NodeId?, IndexRange, NodeId?, IndexRange, NodeId, @source.Span, declaration~ : Bool, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::typed_declarator(Self, NodeId, NodeId, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::typed_method_definition(Self, NodeId, NodeId, @source.Span, kind~ : MethodKind, computed~ : Bool, is_static~ : Bool, flags~ : UInt32) -> NodeId raise AstError
+pub fn Builder::typed_parameter(Self, NodeId, NodeId?, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::typed_property_definition(Self, NodeId, NodeId?, NodeId?, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::unary(Self, NodeId, Operator, @source.Span, flags? : UInt32) -> NodeId raise AstError
+pub fn Builder::union_type(Self, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::update(Self, NodeId, Operator, @source.Span, prefix? : Bool, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::variables(Self, VariableKind, IndexRange, @source.Span, flags? : UInt32) -> NodeId raise AstError
 pub fn Builder::while_statement(Self, NodeId, NodeId, @source.Span, flags? : UInt32) -> NodeId raise AstError
@@ -216,6 +334,15 @@ pub(all) enum Lang {
   TypeScript
   Tsx
 }
+pub fn Lang::is_typescript(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MappedModifier {
+  Absent
+  Bare
+  Add
+  Remove
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MethodKind {
@@ -226,6 +353,14 @@ pub(all) enum MethodKind {
 }
 pub fn MethodKind::from_id(UInt32) -> Self?
 pub fn MethodKind::id(Self) -> UInt32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NamespaceForm {
+  NamespaceKeyword
+  ModuleKeyword
+  GlobalAugmentation
+  DottedSegment
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum NodeData {
@@ -310,6 +445,62 @@ pub(all) enum NodeData {
   ExportDefaultDeclaration(NodeId)
   ExportAllDeclaration(NodeSlot, NodeId, ImportAttributes)
   ExportSpecifier(NodeId, NodeId)
+  TypedVariableDeclarator(NodeId, NodeId, NodeId?)
+  KeywordType(TypeKeyword)
+  TypeReference(NodeId, IndexRange)
+  QualifiedTypeName(NodeId, NodeId)
+  LiteralType(NodeId)
+  ParenthesizedType(NodeId)
+  ArrayType(NodeId)
+  UnionType(IndexRange)
+  IntersectionType(IndexRange)
+  TypeOperator(NodeId, TypeOperator)
+  TypeParameter(NodeId, NodeId?, NodeId?)
+  TypedParameter(NodeId, NodeId?, NodeId?)
+  TupleType(IndexRange)
+  TupleElement(NodeId?, NodeId)
+  TypeLiteral(IndexRange)
+  PropertySignature(NodeId, NodeId?, NodeId?)
+  TypeSignature(NodeKind, NodeId?, IndexRange, IndexRange, NodeId?)
+  TypeQuery(NodeId, IndexRange)
+  TypePredicate(NodeId, NodeId?)
+  AsExpression(NodeId, NodeId)
+  SatisfiesExpression(NodeId, NodeId)
+  TypeAssertionExpression(NodeId, NodeId)
+  NonNullExpression(NodeId)
+  InstantiationExpression(NodeId, IndexRange)
+  IndexedAccessType(NodeId, NodeId)
+  ConditionalType(NodeId, NodeId, NodeId, NodeId)
+  InferType(NodeId)
+  MappedType(NodeId, NodeId?, NodeId?, IndexRange, MappedModifier, MappedModifier)
+  TemplateLiteralType(IndexRange, IndexRange)
+  ImportType(NodeId, ImportAttributes, NodeId?, IndexRange)
+  ImportTypeAttribute(NodeId, NodeId)
+  TypeAliasDeclaration(NodeId, IndexRange, NodeId)
+  InterfaceDeclaration(NodeId, IndexRange, IndexRange, NodeId)
+  FunctionSignature(NodeId?, IndexRange, IndexRange, NodeId?)
+  AmbientDeclaration(NodeId)
+  TypedClassDeclaration(NodeId?, IndexRange, NodeId?, IndexRange, NodeId)
+  TypedClassExpression(NodeId?, IndexRange, NodeId?, IndexRange, NodeId)
+  TypedPropertyDefinition(NodeId, NodeId?, NodeId?, Bool, Bool)
+  TypedMethodDefinition(NodeId, NodeId, MethodKind, Bool, Bool)
+  ParameterProperty(NodeId)
+  EnumDeclaration(NodeId, IndexRange)
+  EnumMember(NodeId, NodeId?)
+  NamespaceDeclaration(NamespaceForm, NodeId, NodeId?)
+  NamespaceBody(IndexRange)
+  ImportEqualsDeclaration(NodeId, NodeId)
+  ExternalModuleReference(NodeId)
+  ExportEqualsDeclaration(NodeId)
+  JsxElement(NodeId, IndexRange, NodeId?)
+  JsxOpening(NodeId?, IndexRange)
+  JsxClosing(NodeId?)
+  JsxQualifiedName(NodeId, NodeId)
+  JsxAttribute(NodeId, NodeId?)
+  JsxSpreadAttribute(NodeId)
+  JsxExpression(NodeId?)
+  JsxText
+  JsxString
 }
 
 #derive(Eq, Hash, @debug.Debug)
@@ -402,6 +593,69 @@ pub(all) enum NodeKind {
   ExportDefaultDeclaration
   ExportAllDeclaration
   ExportSpecifier
+  TypedVariableDeclarator
+  KeywordType
+  TypeReference
+  QualifiedTypeName
+  LiteralType
+  ParenthesizedType
+  ArrayType
+  UnionType
+  IntersectionType
+  TypeOperator
+  TypeParameter
+  TypedParameter
+  TupleType
+  TupleElement
+  TypeLiteral
+  PropertySignature
+  MethodSignature
+  FunctionType
+  ConstructorType
+  CallSignature
+  ConstructSignature
+  IndexSignature
+  GetSignature
+  SetSignature
+  TypeQuery
+  TypePredicate
+  AsExpression
+  SatisfiesExpression
+  TypeAssertionExpression
+  NonNullExpression
+  InstantiationExpression
+  IndexedAccessType
+  ConditionalType
+  InferType
+  MappedType
+  TemplateLiteralType
+  ImportType
+  ImportTypeAttribute
+  TypeAliasDeclaration
+  InterfaceDeclaration
+  FunctionSignature
+  AmbientDeclaration
+  TypedClassDeclaration
+  TypedClassExpression
+  TypedPropertyDefinition
+  TypedMethodDefinition
+  ParameterProperty
+  EnumDeclaration
+  EnumMember
+  NamespaceDeclaration
+  NamespaceBody
+  ImportEqualsDeclaration
+  ExternalModuleReference
+  ExportEqualsDeclaration
+  JsxElement
+  JsxOpening
+  JsxClosing
+  JsxQualifiedName
+  JsxAttribute
+  JsxSpreadAttribute
+  JsxExpression
+  JsxText
+  JsxString
 }
 pub fn NodeKind::allowed_flags(Self) -> UInt32
 pub fn NodeKind::from_id(UInt32) -> Self?
@@ -525,12 +779,17 @@ pub struct Tree {
   // private fields
 }
 pub fn Tree::child_at(Self, NodeId, Int32) -> NodeId raise AstError
+pub fn Tree::child_at_data(Self, NodeId, NodeData, Int32) -> NodeId raise AstError
 pub fn Tree::child_count(Self, NodeId) -> Int32 raise AstError
+pub fn Tree::child_count_data(Self, NodeId, NodeData) -> Int32 raise AstError
 pub fn Tree::data(Self, NodeId) -> NodeData raise AstError
+pub fn Tree::expression_type_arguments(Self, NodeId) -> IndexRange? raise AstError
 pub fn Tree::extras_count(Self) -> Int32
 pub fn Tree::flags(Self, NodeId) -> UInt32 raise AstError
 pub fn Tree::identifier_role(Self, NodeId) -> IdentifierRole raise AstError
 pub fn Tree::import_phase(Self, NodeId) -> ImportPhase raise AstError
+pub fn Tree::is_declaration_file(Self) -> Bool raise AstError
+pub fn Tree::jsx_type_arguments(Self, NodeId) -> IndexRange? raise AstError
 pub fn Tree::kind(Self, NodeId) -> NodeKind raise AstError
 pub fn Tree::lang(Self) -> Lang raise AstError
 pub fn Tree::list_at(Self, IndexRange, Int32) -> NodeId raise AstError
@@ -543,6 +802,34 @@ pub fn Tree::source(Self) -> @source.SourceText
 pub fn Tree::source_type(Self) -> SourceType raise AstError
 pub fn Tree::span(Self, NodeId) -> @source.Span raise AstError
 pub fn Tree::validate(Self) -> Unit raise AstError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TypeKeyword {
+  Any
+  Unknown
+  Never
+  Void
+  Undefined
+  Null
+  Boolean
+  Number
+  BigInt
+  String
+  Symbol
+  Object
+  This
+}
+pub fn TypeKeyword::from_id(UInt32) -> Self?
+pub fn TypeKeyword::id(Self) -> UInt32
+pub fn TypeKeyword::spelling(Self) -> Bytes
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TypeOperator {
+  Keyof
+  Unique
+  Readonly
+}
+pub fn TypeOperator::spelling(Self) -> Bytes
 
 #derive(Eq, @debug.Debug)
 pub(all) enum VariableKind {

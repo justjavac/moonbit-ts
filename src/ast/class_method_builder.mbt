@@ -69,3 +69,68 @@ fn method_form_valid(
     (flags & RECOVERED) != 0U
   )
 }
+
+///|
+/// Store a method's type-only modifiers or its bodyless signature.
+pub fn Builder::typed_method_definition(
+  self : Builder,
+  key : NodeId,
+  value : NodeId,
+  span : @source.Span,
+  kind~ : MethodKind,
+  computed~ : Bool,
+  is_static~ : Bool,
+  flags~ : UInt32,
+) -> NodeId raise AstError {
+  if !self
+    .kind(key)
+    .is_class_key(flags | (if computed { CLASS_COMPUTED } else { 0U })) {
+    raise InvalidPayload
+  }
+  match self.data(value) {
+    FunctionExpression(None, _, _, _, body) if self.kind(body) == Block => ()
+    FunctionSignature(None, _, _, _) => ()
+    _ => raise InvalidPayload
+  }
+  if !method_form_valid(kind, computed, is_static, self.flags(value), flags) {
+    raise InvalidPayload
+  }
+  self.append(
+    TypedMethodDefinition,
+    key.raw(),
+    value.raw(),
+    kind.id() |
+    (if computed { 4U } else { 0U }) |
+    (if is_static { 8U } else { 0U }),
+    span,
+    flags,
+  )
+}
+
+///|
+fn NodeKind::is_parameter_property_child(
+  self : NodeKind,
+  recovered : Bool,
+) -> Bool {
+  self is (Identifier | TypedParameter | AssignmentPattern) ||
+  (
+    recovered &&
+    self is (ErrorNode | RestElement | ArrayPattern | ObjectPattern)
+  )
+}
+
+///|
+/// Keep the parameter and its source-level property modifiers together.
+pub fn Builder::parameter_property(
+  self : Builder,
+  parameter : NodeId,
+  span : @source.Span,
+  flags~ : UInt32,
+) -> NodeId raise AstError {
+  if !self
+    .kind(parameter)
+    .is_parameter_property_child((flags & RECOVERED) != 0U) {
+    raise InvalidPayload
+  }
+  self.one_child(ParameterProperty, parameter, span, 0U, 0U, flags)
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "typescript": "6.0.3",
+  "node": "v24.1.0",
+  "tarball": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",
+  "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+  "archive_sha256": "33cd0ee1beaa8c9e9d15a9da836c62ddea4c34a42d7c2d349dbc80d94165d22a",
+  "license": "Apache-2.0",
+  "files": [
+    { "path": "lib/typescript.js", "sha256": "569177652966bd528c319171c7dd22860dbf72bde116cbc4f644f1d02bb12e39" },
+    { "path": "package.json", "sha256": "9332e97c30d3e53ed54910b89207ed657fb444066484df6e5b6965bf130865e9" },
+    { "path": "LICENSE.txt", "sha256": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47" }
+  ]
+}

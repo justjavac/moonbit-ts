@@ -132,7 +132,7 @@ fn token_code(entries : ArrayView[Entry]) -> String {
     )
   }
   text.write_string(
-    "\n///|\n/// Lexical target selected by the parser before scanning or rescanning.\n/// Div, RegExp and template continuation are separate ECMA-262 targets.\n/// JSX targets additionally preserve tag/text/attribute spelling semantics.\n#derive(Debug, Eq)\npub(all) enum LexicalGoal {\n  Div\n  RegExp\n  TemplateTail\n  RegExpOrTemplateTail\n  JsxTag\n  JsxText\n  JsxAttribute\n}\n\n///|\n/// Registered JS/TS/JSX vocabulary with explicitly assigned stable IDs.\n/// Keyword categories describe spelling; the parser decides contextual legality.\n#derive(Debug, Eq, Hash)\npub(all) enum TokenKind {\n",
+    "\n///|\n/// Lexical target selected by the parser before scanning or rescanning.\n/// Div, RegExp and template continuation are separate ECMA-262 targets.\n/// JSX targets additionally preserve tag/text/attribute spelling semantics.\n#derive(Debug, Eq)\npub(all) enum LexicalGoal {\n  Div\n  RegExp\n  TemplateTail\n  RegExpOrTemplateTail\n  JsxTag\n  JsxText\n  JsxAttribute\n}\n\n///|\n/// Registered JS/TS/JSX vocabulary with explicitly assigned stable IDs.\n/// Keyword categories describe spelling; the parser decides contextual legality.\n#derive(Debug, Hash)\npub(all) enum TokenKind {\n",
   )
   for entry in entries {
     text.write_string("  \{entry.name}\n")
@@ -144,7 +144,7 @@ fn token_code(entries : ArrayView[Entry]) -> String {
     text.write_string("    \{entry.name} => \{entry.id}U\n")
   }
   text.write_string(
-    "  }\n}\n\n///|\n/// Resolve a registered ID; values outside this schema return None.\npub fn TokenKind::from_id(id : UInt32) -> TokenKind? {\n  match id {\n",
+    "  }\n}\n\n///|\n/// Compare two token kinds by their stable vocabulary IDs.\npub impl Eq for TokenKind with equal(self, other) {\n  self.id() == other.id()\n}\n\n///|\n/// Resolve a registered ID; values outside this schema return None.\npub fn TokenKind::from_id(id : UInt32) -> TokenKind? {\n  match id {\n",
   )
   for entry in entries {
     text.write_string("    \{entry.id}U => Some(\{entry.name})\n")
@@ -478,11 +478,11 @@ async fn main {
     [] => (false, "_build/lexer-generation.json", false)
     ["--report", path] => (false, path, true)
     ["--check", "--report", path] => (true, path, true)
-    _ => abort("generate_lexer [--check] [--report <new-evidence-path>]")
+    _ => abort("generate_lexer [--check] [--report <new-report-under-_build>]")
   }
   if explicit_report {
     assert_true(
-      report_path.has_prefix("docs/evidence/") && !report_path.contains(".."),
+      report_path.has_prefix("_build/") && !report_path.contains(".."),
     )
     assert_false(
       @fs.exists(report_path),

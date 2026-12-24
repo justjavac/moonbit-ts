@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "name": "packed-closers-with-assignment",
+      "source": "// 😀\nlet x: pkg.Box<Outer<Inner<Ω>>>=value >> 1;",
+      "accepted": true,
+      "kinds": ["TypeReference", "QualifiedName", "BinaryExpression"]
+    },
+    {
+      "name": "multiple-qualified-arguments",
+      "source": "let values: pkg.Box<n.I, m.J<string>, number>;",
+      "accepted": true,
+      "kinds": ["TypeReference", "QualifiedName", "StringKeyword", "NumberKeyword"]
+    },
+    {
+      "name": "explicit-empty-and-trailing-comma",
+      "source": "let empty: Box<>; let one: Box<T,>;",
+      "accepted": true,
+      "kinds": ["TypeReference"]
+    },
+    {
+      "name": "packed-closer-single-with-assignment",
+      "source": "let value: Box<number>=input;",
+      "accepted": true,
+      "kinds": ["TypeReference", "NumberKeyword"]
+    },
+    {
+      "name": "missing-closing-angle",
+      "source": "let x: Box<Item;\nlet next: number;",
+      "accepted": false,
+      "kinds": ["TypeReference", "NumberKeyword"]
+    }
+  ]
+}

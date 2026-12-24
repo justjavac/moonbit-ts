@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "jsx_roles": true,
+  "cases": [
+    {"name":"generic-arrow-trailing-comma","filename":"generic-arrow-trailing-comma.tsx","source":"const id = <T,>(value: T): T => value; const view = <>{id<string>(\"x\")}</>;","accepted":true,"kinds":["ArrowFunction","TypeParameter","JsxFragment","CallExpression"]},
+    {"name":"generic-arrow-with-constraint","filename":"generic-arrow-with-constraint.tsx","source":"const name = <T extends { name: string }>(item: T) => item.name; const panel = <Panel label={name({ name: \"a\" })} />;","accepted":true,"kinds":["ArrowFunction","TypeLiteral","JsxSelfClosingElement"]},
+    {"name":"async-generic-arrow","filename":"async-generic-arrow.tsx","source":"const load = async <T,>(value: T): Promise<T> => value; const item = <Item load={load} />;","accepted":true,"kinds":["ArrowFunction","AsyncKeyword","JsxSelfClosingElement"]},
+    {"name":"unambiguous-generic-arrow-in-jsx","filename":"unambiguous-generic-arrow-in-jsx.tsx","source":"const panel = <Panel render={<T extends unknown>(value: T) => value} />;","accepted":true,"kinds":["ArrowFunction","JsxSelfClosingElement","JsxExpression"]},
+    {"name":"generic-member-tag","filename":"generic-member-tag.tsx","source":"const view = <UI.List<Item> items={items} render={(x: Item) => <UI.Row<Item> item={x} />} />;","accepted":true,"kinds":["JsxSelfClosingElement","ArrowFunction","TypeReference"]},
+    {"name":"nested-generic-tags","filename":"nested-generic-tags.tsx","source":"const view = <Outer<Wrap<Inner<string>>> items={rows}><Leaf<Row[]> row={rows[0]!} /></Outer>;","accepted":true,"kinds":["JsxElement","TypeReference","JsxSelfClosingElement","NonNullExpression"]},
+    {"name":"raw-quoted-values-and-assertions","filename":"raw-quoted-values-and-assertions.tsx","source":"const view = <Icon<Shape> title=\"&lt;literal&gt;\" data-typed=\"as Foo\"> \r\n {data as Shape}{(id() satisfies Shape)!}\r\n</Icon>;","accepted":true,"kinds":["JsxElement","AsExpression","SatisfiesExpression","NonNullExpression","JsxText"]},
+    {"name":"comparison-and-regexp-in-slot","filename":"comparison-and-regexp-in-slot.tsx","source":"const box = <Pane>{x < y ? <Yes /> : <No />}{x < /x>/.test(x)}</Pane>;","accepted":true,"kinds":["JsxElement","ConditionalExpression","RegularExpressionLiteral","BinaryExpression"]},
+    {"name":"relational-and-generic-calls","filename":"relational-and-generic-calls.tsx","source":"const before = lower < upper; const v = <Row<Info> child={get<List<Info>>(upper)} />;","accepted":true,"kinds":["BinaryExpression","JsxSelfClosingElement","CallExpression","TypeReference"]},
+    {"name":"relational-loop-after-self-close","filename":"relational-loop-after-self-close.tsx","source":"const node = <Pane<number> value={1} />; const next = left <= right;","accepted":true,"kinds":["JsxSelfClosingElement","BinaryExpression"]},
+    {"name":"complex-prop-type","filename":"complex-prop-type.tsx","source":"const item = <Grid<{ row: [number, string]; id?: bigint }> rows={[] as unknown[]} />;","accepted":true,"kinds":["JsxSelfClosingElement","TypeLiteral","TupleType","AsExpression"]},
+    {"name":"nested-elements-in-generic-arrow-body","filename":"nested-elements-in-generic-arrow-body.tsx","source":"const render = <T,>(x: T) => <Panel<T> view={<Row<T> value={x} />} />;","accepted":true,"kinds":["ArrowFunction","JsxSelfClosingElement","JsxExpression"]},
+    {"name":"type-only-and-jsx-module","filename":"type-only-and-jsx-module.tsx","source":"import type { Shape } from \"model\"; export type { Shape }; export const icon = <Icon<Shape> value={value as Shape} />;","accepted":true,"kinds":["ImportDeclaration","ExportDeclaration","JsxSelfClosingElement","AsExpression"]},
+    {"name":"tsx-no-angle-assertion","filename":"tsx-no-angle-assertion.tsx","source":"const value = <T>other;\nconst tail = 1;","accepted":false,"kinds":["JsxElement","JsxOpeningElement"]},
+    {"name":"tsx-single-unconstrained-generic","filename":"tsx-single-unconstrained-generic.tsx","source":"const id = <T>(value: T) => value;\nconst tail = 1;","accepted":false,"kinds":["JsxElement","JsxOpeningElement"]},
+    {"name":"tsx-missing-jsx-brace","filename":"tsx-missing-jsx-brace.tsx","source":"const view = <Item<T>>{value as T</Item>;\nconst tail = 1;","accepted":false,"kinds":["JsxElement","AsExpression","VariableStatement"]}
+  ]
+}

@@ -32,10 +32,11 @@ priv struct Engine {
 }
 
 ///|
-fn Engine::name_store(self : Engine) -> NameStore {
+fn Engine::name_store(self : Engine) -> NameStore raise Halt {
   match self.names {
     Some(store) => store
     None => {
+      self.reserve_storage(1)
       let store = NameStore::new()
       self.names = Some(store)
       self.current_path = 0
@@ -60,7 +61,7 @@ fn Engine::stop(
   end : Int32,
 ) -> Unit raise Halt {
   let status = match code {
-    WorkLimit | DepthLimit | CaptureLimit => Limited
+    WorkLimit | DepthLimit | CaptureLimit | ScratchLimit => Limited
     _ => Invalid
   }
   raise Stop(status, code, self.span(start, end))
@@ -78,7 +79,31 @@ fn Engine::charge(self : Engine, amount : Int32) -> Unit raise Halt {
 }
 
 ///|
+fn Engine::storage_room(
+  self : Engine,
+  amount : Int32,
+  names_live : Int32,
+) -> Unit raise Halt {
+  if amount < 0 ||
+    amount > self.budget.max_scratch - self.budget.depth - names_live {
+    self.stop(ScratchLimit, self.cursor, self.cursor)
+  }
+}
+
+///|
+fn Engine::reserve_storage(self : Engine, amount : Int32) -> Unit raise Halt {
+  self.storage_room(
+    amount,
+    match self.names {
+      Some(store) => store.storage_size()
+      None => 0
+    },
+  )
+}
+
+///|
 fn Engine::enter(self : Engine) -> Unit raise Halt {
+  self.reserve_storage(1)
   self.budget = self.budget.enter() catch {
     @regexpbudget.BudgetStop::DepthLimit => {
       self.stop(DepthLimit, self.cursor, self.cursor)
@@ -133,6 +158,13 @@ fn Engine::read(self : Engine) -> Int32 raise Halt {
     return value
   }
   let start = self.cursor
+  if start < self.raw.length() {
+    let byte = self.raw[start]
+    if byte < b'\x80' {
+      self.cursor = start + 1
+      return byte.to_int()
+    }
+  }
   let rune = @source.decode_rune(self.raw, start)
   if !rune.valid {
     self.stop(InvalidUtf8, start, start + (self.raw.length() - start).min(1))
@@ -157,23 +189,29 @@ fn Engine::prepass(self : Engine) -> Unit raise Halt {
   for offset = 0; offset < self.raw.length(); {
     self.cursor = offset
     self.charge(1)
-    let rune = @source.decode_rune(self.raw, offset)
-    if !rune.valid {
-      self.stop(InvalidUtf8, offset, offset + 1)
-    }
-    if self.input.mode() == Legacy && rune.code > 0xffffU {
-      self.charge(1)
+    let byte = self.raw[offset]
+    let (code, width) = if byte < b'\x80' {
+      (byte.to_uint(), 1)
+    } else {
+      let rune = @source.decode_rune(self.raw, offset)
+      if !rune.valid {
+        self.stop(InvalidUtf8, offset, offset + 1)
+      }
+      if rune.code > 0xffffU && self.input.mode() == Legacy {
+        self.charge(1)
+      }
+      (rune.code, rune.width)
     }
     if escaped {
       escaped = false
-    } else if rune.code == 92U {
+    } else if code == 92U {
       escaped = true
-    } else if rune.code == 91U &&
+    } else if code == 91U &&
       (class_depth == 0 || self.input.mode() == UnicodeSets) {
       class_depth += 1
-    } else if rune.code == 93U && class_depth > 0 {
+    } else if code == 93U && class_depth > 0 {
       class_depth -= 1
-    } else if rune.code == 40U && class_depth == 0 {
+    } else if code == 40U && class_depth == 0 {
       let next = self.ascii_at(offset + 1)
       let named = next == 63 &&
         self.ascii_at(offset + 2) == 60 &&
@@ -194,7 +232,7 @@ fn Engine::prepass(self : Engine) -> Unit raise Halt {
         self.has_names = self.has_names || named
       }
     }
-    continue offset + rune.width
+    continue offset + width
   }
   self.cursor = 0
 }

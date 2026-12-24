@@ -93,7 +93,7 @@ test "resource budgets and unsupported languages return structural failures" {
   assert_true(
     work.diagnostics().any(diagnostic => diagnostic.code == WorkBudgetExceeded),
   )
-  let unsupported = @parser.parse(source, lang=TypeScript)
+  let unsupported = @parser.parse(source, lang=Tsx, declaration_file=true)
   assert_eq(unsupported.diagnostics()[0].code, UnsupportedLanguage)
   limited.tree.validate()
   work.tree.validate()

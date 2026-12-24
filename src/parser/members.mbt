@@ -128,11 +128,12 @@ fn Context::computed_member(
 
 ///|
 /// Consume postfix links; wrap one continuous optional extent at the boundary.
-fn Context::suffix(
+fn Context::suffix_with_types(
   self : Context,
   initial : Parsed,
   calls : Bool,
-) -> Parsed raise {
+  class_heritage~ : Bool = false,
+) -> (Parsed, ExpressionTypeArguments?) raise {
   let mut value = initial
   let mut chain = false
   for ;; {
@@ -154,12 +155,21 @@ fn Context::suffix(
       }
       LeftBracket => self.computed_member(value, false)
       LeftParen if calls => self.call_link(value, false)
+      LogicalNot if self.lang.is_typescript() && !self.current.newline_before() => {
+        if (value.facts & FACT_PRIVATE_NAME) != 0U {
+          self.error(InvalidPrivateName, { start: value.start, end: value.end, })
+        }
+        self.non_null_assertion(value)
+      }
       QuestionDot if calls => {
         self.advance()
         chain = true
         match self.current.kind {
           LeftParen => self.call_link(value, true)
           LeftBracket => self.computed_member(value, true)
+          LessThan | ShiftLeft if self.lang.is_typescript() &&
+            self.try_expression_type_arguments() is Some(types) =>
+            self.call_link(value, true, types~)
           _ => {
             if !self.current.kind.is_identifier_name() &&
               self.current.kind != PrivateIdentifier {
@@ -175,36 +185,63 @@ fn Context::suffix(
         }
         self.tagged_template(value)
       }
+      LessThan | ShiftLeft if self.lang.is_typescript() &&
+        !(self.lang == Tsx && self.jsx_close_prefix()) &&
+        self.try_expression_type_arguments(class_heritage~) is Some(types) => {
+        if (value.facts & FACT_PRIVATE_NAME) != 0U {
+          self.error(InvalidPrivateName, { start: value.start, end: value.end, })
+        }
+        match self.current.kind {
+          LeftParen if calls => self.call_link(value, false, types~)
+          TemplateHead | NoSubstitutionTemplate => {
+            if chain {
+              self.error(InvalidOptionalChain, self.current.span)
+            }
+            self.tagged_template(value, types~)
+          }
+          Dot | LeftBracket | LogicalNot => self.instantiate(value, types)
+          _ if !calls => return (value, Some(types))
+          _ => self.instantiate(value, types)
+        }
+      }
       _ => break
     }
   }
   if chain {
     let span : @source.Span = { start: value.start, end: value.end, }
-    {
-      id: self.builder.chain(value.id, span),
-      start: span.start,
-      end: span.end,
-      facts: FACT_CHAIN | (value.facts & FACT_PRIVATE_MEMBER),
-    }
+    (
+      {
+        id: self.builder.chain(value.id, span),
+        start: span.start,
+        end: span.end,
+        facts: FACT_CHAIN | (value.facts & FACT_PRIVATE_MEMBER),
+      },
+      None,
+    )
   } else {
-    value
+    (value, None)
   }
 }
 
 ///|
-/// MemberExpression head excludes calls and optional links in a new callee.
-fn Context::member_head(self : Context) -> Parsed raise {
-  let value = match self.current.kind {
+/// Read the first term of a member sequence.
+fn Context::member_primary(self : Context) -> Parsed raise {
+  match self.current.kind {
     KwNew if (self.current.flags & @lexer.HAS_ESCAPE) == 0U =>
       self.new_expression()
     KwImport => self.import_expression()
     _ => self.primary()
   }
-  self.suffix(value, false)
+}
+
+///|
+fn Context::suffix(self : Context, initial : Parsed) -> Parsed raise {
+  let (value, _) = self.suffix_with_types(initial, true)
+  value
 }
 
 ///|
 /// Complete the LeftHandSideExpression before unary/update/infix productions.
 fn Context::left_hand_side(self : Context) -> Parsed raise {
-  self.suffix(self.member_head(), true)
+  self.suffix(self.member_primary())
 }

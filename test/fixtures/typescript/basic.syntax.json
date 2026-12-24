@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "cases": [
+    { "name": "keyword-annotations", "source": "let a: any, b: unknown, c: never, d: void, e: undefined, f: null, g: boolean, h: number, i: bigint, j: string, k: symbol, l: object;", "accepted": true, "kinds": ["AnyKeyword", "UnknownKeyword", "NeverKeyword", "VoidKeyword", "UndefinedKeyword", "NullKeyword", "BooleanKeyword", "NumberKeyword", "BigIntKeyword", "StringKeyword", "SymbolKeyword", "ObjectKeyword"] },
+    { "name": "qualified-nested-unicode", "source": "// Ω 😀\nconst model: pkg.Box<Ω, pkg.Inner<Π>> = make<Π>();", "accepted": true, "kinds": ["TypeReference", "QualifiedName", "CallExpression"] },
+    { "name": "union-intersection-arrays", "source": "let x: (A | B) & C; let y: readonly (A | B)[];", "accepted": true, "kinds": ["UnionType", "IntersectionType", "ParenthesizedType", "ArrayType", "TypeOperator"] },
+    { "name": "tuple-members", "source": "let value: [head: string, tail?: number, ...more: boolean[]];", "accepted": true, "kinds": ["TupleType", "NamedTupleMember", "QuestionToken", "DotDotDotToken"] },
+    { "name": "structural-type-members", "source": "let obj: { readonly kind: 'ok'; value?: number; map<T>(x: T): T; };", "accepted": true, "kinds": ["TypeLiteral", "PropertySignature", "MethodSignature", "TypeParameter", "LiteralType"] },
+    { "name": "callable-types", "source": "let map: <T>(input: T, ...tail: T[]) => T; let build: new (value: number) => Box;", "accepted": true, "kinds": ["FunctionType", "ConstructorType", "TypeParameter", "ArrayType"] },
+    { "name": "literal-types", "source": "let value: -1 | 0n | 'ok' | true | null;", "accepted": true, "kinds": ["LiteralType", "PrefixUnaryExpression", "BigIntLiteral", "StringLiteral", "TrueKeyword", "NullKeyword"] },
+    { "name": "function-generic-defaults", "source": "function id<T extends Model = Model, U = { value: T }>(value: T, other: U): T { return value; }", "accepted": true, "kinds": ["FunctionDeclaration", "TypeParameter", "TypeLiteral", "ReturnStatement"] },
+    { "name": "arrow-annotations-and-generic", "source": "const plain = (item: Model): Model => item; const ident = <T,>(item: T): T => item;", "accepted": true, "kinds": ["ArrowFunction", "TypeParameter", "TypeReference"] },
+    { "name": "assertion-kinds", "source": "const x = value as Model; const y = value satisfies Model; const z = (<Model>value);", "accepted": true, "kinds": ["AsExpression", "SatisfiesExpression", "TypeAssertionExpression"] },
+    { "name": "nonnull-and-optional-type-arguments", "source": "const v = value!.field; const out = factory?.<Model>(v);", "accepted": true, "kinds": ["NonNullExpression", "PropertyAccessExpression", "CallExpression", "QuestionDotToken"] },
+    { "name": "instantiation-expression", "source": "const builder = factory<pkg.Model>; const box = new Builder<Model>(value);", "accepted": true, "kinds": ["ExpressionWithTypeArguments", "NewExpression", "TypeReference"] },
+    { "name": "relational-versus-type-arguments", "source": "const compare = a < b > c; const call = factory<Model>(c);", "accepted": true, "kinds": ["BinaryExpression", "CallExpression", "TypeReference"] },
+    { "name": "type-queries-operators", "source": "let q: typeof source; let key: keyof Model; let token: unique symbol;", "accepted": true, "kinds": ["TypeQuery", "TypeOperator", "TypeReference", "SymbolKeyword"] },
+    { "name": "this-and-type-predicate", "source": "function assertModel(this: Model, {x}: {x: number}, ...rest: number[]): asserts this is Model {}", "accepted": true, "kinds": ["ThisType", "TypePredicate", "Parameter", "ObjectBindingPattern", "TypeLiteral"] },
+    { "name": "plain-js-in-ts", "source": "function id(value) { return value; } const v = id(1);", "accepted": true, "kinds": ["FunctionDeclaration", "CallExpression"] },
+    { "name": "missing-annotation", "source": "let value: = item;\nlet next: number;", "accepted": false, "kinds": ["NumberKeyword"] },
+    { "name": "unclosed-type-arguments", "source": "let value: Box<Item;\nconst next = 1;", "accepted": false, "kinds": ["TypeReference"] },
+    { "name": "missing-constraint", "source": "function invalid<T extends>(arg: T) {}", "accepted": false, "kinds": ["TypeParameter"] },
+    { "name": "missing-as-type", "source": "const result = value as;", "accepted": false, "kinds": ["AsExpression"] },
+    { "name": "missing-satisfies-type", "source": "const result = value satisfies;", "accepted": false, "kinds": ["SatisfiesExpression"] },
+    { "name": "missing-arrow-return-type", "source": "const fn = <T,>(x: T): => x;\nconst next: Model = x;", "accepted": false, "kinds": ["TypeReference"] },
+    { "name": "missing-generic-call-argument", "source": "const result = make<Left,,Right>(source);", "accepted": false, "kinds": [] },
+    { "name": "missing-angle-asserted-expression", "source": "const result = <Model>;\nconst follow = 2;", "accepted": false, "kinds": ["TypeAssertionExpression"] }
+  ]
+}

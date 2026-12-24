@@ -1,2 +1,4 @@
-lexer.tokens.tsv / lexer.flags.tsv 固定词法定义，ast.operators.tsv 固定 50 个 JS AST operator 位置与旧 IDs，对应 .mbtx 工具验证来源、完整拼写、绑定力与生成合同，详细设计见 docs/LEXER.md 和 docs/PARSER.md。
+# 生成表的输入
+
+`lexer.tokens.tsv` 和 `lexer.flags.tsv` 定义词法种类与标志。`ast.operators.tsv` 定义 AST 运算符编号和绑定力。`jsx.entities.tsv` 定义 JSX 实体。`regexp.properties.json` 定义正则表达式 Unicode 属性。源码仓库的 `tools` 目录提供对应生成器。
 

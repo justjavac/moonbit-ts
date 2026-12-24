@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "justjavac/ts/diagnostics"
 
 import {
@@ -8,7 +8,7 @@ import {
 }
 
 // Values
-pub const SCHEMA_VERSION : UInt32 = 27
+pub const SCHEMA_VERSION : UInt32 = 29
 
 // Errors
 
@@ -25,6 +25,8 @@ pub(all) enum Code {
   UnsupportedLanguage
   NodeBudgetExceeded
   WorkBudgetExceeded
+  ScratchBudgetExceeded
+  OutputBudgetExceeded
   InvalidAst
   InvalidIdentifier
   InvalidIdentifierEscape

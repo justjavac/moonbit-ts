@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "cases": [
+    { "name": "type-alias-generic-unicode", "source": "// 😀\r\ntype Résultat<T extends keyof Models = keyof Models> = Models[T];\r\nlet out: Résultat;", "accepted": true, "kinds": ["TypeAliasDeclaration", "TypeParameter", "IndexedAccessType"] },
+    { "name": "interface-heritage-and-signatures", "source": "interface Box<T> extends model.Base<T>, Iterable<T> { readonly key?: string; read<U>(input: U): T; [index: number]: T }", "accepted": true, "kinds": ["InterfaceDeclaration", "HeritageClause", "ExpressionWithTypeArguments", "PropertySignature", "MethodSignature", "IndexSignature"] },
+    { "name": "module-declaration-wrappers", "source": "export type Key = keyof Shape; export interface Shape { size: number } export default interface Result extends Shape {}", "accepted": true, "kinds": ["TypeAliasDeclaration", "InterfaceDeclaration", "ExportKeyword", "DefaultKeyword"] },
+    { "name": "block-and-contextual-type-names", "source": "{ type Local = number; interface Shape {} let value: Local; }\nlet type = 1; type = type + 1; type: { break type; }", "accepted": true, "kinds": ["TypeAliasDeclaration", "InterfaceDeclaration", "BinaryExpression", "LabeledStatement"] },
+    { "name": "alias-asi-and-runtime-tail", "source": "type Alias = string\nconst value: Alias = 'hello';\n(value).length;", "accepted": true, "kinds": ["TypeAliasDeclaration", "VariableStatement", "ExpressionStatement"] },
+    { "name": "interface-member-flags-and-utf8", "source": "interface Ω { read(): Promise<Ω>; '你好'?: string; [Symbol.iterator](): Iterator<Ω> }\nconst result = 1;", "accepted": true, "kinds": ["InterfaceDeclaration", "ComputedPropertyName", "QuestionToken", "VariableStatement"] },
+    { "name": "missing-alias-type", "source": "type Broken = ;\nlet tail: number;", "accepted": false, "kinds": ["TypeAliasDeclaration", "VariableStatement"] },
+    { "name": "missing-interface-close", "source": "interface Broken { name: string\nlet tail: number;", "accepted": false, "kinds": ["InterfaceDeclaration", "VariableStatement"] }
+  ]
+}

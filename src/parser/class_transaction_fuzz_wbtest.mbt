@@ -23,6 +23,7 @@ test "mutated class heritage member recovery and nested covers rewind every part
             let context : Context = {
               ..statement_context(bytes, source_type~, max_depth=32),
               preserve_parens,
+              max_scratch: 1_000_000,
               max_steps: 8000,
             }
             let prefix = context.scratch[0]

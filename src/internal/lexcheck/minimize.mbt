@@ -30,8 +30,8 @@ pub fn minimize(
     while start < bytes.length() && attempts < max_attempts {
       let end = Int32::min(start + width, bytes.length())
       let buffer = @buffer.Buffer()
-      buffer.write_bytes(bytes[:start])
-      buffer.write_bytes(bytes[end:])
+      buffer.write_bytesview(bytes[:start])
+      buffer.write_bytesview(bytes[end:])
       let candidate = buffer.to_bytes()
       attempts += 1
       if fails(candidate) {

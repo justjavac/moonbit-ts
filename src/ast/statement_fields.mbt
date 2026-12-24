@@ -11,7 +11,16 @@ pub fn NodeKind::is_statement_list_item(self : NodeKind) -> Bool {
     | Block
     | FunctionDeclaration
     | ClassDeclaration
+    | TypedClassDeclaration
+    | TypeAliasDeclaration
+    | InterfaceDeclaration
+    | FunctionSignature
+    | AmbientDeclaration
+    | EnumDeclaration
+    | NamespaceDeclaration
     | ImportDeclaration
+    | ImportEqualsDeclaration
+    | ExportEqualsDeclaration
     | ExportNamedDeclaration
     | ExportDefaultDeclaration
     | ExportAllDeclaration

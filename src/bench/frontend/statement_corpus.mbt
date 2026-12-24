@@ -10,9 +10,11 @@ pub fn statement_corpus(groups : Int32) -> Bytes? {
     return None
   }
   let buffer = @buffer.Buffer(capacity=groups * 96)
-  buffer.write_bytes(b"// moonbit-ts P2-02.01 statement framework corpus v1\n")
+  buffer.write_bytesview(
+    b"// moonbit-ts P2-02.01 statement framework corpus v1\n",
+  )
   for _ in 0..<groups {
-    buffer.write_bytes(
+    buffer.write_bytesview(
       b"/* statements */{\n;\n{}\n{a\nb;}\na\n++b;\n{c(d);}\n/r/.test(e);\n}\n",
     )
   }

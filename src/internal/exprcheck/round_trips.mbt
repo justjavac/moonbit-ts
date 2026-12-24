@@ -130,6 +130,7 @@ fn same_semantic_node(
       assert_eq(delegate_a, delegate_b)
     }
     (VariableDeclarator(_, x), VariableDeclarator(_, y))
+    | (TypedVariableDeclarator(_, _, x), TypedVariableDeclarator(_, _, y))
     | (ReturnStatement(x), ReturnStatement(y))
     | (ImportExpression(_, x), ImportExpression(_, y))
     | (IfStatement(_, _, x), IfStatement(_, _, y))
@@ -188,7 +189,41 @@ fn same_semantic_node(
       }
     }
     (ExportDefaultDeclaration(_), ExportDefaultDeclaration(_))
+    | (ExportEqualsDeclaration(_), ExportEqualsDeclaration(_))
+    | (ImportEqualsDeclaration(_, _), ImportEqualsDeclaration(_, _))
+    | (ExternalModuleReference(_), ExternalModuleReference(_))
+    | (QualifiedTypeName(_, _), QualifiedTypeName(_, _))
+    | (AsExpression(_, _), AsExpression(_, _))
+    | (SatisfiesExpression(_, _), SatisfiesExpression(_, _))
+    | (NonNullExpression(_), NonNullExpression(_))
     | (ExportSpecifier(_, _), ExportSpecifier(_, _)) => ()
+    (KeywordType(a), KeywordType(b)) => assert_eq(a, b)
+    (TypeReference(_, a), TypeReference(_, b)) =>
+      assert_eq(a.length(), b.length())
+    (TypeParameter(_, a, x), TypeParameter(_, b, y))
+    | (TypedParameter(_, a, x), TypedParameter(_, b, y)) => {
+      same_optional(a, b)
+      same_optional(x, y)
+    }
+    (JsxElement(_, attrs_a, close_a), JsxElement(_, attrs_b, close_b)) => {
+      assert_eq(attrs_a.length(), attrs_b.length())
+      same_optional(close_a, close_b)
+    }
+    (JsxOpening(name_a, attrs_a), JsxOpening(name_b, attrs_b)) => {
+      same_optional(name_a, name_b)
+      assert_eq(attrs_a.length(), attrs_b.length())
+      assert_eq(
+        a.jsx_type_arguments(left).map(types => types.length()),
+        b.jsx_type_arguments(right).map(types => types.length()),
+      )
+    }
+    (JsxClosing(a), JsxClosing(b))
+    | (JsxExpression(a), JsxExpression(b))
+    | (JsxAttribute(_, a), JsxAttribute(_, b)) => same_optional(a, b)
+    (JsxQualifiedName(_, _), JsxQualifiedName(_, _))
+    | (JsxSpreadAttribute(_), JsxSpreadAttribute(_)) => ()
+    (JsxText, JsxText) | (JsxString, JsxString) =>
+      assert_eq(a.raw_text(left), b.raw_text(right))
     (ParenthesizedExpression(_), ParenthesizedExpression(_))
     | (ExpressionStatement(_), ExpressionStatement(_))
     | (Block(_), Block(_))
@@ -222,7 +257,7 @@ fn same_semantic_node(
     | (RestElement(_), RestElement(_))
     | (AssignmentPattern(_, _), AssignmentPattern(_, _))
     | (AwaitExpression(_), AwaitExpression(_)) => ()
-    _ => fail("unregistered semantic round-trip payload")
+    _ => fail("unregistered semantic round-trip payload: \{Repr(a.kind(left))}")
   }
   assert_eq(a.child_count(left), b.child_count(right))
   for index in 0..<a.child_count(left) {
@@ -245,8 +280,6 @@ pub fn verify_round_trip(
   before : @parser.ParseResult,
   after : @parser.ParseResult,
 ) -> Unit raise {
-  assert_eq(@ast.SCHEMA_VERSION, 20U)
-  assert_eq(@ast.NODE_KIND_COUNT, 81)
   assert_false(before.has_errors())
   assert_false(after.has_errors())
   before.tree.validate()

@@ -26,6 +26,7 @@ test "whole class stage raw mutations rewind private tables frames covers and sc
                 ..statement_context(bytes, source_type~, max_depth=32),
                 preserve_parens,
                 resource_management,
+                max_scratch: 1_000_000,
                 max_steps: 16000,
               }
               let prefix = context.scratch[0]

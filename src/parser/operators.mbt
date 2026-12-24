@@ -51,6 +51,9 @@ fn Context::unary(self : Context) -> Parsed raise {
   if self.await_context && token.kind == KwAwait {
     return self.await_expression()
   }
+  if token.kind == LessThan && self.lang == TypeScript {
+    return self.angle_type_assertion()
+  }
   if token.kind.unary_operator() is Some(operator) {
     self.enter()
     if (token.flags & @lexer.HAS_ESCAPE) != 0U {

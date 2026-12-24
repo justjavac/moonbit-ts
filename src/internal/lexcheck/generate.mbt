@@ -33,7 +33,7 @@ pub fn generated_fixture(
   let mut length = 0
   for chunk in 0..<chunks {
     if chunk > 0 {
-      buffer.write_bytes(b"\n")
+      buffer.write_bytesview(b"\n")
       length += 1
     }
     let prefix = random.choose(6)
@@ -56,7 +56,7 @@ pub fn generated_fixture(
         span: { start: length + 1, end: length + 9, },
       })
     }
-    buffer.write_bytes(bytes)
+    buffer.write_bytesview(bytes)
     length += bytes.length()
     let part = pool[random.choose(pool.length())]
     for i, item in part.expected[:part.expected.length() - 1] {
@@ -83,10 +83,10 @@ pub fn generated_fixture(
         },
       })
     }
-    buffer.write_bytes(part.bytes)
+    buffer.write_bytesview(part.bytes)
     length += part.bytes.length()
   }
-  buffer.write_bytes(b"\n")
+  buffer.write_bytesview(b"\n")
   fixture(
     "generated-\{seed}-\{index}",
     buffer.to_bytes(),
@@ -111,33 +111,33 @@ pub fn mutated_bytes(seed : UInt32, index : Int32) -> Bytes {
   let position = random.choose(original.length() + 1)
   match operation {
     0 => {
-      buffer.write_bytes(original[:position])
+      buffer.write_bytesview(original[:position])
       if position < original.length() {
-        buffer.write_bytes(original[position + 1:])
+        buffer.write_bytesview(original[position + 1:])
       }
     }
     1 => {
-      buffer.write_bytes(original[:position])
+      buffer.write_bytesview(original[:position])
       buffer.write_byte(random.choose(256).to_byte())
-      buffer.write_bytes(original[position:])
+      buffer.write_bytesview(original[position:])
     }
     2 => {
-      buffer.write_bytes(original[:position])
+      buffer.write_bytesview(original[:position])
       if position < original.length() {
         buffer.write_byte(
           (original[position].to_int() ^ (1 << random.choose(8))).to_byte(),
         )
-        buffer.write_bytes(original[position + 1:])
+        buffer.write_bytesview(original[position + 1:])
       }
     }
-    3 => buffer.write_bytes(original[:position])
+    3 => buffer.write_bytesview(original[:position])
     4 => {
       let specials = b"/\\`'\"<>\r\n\x00\xff{}$&;"
-      buffer.write_bytes(original[:position])
+      buffer.write_bytesview(original[:position])
       for _ in 0..<random.choose(65) {
         buffer.write_byte(specials[random.choose(specials.length())])
       }
-      buffer.write_bytes(original[position:])
+      buffer.write_bytesview(original[position:])
     }
     _ =>
       for _ in 0..<random.choose(129) {
@@ -149,9 +149,9 @@ pub fn mutated_bytes(seed : UInt32, index : Int32) -> Bytes {
     return mutated
   }
   let extended = @buffer.Buffer()
-  extended.write_bytes(
+  extended.write_bytesview(
     Bytes::from_array(FixedArray::make(1024 + random.choose(32) * 16, b'a')[:]),
   )
-  extended.write_bytes(mutated)
+  extended.write_bytesview(mutated)
   extended.to_bytes()
 }

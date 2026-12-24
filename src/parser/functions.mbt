@@ -4,6 +4,7 @@
 priv struct FormalParameters {
   nodes : @ast.IndexRange
   simple : Bool
+  end : Int32
 }
 
 ///|
@@ -15,13 +16,42 @@ const FACT_PARAMETER_NON_SIMPLE : UInt32 = 16777216U
 
 ///|
 /// Parse one default, pattern or final rest using the shared binding grammar.
-fn Context::formal_parameter(self : Context) -> Parsed raise {
+fn Context::formal_parameter(self : Context, typed : Bool) -> Parsed raise {
   let token = self.current
+  if typed && token.kind == KwThis {
+    self.advance()
+    let binding = self.builder.identifier(token.span, role=Name)
+    let annotation = self.optional_type_annotation()
+    let mut flags = @ast.THIS_PARAMETER
+    let end = if annotation is Some(annotation) {
+      flags = flags | (self.builder.flags(annotation) & @ast.RECOVERED)
+      self.builder.span(annotation).end
+    } else {
+      token.span.end
+    }
+    let start = token.span.start
+    let id = self.builder.typed_parameter(
+      binding,
+      annotation,
+      None,
+      { start, end, },
+      flags~,
+    )
+    return { id, start, end, facts: 0U, }
+  }
   let rest = token.kind == Ellipsis
   if rest {
     self.advance()
   }
-  let binding = self.binding_element()
+  let binding = if typed {
+    let target = self.binding_pattern()
+    if self.current.kind is (Colon | QuestionMark) {
+      return self.typed_parameter(token, target, rest)
+    }
+    self.binding_default(target)
+  } else {
+    self.binding_element()
+  }
   if !rest {
     return {
       ..binding,
@@ -55,18 +85,30 @@ fn Context::formal_parameter(self : Context) -> Parsed raise {
 
 ///|
 /// Store source-ordered parameters and retain only their actual BoundNames.
-fn Context::formal_parameters(self : Context) -> FormalParameters raise {
+fn Context::formal_parameters(
+  self : Context,
+  typed~ : Bool = false,
+  parameter_properties~ : Bool = false,
+) -> FormalParameters raise {
   let base = self.scratch.length()
+  let mut end = self.current.span.start
   if !self.expect(LeftParen, "'('") {
-    return { nodes: self.list(base), simple: true, }
+    return { nodes: self.list(base), simple: true, end, }
   }
   let mut simple = true
   for ;; {
     if self.current.kind is (RightParen | Eof) {
       break
     }
+    let first = self.current
+    let modifiers = if typed && parameter_properties {
+      self.parameter_property_modifiers()
+    } else {
+      0U
+    }
     let name_token = self.current
-    let parameter = self.formal_parameter()
+    let parameter = self.formal_parameter(typed)
+    end = parameter.end
     simple = simple && (parameter.facts & FACT_PARAMETER_NON_SIMPLE) == 0U
     let direct_name = (parameter.facts & FACT_PARAMETER_REST) == 0U &&
       (
@@ -77,13 +119,35 @@ fn Context::formal_parameters(self : Context) -> FormalParameters raise {
           self.builder.kind(target) == Identifier
         )
       )
-    if direct_name {
+    if typed && name_token.kind == KwThis {
+      // The erased receiver is not a runtime binding.
+      ()
+    } else if direct_name {
       self.charge(1)
-      self.parameter_scratch.push(name_token)
+      self.scratch_push(self.parameter_scratch, name_token)
     } else {
       self.collect_parameter_names(parameter.id)
     }
-    self.scratch.push(parameter.id)
+    let id = if modifiers != 0U {
+      let span : @source.Span = { start: first.span.start, end: parameter.end, }
+      let invalid = (parameter.facts & FACT_PARAMETER_REST) != 0U ||
+        !self.parameter_property_binding(parameter.id)
+      if invalid {
+        self.diagnostics.push(
+          @diagnostics.Diagnostic(InvalidParameter, span, parameters=[
+            Text("a parameter property requires a named binding"),
+          ]),
+        )
+      }
+      self.builder.parameter_property(
+        parameter.id,
+        span,
+        flags=modifiers | (if invalid { @ast.RECOVERED } else { 0U }),
+      )
+    } else {
+      parameter.id
+    }
+    self.scratch_push(self.scratch, id)
     if self.current.kind != Comma {
       break
     }
@@ -95,11 +159,15 @@ fn Context::formal_parameters(self : Context) -> FormalParameters raise {
       )
       self.builder.recover_node(parameter.id)
     }
+    end = self.current.span.end
     self.advance()
   }
   let nodes = self.list(base)
-  ignore(self.expect(RightParen, "')'"))
-  { nodes, simple, }
+  let close = self.current.span
+  if self.expect(RightParen, "')'") {
+    end = close.end
+  }
+  { nodes, simple, end, }
 }
 
 ///|
@@ -110,7 +178,7 @@ fn Context::async_function_prefix(self : Context) -> Bool raise ParseStop {
     return false
   }
   self.charge(1)
-  let next = self.scanner.peek()
+  let next = self.lookahead()
   next.kind == KwFunction &&
   !next.newline_before() &&
   (next.flags & @lexer.HAS_ESCAPE) == 0U
@@ -123,9 +191,12 @@ fn Context::function(
   declaration~ : Bool = true,
   is_async~ : Bool = false,
   default_export~ : Bool = false,
+  ambient~ : Bool = false,
+  allow_signature~ : Bool = true,
 ) -> Parsed raise {
   self.enter()
   let token = self.current
+  let diagnostic_base = self.diagnostics.length()
   let frame = self.save_frame()
   let label_length = self.labels.length()
   let parameter_base = self.parameter_scratch.length()
@@ -163,8 +234,59 @@ fn Context::function(
   self.loops = 0
   self.switches = 0
   self.label_base = label_length
-  let parameters = self.formal_parameters()
+  let typed = self.lang.is_typescript()
+  let type_parameters = if typed { self.type_parameters() } else { None }
+  let parameters = self.formal_parameters(typed~)
   self.in_parameters = false
+  let return_type = if typed { self.optional_return_type() } else { None }
+  let flags = (if is_async { @ast.ASYNC } else { 0U }) |
+    (if is_generator { @ast.GENERATOR } else { 0U })
+  if typed &&
+    declaration &&
+    allow_signature &&
+    self.current.kind != LeftBrace &&
+    (
+      ambient ||
+      self.current.kind is (Semicolon | Eof | RightBrace) ||
+      self.current.newline_before()
+    ) {
+    let end = self.semicolon(
+      match return_type {
+        Some(annotation) => self.builder.span(annotation).end
+        None => parameters.end
+      },
+    )
+    self.validate_parameter_names(parameter_base, duplicates=true)
+    self.validate_signature_parameters(parameters.nodes)
+    if is_generator {
+      self.error(UnexpectedToken, token.span)
+    }
+    self.parameter_scratch.truncate(parameter_base)
+    self.restore_frame(frame)
+    self.labels.truncate(label_length)
+    self.scratch.truncate(scratch_base)
+    self.quasi_scratch.truncate(quasi_base)
+    let span : @source.Span = { start: token.span.start, end, }
+    let flags = flags |
+      (if self.diagnostics.length() != diagnostic_base {
+        @ast.RECOVERED
+      } else {
+        0U
+      })
+    let id = self.builder.function_signature(
+      name,
+      parameters.nodes,
+      span,
+      type_parameters?,
+      return_type?,
+      flags~,
+    )
+    self.leave()
+    return { id, start: span.start, end, facts: 0U, }
+  }
+  if ambient {
+    self.error(UnexpectedToken, self.current.span)
+  }
   let body = self.function_body()
   if self.strict && name is Some(name) && self.builder.kind(name) == Identifier {
     self.strict_binding_name(name_token)
@@ -176,14 +298,15 @@ fn Context::function(
   self.scratch.truncate(scratch_base)
   self.quasi_scratch.truncate(quasi_base)
   let span : @source.Span = { start: token.span.start, end: body.end, }
-  let flags = (if is_async { @ast.ASYNC } else { 0U }) |
-    (if is_generator { @ast.GENERATOR } else { 0U })
+  let flags = if ambient { flags | @ast.RECOVERED } else { flags }
   let id = if declaration {
     self.builder.function_declaration(
       name,
       parameters.nodes,
       body.id,
       span,
+      type_parameters?,
+      return_type?,
       flags~,
     )
   } else {
@@ -192,6 +315,8 @@ fn Context::function(
       parameters.nodes,
       body.id,
       span,
+      type_parameters?,
+      return_type?,
       flags~,
     )
   }

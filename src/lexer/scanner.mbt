@@ -15,6 +15,7 @@ pub struct Scanner {
   priv bytes : BytesView
   priv collect_comments : Bool
   priv collect_tokens : Bool
+  priv simple_tokens : Bool
   priv html_comments : Bool
   priv diagnostics : Array[@diagnostics.Diagnostic]
   priv comments : Array[Comment]
@@ -35,6 +36,7 @@ pub struct Scanner {
   priv mut last_line_start : Bool
   priv mut active_checkpoints : Array[CheckpointMark]?
   priv mut checkpoint_nonce : UInt64
+  priv mut scanned_work : UInt64
   priv max_checkpoints : Int32
   priv bulk_policy : BulkPolicy
   priv mut simd_bytes : FixedArray[Byte]?
@@ -62,6 +64,7 @@ pub fn Scanner::Scanner(
     bytes: source.bytes(),
     collect_comments: comments == Collect,
     collect_tokens: tokens,
+    simple_tokens: comments is Skip && bulk is Scalar && source.length() >= 1024,
     html_comments,
     diagnostics: [],
     comments: Array(
@@ -90,6 +93,7 @@ pub fn Scanner::Scanner(
     last_line_start: true,
     active_checkpoints: None,
     checkpoint_nonce: 0UL,
+    scanned_work: 0UL,
     max_checkpoints,
     bulk_policy: bulk,
     simd_bytes: None,
@@ -103,6 +107,34 @@ pub fn Scanner::position(self : Scanner) -> Int32 {
     self.peek_position
   } else {
     self.cursor
+  }
+}
+
+///|
+/// Return cumulative bytes consumed by actual scans, including trivia and rescans.
+///
+/// Cached peek/next and EOF reuse add zero. Checkpoint rewind restores the
+/// logical cursor and tables while this monotonic work counter survives.
+/// The UInt64 counter saturates at its maximum rather than wrapping.
+pub fn Scanner::scanned_bytes(self : Scanner) -> UInt64 {
+  self.scanned_work
+}
+
+///|
+fn Scanner::scan_raw(self : Scanner, goal : LexicalGoal) -> Token {
+  let start = self.cursor
+  let token = self.scan_token(goal)
+  self.count_scanned(self.cursor - start)
+  token
+}
+
+///|
+fn Scanner::count_scanned(self : Scanner, bytes : Int32) -> Unit {
+  let amount = bytes.to_uint64()
+  if self.scanned_work > 0xffffffffffffffffUL - amount {
+    self.scanned_work = 0xffffffffffffffffUL
+  } else {
+    self.scanned_work += amount
   }
 }
 
@@ -207,7 +239,13 @@ fn Scanner::trivia(self : Scanner, script : Bool) -> Bool {
       self.cursor = if use_bulk {
         self.ascii_end(Whitespace, self.cursor + 1)
       } else {
-        self.cursor + 1
+        // Already classified this byte as horizontal whitespace.
+        for cursor = self.cursor + 1; cursor < length &&
+           self.bytes.unsafe_get(cursor) == byte; {
+          continue cursor + 1
+        } nobreak {
+          cursor
+        }
       }
       continue
     }
@@ -277,7 +315,7 @@ fn Scanner::trivia(self : Scanner, script : Bool) -> Bool {
           self.cursor = if use_bulk {
             self.ascii_end(LineComment, self.cursor + 1)
           } else {
-            self.cursor + 1
+            comment_ascii_end(self.bytes, self.cursor + 1, block=false)
           }
         }
       }
@@ -312,13 +350,12 @@ fn Scanner::trivia(self : Scanner, script : Bool) -> Bool {
           }
           self.cursor += rune.width
         } else {
-          self.cursor = if !use_bulk ||
-            byte == b'*' ||
-            byte == b'\r' ||
-            byte == b'\n' {
+          self.cursor = if byte == b'*' || byte == b'\r' || byte == b'\n' {
             self.cursor + 1
-          } else {
+          } else if use_bulk {
             self.ascii_end(BlockComment, self.cursor + 1)
+          } else {
+            comment_ascii_end(self.bytes, self.cursor + 1, block=true)
           }
         }
       }
@@ -397,55 +434,61 @@ fn Scanner::scan_at(
           matched.kind
         }
       }
-    } else if byte == b'`' ||
-      (byte == b'}' && (goal == TemplateTail || goal == RegExpOrTemplateTail)) {
-      let template = self.template(byte == b'}')
-      flags = flags | template.flags
-      if template.closed && template.invalid_utf8 < 0 {
-        template.kind
-      } else {
-        Unknown
-      }
-    } else if byte == b'/' && (goal == RegExp || goal == RegExpOrTemplateTail) {
-      let regexp = self.regexp()
-      flags = flags | regexp.flags
-      if regexp.closed &&
-        !regexp.invalid_body &&
-        !regexp.invalid_flags &&
-        regexp.invalid_utf8 < 0 {
-        RegExpLiteral
-      } else {
-        Unknown
-      }
-    } else if (byte >= b'0' && byte <= b'9') ||
-      (
-        byte == b'.' &&
-        length - self.cursor >= 2 &&
-        self.bytes[self.cursor + 1] >= b'0' &&
-        self.bytes[self.cursor + 1] <= b'9'
-      ) {
-      let number = self.number()
-      flags = flags | number.flags
-      number.kind
-    } else if identifier_byte(byte) || byte == b'\\' || byte == b'#' {
-      let name = self.identifier(private=byte == b'#')
-      flags = flags | name.flags
-      name.kind
-    } else if byte == b'"' || byte == b'\'' {
-      let string = self.string()
-      flags = flags | string.flags
-      string.kind
-    } else if byte >= b'\x80' {
-      let name = self.identifier(private=false)
-      flags = flags | name.flags
-      name.kind
     } else {
-      let matched = punctuator(self.bytes, self.cursor)
-      self.cursor += matched.length
-      if matched.kind == Unknown {
-        self.error(UnsupportedSyntax, start, self.cursor)
+      match byte {
+        b'`' | b'}' if byte == b'`' ||
+          goal is (TemplateTail | RegExpOrTemplateTail) => {
+          let template = self.template(byte == b'}')
+          flags = flags | template.flags
+          if template.closed && template.invalid_utf8 < 0 {
+            template.kind
+          } else {
+            Unknown
+          }
+        }
+        b'/' if goal is (RegExp | RegExpOrTemplateTail) => {
+          let regexp = self.regexp()
+          flags = flags | regexp.flags
+          if regexp.closed &&
+            !regexp.invalid_body &&
+            !regexp.invalid_flags &&
+            regexp.invalid_utf8 < 0 {
+            RegExpLiteral
+          } else {
+            Unknown
+          }
+        }
+        b'0'..<=b'9' | b'.' if byte != b'.' ||
+          (length - start >= 2 && self.bytes[start + 1] is (b'0'..<=b'9')) => {
+          let number = self.number()
+          flags = flags | number.flags
+          number.kind
+        }
+        b'a'..<=b'z'
+        | b'A'..<=b'Z'
+        | b'_'
+        | b'$'
+        | b'\\'
+        | b'#'
+        | b'\x80'..<=b'\xff' => {
+          let name = self.identifier(private=byte == b'#')
+          flags = flags | name.flags
+          name.kind
+        }
+        b'"' | b'\'' => {
+          let string = self.string()
+          flags = flags | string.flags
+          string.kind
+        }
+        _ => {
+          let matched = punctuator(self.bytes, start)
+          self.cursor += matched.length
+          if matched.kind is Unknown {
+            self.error(UnsupportedSyntax, start, self.cursor)
+          }
+          matched.kind
+        }
       }
-      matched.kind
     }
   }
   let token : Token = { kind, flags, span: { start, end: self.cursor, }, }
@@ -464,10 +507,17 @@ fn Scanner::scan_at(
 
 ///|
 /// Scan trivia once and save the current token's table bases for contextual rescan.
-fn Scanner::scan_raw(self : Scanner, goal : LexicalGoal) -> Token {
+fn Scanner::scan_token(self : Scanner, goal : LexicalGoal) -> Token {
   if self.emitted_eof {
     let end = self.bytes.length()
     return { kind: Eof, flags: self.eof_flags, span: { start: end, end, }, }
+  }
+  if self.simple_tokens && goal is Div && self.try_simple_token() {
+    if self.collect_tokens {
+      self.last_tokens = self.tokens.length()
+      self.tokens.push(self.peek_token)
+    }
+    return self.peek_token
   }
   self.last_start = self.cursor
   self.last_comments = self.comments.length()
@@ -497,6 +547,7 @@ fn Scanner::rescan(self : Scanner, token : Token, goal : LexicalGoal) -> Bool {
     self.cursor != token.span.end {
     return false
   }
+  let scanned_start = if replay { self.last_start } else { token.span.start }
   self.tokens.truncate(self.last_tokens)
   self.emitted_eof = false
   self.eof_flags = 0U
@@ -528,6 +579,7 @@ fn Scanner::rescan(self : Scanner, token : Token, goal : LexicalGoal) -> Bool {
   self.diagnostics.release_unused(placeholder=rescan_placeholder)
   self.last_goal = goal
   ignore(self.scan_at(self.cursor, flags, goal))
+  self.count_scanned(self.cursor - scanned_start)
   true
 }
 

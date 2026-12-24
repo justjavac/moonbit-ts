@@ -149,6 +149,7 @@ fn Tree::validate_import(self : Tree, id : NodeId) -> Unit raise AstError {
         let phase = self.import_phase(id)
         if phase != Evaluate &&
           (
+            (self.flags(id) & TYPE_ONLY_MODULE) != 0U ||
             specifiers.length() != 1 ||
             self.kind(self.list_at(specifiers, 0)) !=
             (if phase == Source {

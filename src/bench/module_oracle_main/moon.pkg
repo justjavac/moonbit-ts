@@ -2,7 +2,6 @@ import {
   "justjavac/ts",
   "justjavac/ts/internal/exprcheck",
   "justjavac/ts/internal/modulemodel",
-  "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/core/env",
   "moonbitlang/core/json",

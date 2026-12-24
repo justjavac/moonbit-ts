@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "import_type_roles": true,
+  "cases": [
+    {
+      "name": "chained-indexed-array-unicode",
+      "source": "// 😀\nlet v: Ω['key'][number][];",
+      "accepted": true,
+      "kinds": ["IndexedAccessType", "ArrayType", "LiteralType", "TypeReference"]
+    },
+    {
+      "name": "indexed-binding-power",
+      "source": "let v: A | B[keyof T] & C; let w: (T extends U ? X : Y)[K];",
+      "accepted": true,
+      "kinds": ["UnionType", "IntersectionType", "TypeOperator", "IndexedAccessType", "ParenthesizedType", "ConditionalType"]
+    },
+    {
+      "name": "indexed-access-stops-at-newline",
+      "source": "let v: T\n['value'].map(fn);",
+      "accepted": true,
+      "kinds": ["TypeReference", "ArrayLiteralExpression", "CallExpression"]
+    },
+    {
+      "name": "right-associated-conditionals",
+      "source": "let v: T extends A | B ? X : Y extends C ? D : E;",
+      "accepted": true,
+      "kinds": ["ConditionalType", "UnionType", "TypeReference"]
+    },
+    {
+      "name": "infer-with-constraint-inside-generic",
+      "source": "let v: Box<T> extends Promise<infer U extends B> ? U : never;",
+      "accepted": true,
+      "kinds": ["ConditionalType", "InferType", "TypeParameter", "NeverKeyword"]
+    },
+    {
+      "name": "infer-conditional-ambiguity",
+      "source": "let v: infer U extends V ? U : never; let w: T extends infer U extends V ? U : never;",
+      "accepted": true,
+      "kinds": ["ConditionalType", "InferType", "TypeParameter"]
+    },
+    {
+      "name": "mapped-rename-readonly-optional",
+      "source": "let v: { readonly [K in keyof Ω as Name<K>]?: Ω[K] };",
+      "accepted": true,
+      "kinds": ["MappedType", "ReadonlyKeyword", "QuestionToken", "IndexedAccessType"]
+    },
+    {
+      "name": "mapped-signed-modifiers",
+      "source": "let x: { -readonly [K in keyof T]-?: T[K] }; let y: { +readonly [K in Keys]+?: T[K]; };",
+      "accepted": true,
+      "kinds": ["MappedType", "MinusToken", "PlusToken", "TypeParameter"]
+    },
+    {
+      "name": "index-signature-is-not-a-mapping",
+      "source": "let v: { [key: string]: number; [Symbol.iterator](): Iterator<T>; };",
+      "accepted": true,
+      "kinds": ["TypeLiteral", "IndexSignature", "ComputedPropertyName"]
+    },
+    {
+      "name": "template-substitutions-and-conditional",
+      "source": "let v: `head${Ω['value']}${T extends Q ? X : Y}tail`;",
+      "accepted": true,
+      "kinds": ["TemplateLiteralType", "TemplateLiteralTypeSpan", "IndexedAccessType", "ConditionalType"]
+    },
+    {
+      "name": "nested-template-and-raw-escape",
+      "source": "let v: `line\\n${`inner${T}`}tail`;",
+      "accepted": true,
+      "kinds": ["TemplateLiteralType", "TemplateLiteralTypeSpan", "TemplateHead", "TemplateTail"]
+    },
+    {
+      "name": "import-type-qualified-arguments",
+      "source": "let x: import('pkg').A.B<V>; let y: import(name).Foo;",
+      "accepted": true,
+      "kinds": ["ImportType", "QualifiedName", "LiteralType", "TypeReference"]
+    },
+    {
+      "name": "typeof-import-with-attributes",
+      "source": "let x: typeof import('pkg', { with: { 'resolution-mode': 'import' } }).value;",
+      "accepted": true,
+      "kinds": ["ImportType", "StringLiteral"]
+    },
+    {
+      "name": "missing-conditional-colon-and-branch",
+      "source": "let x: T extends U ? A; let tail: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["ConditionalType", "VariableStatement"]
+    },
+    {
+      "name": "missing-index-and-close",
+      "source": "let x: T[; let tail: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["TypeReference", "VariableStatement"]
+    },
+    {
+      "name": "missing-index-close-after-type",
+      "source": "let x: T[K; let tail: number;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["IndexedAccessType", "VariableStatement"]
+    },
+    {
+      "name": "missing-mapped-name-type",
+      "source": "let x: { [K in keyof T as ]: U };",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["MappedType", "TypeParameter"]
+    },
+    {
+      "name": "missing-template-hole-type",
+      "source": "let x: `a${}b`;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["TemplateLiteralType", "TemplateLiteralTypeSpan"]
+    },
+    {
+      "name": "missing-import-type-argument",
+      "source": "let x: import().A;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["ImportType", "VariableStatement"]
+    }
+  ]
+}

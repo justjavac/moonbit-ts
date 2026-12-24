@@ -28,6 +28,7 @@ test "ordinary function flavors allocate duplicate slots only when locally requi
             let bytes = @utf8.encode(text.to_string())
             let context : Context = {
               ..statement_context(bytes, source_type~),
+              max_scratch: 1_000_000,
               max_steps: 100000,
             }
             let state = context.save_state()

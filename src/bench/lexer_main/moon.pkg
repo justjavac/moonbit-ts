@@ -2,7 +2,6 @@ import {
   "justjavac/ts/bench/lexer",
   "justjavac/ts/bench/support",
   "justjavac/ts/lexer" @native,
-  "moonbitlang/async",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
 }

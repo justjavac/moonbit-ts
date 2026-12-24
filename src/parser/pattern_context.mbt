@@ -20,7 +20,7 @@ fn Context::remember_group(
   self : Context,
   id : @ast.NodeId,
   span : @source.Span,
-) -> Unit {
+) -> Unit raise ParseStop {
   if self.preserve_parens {
     return
   }
@@ -28,7 +28,7 @@ fn Context::remember_group(
   if last >= 0 && self.groups[last].id == id {
     self.groups[last] = { id, span, }
   } else {
-    self.groups.push({ id, span, })
+    self.scratch_push(self.groups, { id, span, })
   }
 }
 

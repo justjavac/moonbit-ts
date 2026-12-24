@@ -1,0 +1,36 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/ts/bench/budgets"
+
+import {
+  "justjavac/ts/diagnostics",
+  "justjavac/ts/parser",
+  "justjavac/ts/source",
+}
+
+// Values
+pub fn fixture(String, Int32) -> Fixture raise
+
+// Errors
+
+// Types and methods
+pub(all) struct Fixture {
+  name : String
+  scale : Int32
+  source : @source.SourceText
+  limits : Limits
+  code : @diagnostics.Code
+}
+pub fn Fixture::consume(Self, @parser.ParseResult) -> UInt64
+pub fn Fixture::parse(Self, Bool) -> @parser.ParseResult
+
+pub(all) struct Limits {
+  nodes : Int32
+  extras : Int32
+  scratch : Int32
+  work : Int32
+  depth : Int32
+}
+
+// Type aliases
+
+// Traits

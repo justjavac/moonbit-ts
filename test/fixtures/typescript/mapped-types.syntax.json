@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "name": "mapped-rename-and-value-optional",
+      "source": "let x: { [K in Keys as Alias<K>]? }; let y: { [K in Keys] };",
+      "accepted": true,
+      "kinds": ["MappedType", "QuestionToken", "TypeParameter"]
+    },
+    {
+      "name": "mapped-with-syntax-members",
+      "source": "let x: { [K in Keys]: Value<K>; extra?: string; [p: string]: number; };",
+      "accepted": true,
+      "kinds": ["MappedType", "TypeParameter", "PropertySignature", "IndexSignature"]
+    },
+    {
+      "name": "mapped-unicode-and-signed-modifiers",
+      "source": "let x: {\r\n+readonly [Ω in (Base extends A ? B : C) as Name<Ω>]-?: Z[Ω]\n};",
+      "accepted": true,
+      "kinds": ["MappedType", "ConditionalType", "IndexedAccessType", "PlusToken", "MinusToken"]
+    },
+    {
+      "name": "readonly-index-and-property",
+      "source": "let x: { readonly [key: string]: number; readonly: boolean; [Symbol.iterator](): Iterator<T>; };",
+      "accepted": true,
+      "kinds": ["TypeLiteral", "IndexSignature", "PropertySignature", "ComputedPropertyName"]
+    },
+    {
+      "name": "nested-mapped-key-and-value",
+      "source": "let x: { [K in keyof { [P in Keys]: Value<P> }]: { [L in K]: Value<L> } };",
+      "accepted": true,
+      "kinds": ["MappedType", "TypeOperator", "TypeReference"]
+    },
+    {
+      "name": "missing-mapped-close-bracket",
+      "source": "let x: { [K in Keys: string }; let tail: boolean;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["MappedType", "TypeParameter", "VariableStatement"]
+    },
+    {
+      "name": "missing-question-after-modifier",
+      "source": "let x: { [K in Keys]+: V }; let tail: boolean;",
+      "accepted": false,
+      "compare_from": 1,
+      "kinds": ["MappedType", "PlusToken", "VariableStatement"]
+    }
+  ]
+}

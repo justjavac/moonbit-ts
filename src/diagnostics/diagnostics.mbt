@@ -1,6 +1,6 @@
 ///|
 /// Version of the structured native diagnostics schema.
-pub const SCHEMA_VERSION : UInt32 = 27U
+pub const SCHEMA_VERSION : UInt32 = 29U
 
 ///|
 /// Diagnostic categories with stable IDs, separate from upstream TS codes.
@@ -16,6 +16,8 @@ pub(all) enum Code {
   UnsupportedLanguage
   NodeBudgetExceeded
   WorkBudgetExceeded
+  ScratchBudgetExceeded
+  OutputBudgetExceeded
   InvalidAst
   InvalidIdentifier
   InvalidIdentifierEscape
@@ -97,6 +99,8 @@ pub fn Code::id(self : Code) -> UInt32 {
     UnsupportedLanguage => 1008U
     NodeBudgetExceeded => 2001U
     WorkBudgetExceeded => 2002U
+    ScratchBudgetExceeded => 2003U
+    OutputBudgetExceeded => 2004U
     InvalidAst => 3001U
     InvalidIdentifier => 1009U
     InvalidIdentifierEscape => 1010U
@@ -195,6 +199,10 @@ pub struct Diagnostic {
 }
 
 ///|
+/// Share empty parameter storage across diagnostics without arguments.
+let empty_parameters : Array[Parameter] = []
+
+///|
 /// Create a structural diagnostic; source ownership belongs to the parse result.
 pub fn Diagnostic::Diagnostic(
   code : Code,
@@ -202,7 +210,12 @@ pub fn Diagnostic::Diagnostic(
   severity~ : Severity = Error,
   parameters~ : ArrayView[Parameter] = [],
 ) -> Diagnostic {
-  { code, span, severity, parameters: parameters.to_owned(), }
+  let parameters = if parameters.is_empty() {
+    empty_parameters
+  } else {
+    parameters.to_owned()
+  }
+  { code, span, severity, parameters, }
 }
 
 ///|
@@ -298,6 +311,8 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
     UnsupportedLanguage => "Language is not supported by this prototype."
     NodeBudgetExceeded => "AST node or payload budget exceeded."
     WorkBudgetExceeded => "Parser work or nesting budget exceeded."
+    ScratchBudgetExceeded => "Parser temporary storage budget exceeded."
+    OutputBudgetExceeded => "Type erasure output byte budget exceeded."
     InvalidAst => "Invalid AST schema or node reference."
     InvalidIdentifier => "Invalid identifier spelling."
     InvalidIdentifierEscape => "Invalid Unicode escape in identifier."

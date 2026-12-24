@@ -5,15 +5,15 @@ pub fn template_corpus(groups : Int32) -> Bytes? {
     return None
   }
   let output = @buffer.Buffer(capacity=groups * 512)
-  output.write_bytes(b"// moonbit-ts P2 template corpus v1\n")
+  output.write_bytesview(b"// moonbit-ts P2 template corpus v1\n")
   for _ in 0..<groups {
-    output.write_bytes(
+    output.write_bytesview(
       b"/*group*/{const t=`plain\\uD800\xe4\xb8\xad${a+b}tail${({x:[y,,]}).x[0]}`;",
     )
-    output.write_bytes(
+    output.write_bytesview(
       b"tag`\\x${`inner${f(a)}`}end`;factory()`head${/x/.test(s)}tail`(a);",
     )
-    output.write_bytes(b"new tag`n${a}`(b);(root?.tag)`g${a}`;}\n")
+    output.write_bytesview(b"new tag`n${a}`(b);(root?.tag)`g${a}`;}\n")
   }
   Some(output.to_bytes())
 }

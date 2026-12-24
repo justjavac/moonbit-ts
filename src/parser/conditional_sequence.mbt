@@ -4,11 +4,12 @@ fn Context::conditional(
   self : Context,
   condition : Parsed,
   allow_in~ : Bool,
+  jsx_slot~ : Bool = false,
 ) -> Parsed raise {
   self.advance()
-  let consequent = self.expression(2)
+  let consequent = self.expression(2, jsx_slot~)
   ignore(self.expect(Colon, "':'"))
-  let alternate = self.expression(2, allow_in~)
+  let alternate = self.expression(2, allow_in~, jsx_slot~)
   let span : @source.Span = { start: condition.start, end: alternate.end, }
   {
     id: self.builder.conditional(
@@ -29,14 +30,15 @@ fn Context::sequence(
   self : Context,
   first : Parsed,
   allow_in~ : Bool,
+  jsx_slot~ : Bool = false,
 ) -> Parsed raise {
   let base = self.scratch.length()
-  self.scratch.push(first.id)
+  self.scratch_push(self.scratch, first.id)
   let mut end = first.end
   for ;; {
     self.advance()
-    let value = self.expression(2, allow_in~)
-    self.scratch.push(value.id)
+    let value = self.expression(2, allow_in~, jsx_slot~)
+    self.scratch_push(self.scratch, value.id)
     end = value.end
     if self.current.kind != Comma {
       break

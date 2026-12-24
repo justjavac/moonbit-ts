@@ -40,6 +40,12 @@ pub fn Tree::source_type(self : Tree) -> SourceType raise AstError {
 }
 
 ///|
+/// Read the declaration-file mode from the Program's flags.
+pub fn Tree::is_declaration_file(self : Tree) -> Bool raise AstError {
+  (self.flags(self.root) & DECLARATION_FILE) != 0U
+}
+
+///|
 /// Read the number of actual nodes, excluding unused reserved capacity.
 pub fn Tree::node_count(self : Tree) -> Int32 {
   self.hot.length()
@@ -200,7 +206,22 @@ fn project_data(
         optional_node(node.p1),
         NodeId(node.p2),
       )
-    FunctionDeclaration | FunctionExpression | ArrowFunctionExpression => {
+    TypedClassDeclaration | TypedClassExpression =>
+      project_typed_class(kind, node, extras)
+    TypedPropertyDefinition => {
+      let flags = node.kind_flags >> 16
+      TypedPropertyDefinition(
+        NodeId(node.p0),
+        optional_node(node.p1),
+        optional_node(node.p2),
+        (flags & CLASS_COMPUTED) != 0U,
+        (flags & CLASS_STATIC) != 0U,
+      )
+    }
+    FunctionDeclaration
+    | FunctionExpression
+    | ArrowFunctionExpression
+    | FunctionSignature => {
       let first = node.p0.reinterpret_as_int()
       if first < 0 || first > extras.length() || 8 > extras.length() - first {
         raise AstError::InvalidPayload
@@ -214,6 +235,12 @@ fn project_data(
       )
       let return_type = optional_node(extras[first + 4])
       let body = NodeId(extras[first + 3])
+      if kind == FunctionSignature {
+        if body.raw() != NULL_NODE {
+          raise InvalidPayload
+        }
+        return NodeData::FunctionSignature(name, types, parameters, return_type)
+      }
       if kind == FunctionDeclaration {
         NodeData::FunctionDeclaration(
           name, types, parameters, return_type, body,
@@ -235,11 +262,56 @@ fn project_data(
     }
     ReturnStatement => NodeData::ReturnStatement(optional_node(node.p0))
     EmptyStatement => NodeData::EmptyStatement
+    AmbientDeclaration => NodeData::AmbientDeclaration(NodeId(node.p0))
+    ParameterProperty => NodeData::ParameterProperty(NodeId(node.p0))
+    EnumDeclaration =>
+      NodeData::EnumDeclaration(
+        NodeId(node.p0),
+        payload_range(extras, node.p1, node.p2),
+      )
+    EnumMember => NodeData::EnumMember(NodeId(node.p0), optional_node(node.p1))
+    NamespaceDeclaration =>
+      NodeData::NamespaceDeclaration(
+        namespace_form(node.p2),
+        NodeId(node.p0),
+        optional_node(node.p1),
+      )
+    NamespaceBody =>
+      NodeData::NamespaceBody(payload_range(extras, node.p0, node.p1))
+    ImportEqualsDeclaration =>
+      NodeData::ImportEqualsDeclaration(NodeId(node.p0), NodeId(node.p1))
+    ExternalModuleReference =>
+      NodeData::ExternalModuleReference(NodeId(node.p0))
+    ExportEqualsDeclaration =>
+      NodeData::ExportEqualsDeclaration(NodeId(node.p0))
+    JsxElement => {
+      let range = payload_range(extras, node.p2, 2U)
+      let items = payload_range(
+        extras,
+        extras[range.start()],
+        extras[range.start() + 1],
+      )
+      NodeData::JsxElement(NodeId(node.p0), items, optional_node(node.p1))
+    }
+    JsxOpening =>
+      NodeData::JsxOpening(
+        optional_node(node.p0),
+        invocation_values(extras, node),
+      )
+    JsxClosing => NodeData::JsxClosing(optional_node(node.p0))
+    JsxQualifiedName =>
+      NodeData::JsxQualifiedName(NodeId(node.p0), NodeId(node.p1))
+    JsxAttribute =>
+      NodeData::JsxAttribute(NodeId(node.p0), optional_node(node.p1))
+    JsxSpreadAttribute => NodeData::JsxSpreadAttribute(NodeId(node.p0))
+    JsxExpression => NodeData::JsxExpression(optional_node(node.p0))
+    JsxText => NodeData::JsxText
+    JsxString => NodeData::JsxString
     ErrorNode => NodeData::ErrorNode
     CallExpression =>
       NodeData::CallExpression(
         NodeId(node.p0),
-        payload_range(extras, node.p1, node.p2),
+        invocation_values(extras, node),
         ((node.kind_flags >> 16) & OPTIONAL_CALL) != 0U,
       )
     kind if kind
@@ -271,6 +343,45 @@ fn project_data(
       | ExportDefaultDeclaration
       | ExportAllDeclaration
       | ExportSpecifier) => project_export(extras, kind, node)
+    TypedVariableDeclarator
+    | KeywordType
+    | TypeReference
+    | QualifiedTypeName
+    | LiteralType
+    | ParenthesizedType
+    | ArrayType
+    | UnionType
+    | IntersectionType
+    | TypeOperator
+    | TypeParameter
+    | TypedParameter
+    | TupleType
+    | TupleElement
+    | TypeLiteral
+    | PropertySignature
+    | TypeQuery
+    | TypePredicate
+    | IndexedAccessType
+    | ConditionalType
+    | InferType
+    | MappedType => project_type_data(kind, node, extras)
+    ImportType => project_import_type(node, extras)
+    TypeAliasDeclaration | InterfaceDeclaration =>
+      project_type_declaration(kind, node, extras)
+    ImportTypeAttribute => {
+      if node.p2 != 0U {
+        raise InvalidPayload
+      }
+      NodeData::ImportTypeAttribute(NodeId(node.p0), NodeId(node.p1))
+    }
+    FunctionType
+    | ConstructorType
+    | MethodSignature
+    | CallSignature
+    | ConstructSignature
+    | IndexSignature
+    | GetSignature
+    | SetSignature => project_type_signature(kind, node, extras)
     kind => project_expression(extras, kind, node, text)
   }
 }
@@ -297,11 +408,26 @@ pub fn Tree::list_at(
 ///|
 /// Return the number of semantic children, including complex payload lists.
 pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
-  match self.data(id) {
+  self.child_count_data(id, self.data(id))
+}
+
+///|
+/// Count semantic children using the data returned by `self.data(id)`.
+pub fn Tree::child_count_data(
+  self : Tree,
+  id : NodeId,
+  data : NodeData,
+) -> Int32 raise AstError {
+  match data {
     Program(range, _, _)
     | Block(range)
     | ClassBody(range)
-    | StaticBlock(range) => range.length()
+    | StaticBlock(range)
+    | NamespaceBody(range)
+    | UnionType(range)
+    | IntersectionType(range)
+    | TupleType(range)
+    | TypeLiteral(range) => range.length()
     Identifier(_)
     | NumericLiteral(_)
     | StringLiteral(_)
@@ -313,41 +439,106 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     | ThisExpression
     | SuperExpression
     | ArrayHole
+    | KeywordType(_)
     | TemplateElement(_, _, _)
     | EmptyStatement
     | ErrorNode
-    | DebuggerStatement => 0
+    | DebuggerStatement
+    | JsxText
+    | JsxString => 0
     BinaryExpression(_, _, _)
     | LogicalExpression(_, _, _)
     | AssignmentExpression(_, _, _)
     | MemberExpression(_, _, _, _)
     | ObjectProperty(_, _, _, _, _, _)
     | MethodDefinition(_, _, _, _, _)
+    | TypedMethodDefinition(_, _, _, _, _)
     | PatternProperty(_, _, _, _)
     | AssignmentPattern(_, _)
-    | TaggedTemplateExpression(_, _)
+    | AsExpression(_, _)
+    | SatisfiesExpression(_, _)
+    | TypeAssertionExpression(_, _)
     | MetaProperty(_, _)
     | WhileStatement(_, _)
     | DoWhileStatement(_, _)
     | WithStatement(_, _)
     | LabeledStatement(_, _)
     | ImportSpecifier(_, _)
+    | ImportEqualsDeclaration(_, _)
+    | JsxQualifiedName(_, _)
     | ImportAttribute(_, _)
-    | ExportSpecifier(_, _) => 2
+    | ImportTypeAttribute(_, _)
+    | ExportSpecifier(_, _)
+    | QualifiedTypeName(_, _)
+    | IndexedAccessType(_, _) => 2
     ParenthesizedExpression(_)
     | ExpressionStatement(_)
     | UnaryExpression(_, _)
     | AwaitExpression(_)
     | UpdateExpression(_, _, _)
     | ChainExpression(_)
+    | NonNullExpression(_)
     | SpreadElement(_)
     | RestElement(_)
     | ThrowStatement(_)
     | ImportDefaultSpecifier(_)
     | ImportNamespaceSpecifier(_)
-    | ExportDefaultDeclaration(_) => 1
-    VariableDeclarator(_, value) | PropertyDefinition(_, value, _, _) =>
-      1 + (if value is Some(_) { 1 } else { 0 })
+    | LiteralType(_)
+    | ParenthesizedType(_)
+    | ArrayType(_)
+    | TypeOperator(_, _)
+    | ExportDefaultDeclaration(_)
+    | ExternalModuleReference(_)
+    | JsxSpreadAttribute(_)
+    | ExportEqualsDeclaration(_)
+    | InferType(_)
+    | AmbientDeclaration(_)
+    | ParameterProperty(_) => 1
+    VariableDeclarator(_, value)
+    | JsxAttribute(_, value)
+    | EnumMember(_, value)
+    | NamespaceDeclaration(_, _, value)
+    | PropertyDefinition(_, value, _, _)
+    | TupleElement(value, _)
+    | TypePredicate(_, value) => 1 + (if value is Some(_) { 1 } else { 0 })
+    TypedVariableDeclarator(_, _, value) =>
+      2 + (if value is Some(_) { 1 } else { 0 })
+    TypeParameter(_, first, second)
+    | TypedParameter(_, first, second)
+    | TypedPropertyDefinition(_, first, second, _, _)
+    | PropertySignature(_, first, second) =>
+      1 +
+      (if first is Some(_) { 1 } else { 0 }) +
+      (if second is Some(_) { 1 } else { 0 })
+    TypeReference(_, arguments)
+    | TypeQuery(_, arguments)
+    | InstantiationExpression(_, arguments) => 1 + arguments.length()
+    TypeAliasDeclaration(_, types, _) => 2 + types.length()
+    EnumDeclaration(_, members) => 1 + members.length()
+    JsxElement(_, children, closing) =>
+      1 + children.length() + (if closing is Some(_) { 1 } else { 0 })
+    JsxOpening(name, attrs) =>
+      attrs.length() +
+      (if name is Some(_) { 1 } else { 0 }) +
+      self.jsx_type_arguments(id).map_or(0, types => types.length())
+    JsxClosing(name) | JsxExpression(name) =>
+      if name is Some(_) {
+        1
+      } else {
+        0
+      }
+    InterfaceDeclaration(_, types, bases, _) =>
+      2 + types.length() + bases.length()
+    TypeSignature(_, name, types, parameters, result) =>
+      types.length() +
+      parameters.length() +
+      (if name is Some(_) { 1 } else { 0 }) +
+      (if result is Some(_) { 1 } else { 0 })
+    FunctionSignature(name, types, parameters, result) =>
+      types.length() +
+      parameters.length() +
+      (if name is Some(_) { 1 } else { 0 }) +
+      (if result is Some(_) { 1 } else { 0 })
     VariableStatement(_, range) => range.length()
     ReturnStatement(value)
     | BreakStatement(value)
@@ -362,8 +553,18 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
       (if finalizer is Some(_) { 1 } else { 0 })
     CatchClause(parameter, _) => 1 + (if parameter is Some(_) { 1 } else { 0 })
     CallExpression(_, arguments, _) | NewExpression(_, arguments, _) =>
-      1 + arguments.length()
+      1 +
+      arguments.length() +
+      self.expression_type_arguments(id).map_or(0, types => types.length())
+    TaggedTemplateExpression(_, _) =>
+      2 + self.expression_type_arguments(id).map_or(0, types => types.length())
     ConditionalExpression(_, _, _) => 3
+    ConditionalType(_, _, _, _) => 4
+    MappedType(_, name, value, members, _, _) =>
+      1 +
+      (if name is Some(_) { 1 } else { 0 }) +
+      (if value is Some(_) { 1 } else { 0 }) +
+      members.length()
     IfStatement(_, _, alternate) =>
       2 + (if alternate is Some(_) { 1 } else { 0 })
     ForInStatement(_, _, _) | ForOfStatement(_, _, _, _) => 3
@@ -376,9 +577,18 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
     | ArrayExpression(range)
     | ObjectExpression(range) => range.length()
     ArrayPattern(range) | ObjectPattern(range) => range.length()
-    TemplateLiteral(quasis, expressions) =>
+    TemplateLiteral(quasis, expressions)
+    | TemplateLiteralType(quasis, expressions) =>
       quasis.length() + expressions.length()
     ImportExpression(_, options) => 1 + (if options is Some(_) { 1 } else { 0 })
+    ImportType(_, attributes, qualifier, arguments) =>
+      1 +
+      arguments.length() +
+      (if qualifier is Some(_) { 1 } else { 0 }) +
+      (match attributes {
+        Absent => 0
+        Present(entries) | LegacyAssert(entries) => entries.length()
+      })
     ImportDeclaration(specifiers, _, attributes) =>
       specifiers.length() +
       1 +
@@ -416,6 +626,13 @@ pub fn Tree::child_count(self : Tree, id : NodeId) -> Int32 raise AstError {
       (if name is Some(_) { 1 } else { 0 }) +
       (if super_class is Some(_) { 1 } else { 0 }) +
       1
+    TypedClassDeclaration(name, types, super_class, interfaces, _)
+    | TypedClassExpression(name, types, super_class, interfaces, _) =>
+      (if name is Some(_) { 1 } else { 0 }) +
+      types.length() +
+      (if super_class is Some(_) { 1 } else { 0 }) +
+      interfaces.length() +
+      1
     ArrowFunctionExpression(types, parameters, return_type, _, _) =>
       types.length() +
       parameters.length() +
@@ -434,16 +651,36 @@ pub fn Tree::child_at(
   if index < 0 {
     raise AstError::InvalidRange
   }
-  match self.data(id) {
+  self.child_at_data(id, self.data(id), index)
+}
+
+///|
+/// Read a semantic child using the data returned by `self.data(id)`.
+/// The tree provides storage for side metadata and list ranges.
+pub fn Tree::child_at_data(
+  self : Tree,
+  id : NodeId,
+  data : NodeData,
+  index : Int32,
+) -> NodeId raise AstError {
+  if index < 0 {
+    raise AstError::InvalidRange
+  }
+  match data {
     Program(range, _, _)
     | Block(range)
     | ClassBody(range)
     | StaticBlock(range)
+    | NamespaceBody(range)
     | VariableStatement(_, range)
     | SequenceExpression(range)
     | ArrayExpression(range)
     | ObjectExpression(range)
     | ArrayPattern(range)
+    | UnionType(range)
+    | IntersectionType(range)
+    | TupleType(range)
+    | TypeLiteral(range)
     | ObjectPattern(range) => self.list_at(range, index)
     BinaryExpression(left, right, _)
     | AssignmentExpression(left, right, _)
@@ -451,17 +688,25 @@ pub fn Tree::child_at(
     | MemberExpression(left, right, _, _)
     | ObjectProperty(left, right, _, _, _, _)
     | MethodDefinition(left, right, _, _, _)
+    | TypedMethodDefinition(left, right, _, _, _)
     | PatternProperty(left, right, _, _)
     | AssignmentPattern(left, right)
-    | TaggedTemplateExpression(left, right)
+    | AsExpression(left, right)
+    | SatisfiesExpression(left, right)
+    | TypeAssertionExpression(right, left)
     | MetaProperty(left, right)
     | WhileStatement(left, right)
     | DoWhileStatement(left, right)
     | WithStatement(left, right)
     | LabeledStatement(left, right)
     | ImportSpecifier(left, right)
+    | ImportEqualsDeclaration(left, right)
+    | JsxQualifiedName(left, right)
     | ImportAttribute(left, right)
-    | ExportSpecifier(left, right) =>
+    | ImportTypeAttribute(left, right)
+    | ExportSpecifier(left, right)
+    | QualifiedTypeName(left, right)
+    | IndexedAccessType(left, right) =>
       match index {
         0 => left
         1 => right
@@ -473,16 +718,30 @@ pub fn Tree::child_at(
     | AwaitExpression(child)
     | UpdateExpression(child, _, _)
     | ChainExpression(child)
+    | NonNullExpression(child)
     | SpreadElement(child)
     | RestElement(child)
     | ThrowStatement(child)
-    | ExportDefaultDeclaration(child) =>
+    | LiteralType(child)
+    | ParenthesizedType(child)
+    | ArrayType(child)
+    | TypeOperator(child, _)
+    | ExportDefaultDeclaration(child)
+    | ExternalModuleReference(child)
+    | JsxSpreadAttribute(child)
+    | ExportEqualsDeclaration(child)
+    | InferType(child)
+    | AmbientDeclaration(child)
+    | ParameterProperty(child) =>
       if index == 0 {
         child
       } else {
         raise AstError::InvalidRange
       }
     VariableDeclarator(binding, value)
+    | JsxAttribute(binding, value)
+    | EnumMember(binding, value)
+    | NamespaceDeclaration(_, binding, value)
     | PropertyDefinition(binding, value, _, _) =>
       if index == 0 {
         binding
@@ -491,6 +750,112 @@ pub fn Tree::child_at(
       } else {
         raise AstError::InvalidRange
       }
+    TypedVariableDeclarator(binding, annotation, value) =>
+      if index == 0 {
+        binding
+      } else if index == 1 {
+        annotation
+      } else if index == 2 && value is Some(initializer) {
+        initializer
+      } else {
+        raise InvalidRange
+      }
+    TypeReference(name, arguments)
+    | TypeQuery(name, arguments)
+    | InstantiationExpression(name, arguments)
+    | EnumDeclaration(name, arguments) =>
+      if index == 0 {
+        name
+      } else {
+        self.list_at(arguments, index - 1)
+      }
+    JsxElement(opening, children, closing) =>
+      if index == 0 {
+        opening
+      } else if index == children.length() + 1 && closing is Some(tag) {
+        tag
+      } else {
+        self.list_at(children, index - 1)
+      }
+    JsxOpening(name, attrs) => {
+      if name is Some(name) && index == 0 {
+        return name
+      }
+      let offset = index - (if name is Some(_) { 1 } else { 0 })
+      if self.jsx_type_arguments(id) is Some(types) {
+        if offset < types.length() {
+          self.list_at(types, offset)
+        } else {
+          self.list_at(attrs, offset - types.length())
+        }
+      } else {
+        self.list_at(attrs, offset)
+      }
+    }
+    JsxClosing(name) | JsxExpression(name) =>
+      if index == 0 && name is Some(name) {
+        name
+      } else {
+        raise InvalidRange
+      }
+    TypeAliasDeclaration(name, types, value) =>
+      if index == 0 {
+        name
+      } else if index <= types.length() {
+        self.list_at(types, index - 1)
+      } else if index == types.length() + 1 {
+        value
+      } else {
+        raise InvalidRange
+      }
+    InterfaceDeclaration(name, types, bases, body) => {
+      if index == 0 {
+        return name
+      }
+      if index <= types.length() {
+        return self.list_at(types, index - 1)
+      }
+      let index = index - types.length() - 1
+      if index == bases.length() {
+        body
+      } else {
+        self.list_at(bases, index)
+      }
+    }
+    TupleElement(label, annotation) =>
+      match (label, index) {
+        (Some(label), 0) => label
+        (Some(_), 1) | (None, 0) => annotation
+        _ => raise InvalidRange
+      }
+    TypePredicate(target, annotation) =>
+      if index == 0 {
+        target
+      } else if index == 1 && annotation is Some(annotation) {
+        annotation
+      } else {
+        raise InvalidRange
+      }
+    TypeParameter(binding, first, second)
+    | TypedParameter(binding, first, second)
+    | TypedPropertyDefinition(binding, first, second, _, _)
+    | PropertySignature(binding, first, second) => {
+      if index == 0 {
+        return binding
+      }
+      let mut index = index - 1
+      if first is Some(child) {
+        if index == 0 {
+          return child
+        }
+        index -= 1
+      }
+      if index == 0 && second is Some(child) {
+        child
+      } else {
+        raise InvalidRange
+      }
+    }
     ReturnStatement(value)
     | BreakStatement(value)
     | ContinueStatement(value)
@@ -500,6 +865,28 @@ pub fn Tree::child_at(
       } else {
         raise AstError::InvalidRange
       }
+    TypeSignature(_, name, types, parameters, result)
+    | FunctionSignature(name, types, parameters, result) => {
+      let mut index = index
+      if name is Some(name) {
+        if index == 0 {
+          return name
+        }
+        index -= 1
+      }
+      if index < types.length() {
+        return self.list_at(types, index)
+      }
+      index -= types.length()
+      if index < parameters.length() {
+        return self.list_at(parameters, index)
+      }
+      if index == parameters.length() && result is Some(result) {
+        result
+      } else {
+        raise InvalidRange
+      }
+    }
     SwitchStatement(discriminant, cases) =>
       if index == 0 {
         discriminant
@@ -552,8 +939,29 @@ pub fn Tree::child_at(
       if index == 0 {
         callee
       } else {
-        self.list_at(arguments, index - 1)
+        let types = self.expression_type_arguments(id)
+        if types is Some(types) && index <= types.length() {
+          return self.list_at(types, index - 1)
+        }
+        self.list_at(
+          arguments,
+          index - 1 - types.map_or(0, types => types.length()),
+        )
       }
+    TaggedTemplateExpression(tag, quasi) => {
+      if index == 0 {
+        return tag
+      }
+      let types = self.expression_type_arguments(id)
+      if types is Some(types) && index <= types.length() {
+        return self.list_at(types, index - 1)
+      }
+      if index == 1 + types.map_or(0, types => types.length()) {
+        quasi
+      } else {
+        raise InvalidRange
+      }
+    }
     FunctionDeclaration(name, types, parameters, return_type, body)
     | FunctionExpression(name, types, parameters, return_type, body) => {
       let mut index = index
@@ -604,6 +1012,33 @@ pub fn Tree::child_at(
         raise InvalidRange
       }
     }
+    TypedClassDeclaration(name, types, super_class, interfaces, body)
+    | TypedClassExpression(name, types, super_class, interfaces, body) => {
+      let mut index = index
+      if name is Some(name) {
+        if index == 0 {
+          return name
+        }
+        index -= 1
+      }
+      if index < types.length() {
+        return self.list_at(types, index)
+      }
+      index -= types.length()
+      if super_class is Some(super_class) {
+        if index == 0 {
+          return super_class
+        }
+        index -= 1
+      }
+      if index < interfaces.length() {
+        return self.list_at(interfaces, index)
+      }
+      if index != interfaces.length() {
+        raise InvalidRange
+      }
+      body
+    }
     ArrowFunctionExpression(types, parameters, return_type, body, _) => {
       let mut index = index
       if index < types.length() {
@@ -635,6 +1070,33 @@ pub fn Tree::child_at(
         2 => alternate
         _ => raise InvalidRange
       }
+    ConditionalType(check, constraint, consequent, alternate) =>
+      match index {
+        0 => check
+        1 => constraint
+        2 => consequent
+        3 => alternate
+        _ => raise InvalidRange
+      }
+    MappedType(parameter, name, value, members, _, _) => {
+      if index == 0 {
+        return parameter
+      }
+      let mut index = index - 1
+      if name is Some(name) {
+        if index == 0 {
+          return name
+        }
+        index -= 1
+      }
+      if value is Some(value) {
+        if index == 0 {
+          return value
+        }
+        index -= 1
+      }
+      self.list_at(members, index)
+    }
     IfStatement(condition, consequent, alternate) =>
       if index == 0 {
         condition
@@ -671,7 +1133,8 @@ pub fn Tree::child_at(
         raise InvalidRange
       }
     }
-    TemplateLiteral(quasis, expressions) =>
+    TemplateLiteral(quasis, expressions)
+    | TemplateLiteralType(quasis, expressions) =>
       if index >= quasis.length() + expressions.length() {
         raise InvalidRange
       } else if index % 2 == 0 {
@@ -687,6 +1150,25 @@ pub fn Tree::child_at(
       } else {
         raise InvalidRange
       }
+    ImportType(argument, attributes, qualifier, arguments) => {
+      if index == 0 {
+        return argument
+      }
+      let mut index = index - 1
+      if attributes is (Present(entries) | LegacyAssert(entries)) {
+        if index < entries.length() {
+          return self.list_at(entries, index)
+        }
+        index -= entries.length()
+      }
+      if qualifier is Some(qualifier) {
+        if index == 0 {
+          return qualifier
+        }
+        index -= 1
+      }
+      self.list_at(arguments, index)
+    }
     ImportDeclaration(specifiers, source, attributes) =>
       if index < specifiers.length() {
         self.list_at(specifiers, index)
@@ -698,7 +1180,7 @@ pub fn Tree::child_at(
         raise InvalidRange
       }
     ExportNamedDeclaration(_, _, _, _) | ExportAllDeclaration(_, _, _) =>
-      self.export_child(id, index)
+      self.export_child(data, index)
     ImportDefaultSpecifier(binding) | ImportNamespaceSpecifier(binding) =>
       if index == 0 {
         binding
@@ -716,25 +1198,42 @@ pub fn Tree::child_at(
     | ThisExpression
     | SuperExpression
     | ArrayHole
+    | KeywordType(_)
     | TemplateElement(_, _, _)
     | EmptyStatement
     | ErrorNode
-    | DebuggerStatement => raise AstError::InvalidRange
+    | DebuggerStatement
+    | JsxText
+    | JsxString => raise AstError::InvalidRange
   }
 }
 
 ///|
 /// Read raw token/literal text through the retained source without copying it.
 pub fn Tree::raw_text(self : Tree, id : NodeId) -> BytesView raise AstError {
-  let span = match self.data(id) {
-    Identifier(span)
-    | NumericLiteral(span)
-    | StringLiteral(span)
-    | BigIntLiteral(span)
-    | PrivateIdentifier(span)
-    | TemplateElement(span, _, _) => span
-    RegExpLiteral(_, _) | BooleanLiteral(_) | NullLiteral => self.span(id)
-    _ => raise AstError::InvalidPayload
+  let node = self.record(id)
+  let span : @source.Span = match NodeKind::from_id(node.kind_flags & 0xffffU) {
+    Some(
+      Identifier
+      | NumericLiteral
+      | StringLiteral
+      | BigIntLiteral
+      | PrivateIdentifier,
+    ) =>
+      {
+        start: node.p0.reinterpret_as_int(),
+        end: node.p1.reinterpret_as_int(),
+      }
+    Some(JsxText | JsxString) => self.spans[id.raw().reinterpret_as_int()]
+    _ =>
+      match project_data(node, self.extras) {
+        TemplateElement(span, _, _) => span
+        RegExpLiteral(_, _)
+        | BooleanLiteral(_)
+        | NullLiteral
+        | KeywordType(_) => self.spans[id.raw().reinterpret_as_int()]
+        _ => raise AstError::InvalidPayload
+      }
   }
   match self.source.slice(span) {
     Some(bytes) => bytes
@@ -778,6 +1277,12 @@ pub fn Tree::validate(self : Tree) -> Unit raise AstError {
           raise AstError::InvalidSpan(raw)
         }
       FunctionDeclaration(_, _, _, _, _) | FunctionExpression(_, _, _, _, _) => {
+        let first = self.hot[index].p0.reinterpret_as_int()
+        if self.extras[first + 7] != 0U {
+          raise AstError::InvalidPayload
+        }
+      }
+      FunctionSignature(_, _, _, _) => {
         let first = self.hot[index].p0.reinterpret_as_int()
         if self.extras[first + 7] != 0U {
           raise AstError::InvalidPayload

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "cases": [
+    { "name": "keyword-annotations", "source": "let a:any,b:unknown,c:never,d:void,e:undefined,f:null,g:boolean,h:number,i:bigint,j:string,k:symbol,l:object,m:this;", "accepted": true, "kinds": ["NumberKeyword", "LiteralType", "ThisType"] },
+    { "name": "unicode-qualified-name", "source": "// 😀\nconst n: number.Ω.default = input;", "accepted": true, "kinds": ["TypeReference", "QualifiedName"] },
+    { "name": "qualified-escaped-keyword", "source": "let n: \\u0061ny.Ω;", "accepted": true, "kinds": ["TypeReference", "QualifiedName"] },
+    { "name": "qualified-after-line-break", "source": "let n: Model.\nΩ;", "accepted": true, "kinds": ["TypeReference", "QualifiedName"] },
+    { "name": "reference-name-context", "source": "let def: default; let x: await.Model; export {};", "accepted": true, "kinds": ["TypeReference", "QualifiedName"] },
+    { "name": "destructured-and-exported", "source": "export const {name}: schema.Models.Profile = input; let [head]: Item = values;", "accepted": true, "kinds": ["ObjectBindingPattern", "ArrayBindingPattern", "QualifiedName"] },
+    { "name": "for-headers", "source": "for (let i: number = 0; i < 2; i++) { use(i); } for (const v: Model of input) { use(v); }", "accepted": true, "kinds": ["ForStatement", "ForOfStatement"] },
+    { "name": "missing-annotation-before-initializer", "source": "let value: = item;\nlet next: number;", "accepted": false, "kinds": ["NumberKeyword"], "compare_from": 1 },
+    { "name": "missing-qualified-right-name", "source": "let value: model.\nlet next: number;", "accepted": false, "kinds": ["QualifiedName", "NumberKeyword"], "compare_from": 1 },
+    { "name": "escaped-primitive-keyword", "source": "let bad: str\\u0069ng;\nlet next: number;", "accepted": false, "kinds": ["StringKeyword", "NumberKeyword"], "compare_from": 1 }
+  ]
+}

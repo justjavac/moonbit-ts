@@ -197,6 +197,9 @@ fn Engine::grammar(self : Engine) -> Unit raise Halt {
 /// Limited with successful work preserved. Named groups/references and modifiers
 /// and exact Unicode property aliases are checked, including v nested classes,
 /// string properties, q disjunctions and MayContainStrings early errors.
+/// max_scratch bounds logical active frames and live name/partition/scalar/map
+/// entries. Its native maximum/default is 268435455; parser callers pass their
+/// remaining shared scratch limit. Empty buffers and allocator capacity are separate.
 ///
 /// ```mbt check
 /// test {
@@ -224,8 +227,14 @@ pub fn validate(
   max_work~ : Int32,
   max_depth~ : Int32,
   max_captures~ : Int32,
+  max_scratch~ : Int32 = 0x0fffffff,
 ) -> RegExpValidation raise RegExpInputError {
-  let budget = @regexpbudget.Budget::new(max_work, max_depth, max_captures) catch {
+  let budget = @regexpbudget.Budget::new(
+    max_work,
+    max_depth,
+    max_captures,
+    max_scratch~,
+  ) catch {
     _ => raise RegExpInputError::InvalidLimits
   }
   let engine : Engine = {

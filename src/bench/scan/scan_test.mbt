@@ -38,7 +38,7 @@ test "all 256 bytes at all 16 lanes agree with scalar classifications" {
             expected = expected | (1 << i)
           }
         }
-        assert_eq(@scan.mask(class, @v128.v128_load(bytes, 0)), expected)
+        assert_eq(@scan.mask(class, @simd.v128_load(bytes, 0)), expected)
         assert_eq(
           @scan.vector_fixed(class, bytes, 0, 16),
           @scan.scalar_fixed(class, bytes, 0, 16),

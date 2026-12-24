@@ -59,7 +59,9 @@ fn Context::check_parameter_expressions(
       }
     }
     ClassDeclaration(_, super_class, body)
-    | ClassExpression(_, super_class, body) => {
+    | ClassExpression(_, super_class, body)
+    | TypedClassDeclaration(_, _, super_class, _, body)
+    | TypedClassExpression(_, _, super_class, _, body) => {
       if super_class is Some(super_class) {
         self.check_parameter_expressions(super_class)
       }
@@ -70,8 +72,13 @@ fn Context::check_parameter_expressions(
         self.charge(1)
         match self.builder.data(self.builder.list_at(members, index)) {
           PropertyDefinition(key, _, true, _)
+          | TypedPropertyDefinition(key, _, _, true, _)
           | MethodDefinition(key, _, _, true, _) =>
             self.check_parameter_expressions(key)
+          TypedMethodDefinition(key, fn_id, _, true, _) if self.builder.kind(
+              fn_id,
+            ) ==
+            FunctionExpression => self.check_parameter_expressions(key)
           _ => ()
         }
       }

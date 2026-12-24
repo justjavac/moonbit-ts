@@ -41,7 +41,7 @@ fn Context::collect_parameter_names(
       } else {
         raw
       }
-      self.parameter_scratch.push({
+      self.scratch_push(self.parameter_scratch, {
         ..token,
         kind: @lexer.keyword(name).unwrap_or(Identifier),
       })
@@ -51,6 +51,7 @@ fn Context::collect_parameter_names(
         self.collect_parameter_names(self.builder.list_at(items, index))
       }
     AssignmentPattern(target, _)
+    | TypedParameter(target, _, _)
     | RestElement(target)
     | PatternProperty(_, target, _, _) => self.collect_parameter_names(target)
     _ => ()
@@ -145,7 +146,10 @@ fn Context::validate_parameter_names(
   }
   self.charge(capacity)
   let slots = self.parameter_slots.length()
-  self.parameter_slots.resize(slots + capacity, { hash: 0UL, index: -1, })
+  self.scratch_resize(self.parameter_slots, slots + capacity, {
+    hash: 0UL,
+    index: -1,
+  })
   for index in base..<self.parameter_scratch.length() {
     let hash = self.parameter_hash(self.parameter_scratch[index])
     self.register_parameter(index, hash, slots, capacity - 1, duplicate_code~)

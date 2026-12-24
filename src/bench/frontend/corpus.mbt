@@ -8,16 +8,16 @@ pub fn corpus(groups : Int32) -> Bytes? {
     return None
   }
   let buffer = @buffer.Buffer(capacity=groups * 96)
-  buffer.write_bytes(b"// moonbit-ts P0 native corpus v1\n")
+  buffer.write_bytesview(b"// moonbit-ts P0 native corpus v1\n")
   for group in 0..<groups {
     let number = group.to_string()
-    buffer.write_bytes(b"/* group */function f")
+    buffer.write_bytesview(b"/* group */function f")
     buffer.write_string_utf8(number)
-    buffer.write_bytes(b"(a,b){const x=(a+1)*b;return x;}\nconst y")
+    buffer.write_bytesview(b"(a,b){const x=(a+1)*b;return x;}\nconst y")
     buffer.write_string_utf8(number)
-    buffer.write_bytes(b"=f")
+    buffer.write_bytesview(b"=f")
     buffer.write_string_utf8(number)
-    buffer.write_bytes(b"(1,2);\n")
+    buffer.write_bytesview(b"(1,2);\n")
   }
   Some(buffer.to_bytes())
 }
@@ -74,6 +74,8 @@ pub fn checksum(result : @ts.ParseResult) -> UInt64 {
         0x100000001b3UL
     }
     match (try! tree.data(id)) {
+      KeywordType(keyword) =>
+        hash = (hash ^ keyword.id().to_uint64()) * 0x100000001b3UL
       ExportNamedDeclaration(declaration, specifiers, source, attributes) => {
         hash = (hash ^ export_slot(declaration)) * 0x100000001b3UL
         hash = (hash ^ specifiers.start().to_uint64()) * 0x100000001b3UL

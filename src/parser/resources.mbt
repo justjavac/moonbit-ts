@@ -6,10 +6,13 @@ fn Context::resource_second(self : Context) -> @lexer.Token raise {
     @lexer.CheckpointError::LimitExceeded => raise ParseStop::WorkLimit
     error => raise error
   }
-  let first = self.scanner.next()
-  let second = self.scanner.peek()
+  let second = {
+    errdefer self.scanner.rewind(checkpoint)
+    ignore(self.next_probe())
+    self.lookahead()
+  }
   self.scanner.rewind(checkpoint)
-  self.charge(second.span.end - first.span.end + 1)
+  self.charge(1)
   second
 }
 
@@ -31,7 +34,7 @@ fn Context::starts_resource(self : Context, for_head~ : Bool) -> Bool raise {
   match self.current.kind {
     KwUsing => {
       self.charge(1)
-      let binding = self.scanner.peek()
+      let binding = self.lookahead()
       if binding.newline_before() || !resource_binding_start(binding.kind) {
         return false
       }
@@ -46,7 +49,7 @@ fn Context::starts_resource(self : Context, for_head~ : Bool) -> Bool raise {
     }
     KwAwait if self.await_context => {
       self.charge(1)
-      let using_token = self.scanner.peek()
+      let using_token = self.lookahead()
       if using_token.kind != KwUsing ||
         using_token.newline_before() ||
         (using_token.flags & @lexer.HAS_ESCAPE) != 0U {

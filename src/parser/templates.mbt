@@ -36,11 +36,25 @@ fn Context::missing_template_tail(
 /// Parse substitutions using Div, then reinterpret only their consumed closing brace.
 fn Context::template_literal(self : Context, tagged : Bool) -> Parsed raise {
   self.enter()
+  let literal = self.template_form(tagged, types=false)
+  self.leave()
+  literal
+}
+
+///|
+/// Use the same lexical continuation for runtime and type substitutions.
+fn Context::template_form(
+  self : Context,
+  tagged : Bool,
+  types~ : Bool,
+) -> Parsed raise {
   let first = self.current
   let expression_base = self.scratch.length()
   let quasi_base = self.quasi_scratch.length()
   let substitutions = first.kind == TemplateHead
-  self.quasi_scratch.push(
+  let errors = self.diagnostics.length()
+  self.scratch_push(
+    self.quasi_scratch,
     self.template_quasi(
       first,
       if substitutions {
@@ -56,24 +70,30 @@ fn Context::template_literal(self : Context, tagged : Bool) -> Parsed raise {
   self.advance()
   if substitutions {
     for ;; {
-      let expression = self.expression(1)
-      self.scratch.push(expression.id)
-      end = expression.end
+      let (substitution, substitution_end) = if types {
+        self.type_annotation(end)
+      } else {
+        let expression = self.expression(1)
+        (expression.id, expression.end)
+      }
+      self.scratch_push(self.scratch, substitution)
+      end = substitution_end
       if self.current.kind != RightBrace {
         ignore(self.expect(RightBrace, "'}' in template substitution"))
         end = self.current.span.start
-        self.quasi_scratch.push(self.missing_template_tail(end))
+        self.scratch_push(self.quasi_scratch, self.missing_template_tail(end))
         recovered = true
         break
       }
-      self.charge(1)
       guard self.scanner.rescan_template(self.current) is Some(token) else {
         raise @ast.AstError::InvalidPayload
       }
+      self.speculative_bytes()
       self.current = token
       end = token.span.end
       if token.kind is (TemplateMiddle | TemplateTail) {
-        self.quasi_scratch.push(
+        self.scratch_push(
+          self.quasi_scratch,
           self.template_quasi(
             token,
             if token.kind == TemplateTail {
@@ -89,7 +109,7 @@ fn Context::template_literal(self : Context, tagged : Bool) -> Parsed raise {
           break
         }
       } else {
-        self.quasi_scratch.push(self.missing_template_tail(end))
+        self.scratch_push(self.quasi_scratch, self.missing_template_tail(end))
         recovered = true
         if token.kind != Eof {
           self.advance()
@@ -102,23 +122,36 @@ fn Context::template_literal(self : Context, tagged : Bool) -> Parsed raise {
   let quasis = self.builder.list(self.quasi_scratch[quasi_base:])
   self.quasi_scratch.truncate(quasi_base)
   let span : @source.Span = { start: first.span.start, end, }
-  let id = self.builder.template_literal(
-    quasis,
-    expressions,
-    span,
-    flags=if recovered { @ast.RECOVERED } else { 0U },
-  )
-  self.leave()
+  let flags = if recovered || (types && self.diagnostics.length() > errors) {
+    @ast.RECOVERED
+  } else {
+    0U
+  }
+  let id = if types {
+    self.builder.template_literal_type(quasis, expressions, span, flags~)
+  } else {
+    self.builder.template_literal(quasis, expressions, span, flags~)
+  }
   { id, start: span.start, end, facts: 0U, }
 }
 
 ///|
 /// A tag is a Member/Call continuation; grouping already ended any previous chain.
-fn Context::tagged_template(self : Context, tag : Parsed) -> Parsed raise {
+fn Context::tagged_template(
+  self : Context,
+  tag : Parsed,
+  types? : ExpressionTypeArguments,
+) -> Parsed raise {
   let quasi = self.template_literal(true)
   let span : @source.Span = { start: tag.start, end: quasi.end, }
   {
-    id: self.builder.tagged_template(tag.id, quasi.id, span),
+    id: self.builder.tagged_template(
+      tag.id,
+      quasi.id,
+      span,
+      types?=types.map(types => types.nodes),
+      flags=types.map_or(0U, types => types.flags),
+    ),
     start: span.start,
     end: span.end,
     facts: tag.facts & FACT_NEW_FORBIDDEN,

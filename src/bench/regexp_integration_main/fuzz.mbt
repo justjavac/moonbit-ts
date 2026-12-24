@@ -10,9 +10,9 @@ fn fuzz_result(
   nodes : Int32,
 ) -> UInt64 raise {
   let padded = @buffer.Buffer()
-  padded.write_bytes(b"padding")
-  padded.write_bytes(bytes)
-  padded.write_bytes(b"suffix")
+  padded.write_bytesview(b"padding")
+  padded.write_bytesview(bytes)
+  padded.write_bytesview(b"suffix")
   let input = padded.to_bytes()
   let source = @ts.SourceText(
     input[7:7 + bytes.length()],
@@ -104,11 +104,11 @@ fn fuzz_result(
 ///|
 fn mutate(bytes : Bytes, offset : Int32, replacement : Byte?) -> Bytes {
   let buffer = @buffer.Buffer()
-  buffer.write_bytes(bytes[:offset])
+  buffer.write_bytesview(bytes[:offset])
   if replacement is Some(byte) {
     buffer.write_byte(byte)
   }
-  buffer.write_bytes(bytes[(offset + 1).min(bytes.length()):])
+  buffer.write_bytesview(bytes[(offset + 1).min(bytes.length()):])
   buffer.to_bytes()
 }
 

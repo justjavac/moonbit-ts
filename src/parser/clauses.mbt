@@ -69,7 +69,7 @@ fn Context::switch_statement(self : Context) -> Parsed raise {
         start: token.span.start,
         end: clause_end,
       })
-      self.scratch.push(clause)
+      self.scratch_push(self.scratch, clause)
       end = clause_end
     }
     if self.current.kind == RightBrace {
@@ -88,7 +88,7 @@ fn Context::switch_statement(self : Context) -> Parsed raise {
 }
 
 ///|
-/// Parse optional catch binding through the current BindingIdentifier hook.
+/// Parse an optional catch binding and its TypeScript annotation.
 fn Context::catch_clause(self : Context) -> Parsed raise {
   let start = self.current.span.start
   self.advance()
@@ -105,7 +105,24 @@ fn Context::catch_clause(self : Context) -> Parsed raise {
       duplicate_code=DuplicateBinding,
     )
     self.parameter_scratch.truncate(names)
-    parameter = Some(binding.id)
+    parameter = Some(
+      if self.lang.is_typescript() &&
+        self.optional_type_annotation() is Some(annotation) {
+        let flags = (
+            self.builder.flags(binding.id) | self.builder.flags(annotation)
+          ) &
+          @ast.RECOVERED
+        self.builder.typed_parameter(
+          binding.id,
+          Some(annotation),
+          None,
+          { start: binding.start, end: self.builder.span(annotation).end, },
+          flags~,
+        )
+      } else {
+        binding.id
+      },
+    )
     ignore(self.expect(RightParen, "')'"))
   }
   let body = self.required_block()

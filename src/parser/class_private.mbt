@@ -20,7 +20,21 @@ fn Context::class_private_element(
   }
   let (key, form, is_static) = match self.builder.data(element) {
     PropertyDefinition(key, _, false, is_static) => (key, 1U, is_static)
+    TypedPropertyDefinition(key, _, _, false, is_static) => (key, 1U, is_static)
     MethodDefinition(key, _, kind, false, is_static) =>
+      (
+        key,
+        match kind {
+          Get => 2U
+          Set => 4U
+          _ => 1U
+        },
+        is_static,
+      )
+    TypedMethodDefinition(key, fn_id, kind, false, is_static) if self.builder.kind(
+        fn_id,
+      ) ==
+      FunctionExpression =>
       (
         key,
         match kind {
@@ -141,7 +155,7 @@ fn Context::validate_class_private(
     capacity *= 2
   }
   self.charge(capacity)
-  self.class_private_slots.resize(capacity, {
+  self.scratch_resize(self.class_private_slots, capacity, {
     hash: 0UL,
     key: @ast.NodeId::from_index(0).unwrap(),
     bits: 0U,

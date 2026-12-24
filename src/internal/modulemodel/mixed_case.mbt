@@ -176,7 +176,7 @@ fn MixedWriter::append(
       },
     )
   }
-  self.bytes.write_bytes(source)
+  self.bytes.write_bytesview(source)
   self.parts.push({
     "label": label,
     "byte_offset": offset,

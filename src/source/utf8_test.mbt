@@ -55,6 +55,7 @@ test "overlong surrogate overflow truncation and malformed continuation fail" {
     b"\xc0\x80", b"\xc1\xbf", b"\xe0\x80\x80", b"\xed\xa0\x80", b"\xed\xbf\xbf",
     b"\xf0\x80\x80\x80", b"\xf4\x90\x80\x80", b"\xf5\x80\x80\x80", b"\xff", b"\x80",
     b"\xc2", b"\xe2\x82", b"\xf0\x9f\x98", b"\xc2A", b"\xe2\x82A", b"\xf0\x9f\x98A",
+    b"\xe4\xc0\x80", b"\xe4\x80\xc0", b"\xf0\x9f\xc0\x80", b"\xf0\x9f\x98\xff",
   ]
   for bytes in invalid {
     assert_false(@source.decode_rune(bytes, 0).valid)
@@ -78,4 +79,29 @@ test "overlong surrogate overflow truncation and malformed continuation fail" {
   let backing = b"\xffA\xf0\x9f\x98\x80\xff"
   @source.validate_utf8(backing[1:6])
   assert_eq(@source.decode_rune(backing[1:6], 1).code, 0x1f600U)
+}
+
+///|
+test "UTF-8 validation reports the first bad byte across word and view edges" {
+  for offset in 0..<24 {
+    let bytes = Bytes::makei(38, index => {
+      if index == offset + 3 || index == 33 {
+        b'\xff'
+      } else {
+        b'x'
+      }
+    })
+    try @source.validate_utf8(bytes[3:33]) catch {
+      @source.Utf8Error::InvalidSequence(index) => assert_eq(index, offset)
+    } noraise {
+      _ => fail("expected the first invalid byte inside the view")
+    }
+  }
+  let truncated = b"prefix1234567\xf0\x9f\x98\x80suffix"
+  @source.validate_utf8(truncated[6:17])
+  try @source.validate_utf8(truncated[6:16]) catch {
+    @source.Utf8Error::InvalidSequence(index) => assert_eq(index, 7)
+  } noraise {
+    _ => fail("expected a truncated sequence at the end of the view")
+  }
 }

@@ -71,8 +71,8 @@ test "invalid numeric separators radices exponent and BigInt recover once" {
   ]
   for raw in cases {
     let buffer = @buffer.Buffer()
-    buffer.write_bytes(raw)
-    buffer.write_bytes(b";tail")
+    buffer.write_bytesview(raw)
+    buffer.write_bytesview(b";tail")
     let scanner = @lexer.Scanner(input(buffer.to_bytes()), tokens=true)
     let bad = scanner.peek()
     assert_eq(bad.kind, Unknown, msg="rejection of \{raw}")
@@ -141,12 +141,12 @@ test "generated radix spellings and every separator gap follow the lexical gramm
       for bigint in [false, true] {
         for gap in 0..<digits.length() {
           let buffer = @buffer.Buffer()
-          buffer.write_bytes(@utf8.encode(prefix))
-          buffer.write_bytes(digits[:gap])
+          buffer.write_bytesview(@utf8.encode(prefix))
+          buffer.write_bytesview(digits[:gap])
           if gap > 0 {
             buffer.write_byte(b'_')
           }
-          buffer.write_bytes(digits[gap:])
+          buffer.write_bytesview(digits[gap:])
           if bigint {
             buffer.write_byte(b'n')
           }

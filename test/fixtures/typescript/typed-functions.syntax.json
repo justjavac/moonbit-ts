@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "name": "generic-function-signature",
+      "source": "// Ω 😀\nfunction id<T extends pkg.Model = pkg.Model, U=number>(value:T, extra?:U, ...rest:T[]):T { return value; }",
+      "accepted": true,
+      "compare_functions": true,
+      "kinds": ["FunctionDeclaration", "TypeParameter", "Parameter", "ArrayType", "QuestionToken", "DotDotDotToken"]
+    },
+    {
+      "name": "typed-function-expression-default",
+      "source": "const f = function<T>(item: T = source): T { return item; };",
+      "accepted": true,
+      "compare_functions": true,
+      "kinds": ["FunctionExpression", "TypeParameter", "Parameter"]
+    },
+    {
+      "name": "typed-arrow-disambiguation",
+      "source": "const typed = async <T,>(x:T):T => x; const plain = (x:number):number => x; const grouped = flag ? (item) : other; const compare = async(item) < limit;",
+      "accepted": true,
+      "compare_functions": true,
+      "kinds": ["ArrowFunction", "TypeParameter", "ConditionalExpression", "BinaryExpression"]
+    },
+    {
+      "name": "missing-generic-constraint",
+      "source": "function invalid<T extends>(arg:T) {}\nlet next: number;",
+      "accepted": false,
+      "kinds": ["FunctionDeclaration", "TypeParameter", "NumberKeyword"]
+    }
+  ]
+}

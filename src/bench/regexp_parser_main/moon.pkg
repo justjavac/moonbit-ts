@@ -1,7 +1,6 @@
 import {
   "justjavac/ts",
   "justjavac/ts/ast",
-  "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/core/env",
   "moonbitlang/core/encoding/utf8",

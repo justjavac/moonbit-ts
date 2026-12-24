@@ -94,7 +94,7 @@ test "all flag subsets and reversed order agree with their stable mask and uv ex
   for mask in 0..<256 {
     for reverse in [false, true] {
       let buffer = @buffer.Buffer()
-      buffer.write_bytes(b"/[a\\/b]/")
+      buffer.write_bytesview(b"/[a\\/b]/")
       for step in 0..<8 {
         let index = if reverse { 7 - step } else { step }
         if (mask & (1 << index)) != 0 {

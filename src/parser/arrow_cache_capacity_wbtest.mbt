@@ -3,6 +3,7 @@ test "scalar arrow cache retains collisions and remains bounded after growing" {
   let bytes = @utf8.encode("a".repeat(9000))
   let context = {
     ..statement_context(bytes, source_type=Script),
+    max_scratch: 1_000_000,
     max_steps: 1000000,
   }
   for offset in 0..<4096 {

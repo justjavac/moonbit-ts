@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "justjavac/ts"
 
 import {
@@ -11,7 +11,11 @@ import {
 }
 
 // Values
+pub const ABSTRACT_CONSTRUCTOR : UInt32 = 16384
+
 pub const ARROW_EXPRESSION_BODY : UInt32 = 8192
+
+pub const ASSERTS_PREDICATE : UInt32 = 16384
 
 pub const ASYNC : UInt32 = 4
 
@@ -35,15 +39,39 @@ pub const NULL_NODE : UInt32 = 0xffffffff
 
 pub const OPTIONAL_CALL : UInt32 = 256
 
+pub const PARAMETER_OPTIONAL : UInt32 = 16384
+
+pub const PARAMETER_REST : UInt32 = 32768
+
+pub const THIS_PARAMETER : UInt32 = 8192
+
+pub const TUPLE_OPTIONAL : UInt32 = 16384
+
+pub const TUPLE_REST : UInt32 = 32768
+
+pub const TYPEOF_IMPORT_TYPE : UInt32 = 8192
+
+pub const TYPE_ARGUMENTS_PRESENT : UInt32 = 16384
+
+pub const TYPE_MEMBER_COMPUTED : UInt32 = 8192
+
+pub const TYPE_MEMBER_OPTIONAL : UInt32 = 16384
+
+pub const TYPE_MEMBER_READONLY : UInt32 = 32768
+
+pub const TYPE_ONLY_MODULE : UInt32 = 4
+
 pub const USE_STRICT_DIRECTIVE : UInt32 = 4096
 
 pub const VERSION : String = "0.1.0"
 
 pub fn decode_rune(BytesView, Int32) -> @source.Rune
 
-pub fn parse(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceType, resource_management? : @parser.ResourceManagement, source_phase? : @parser.SourcePhaseImports, deferred_imports? : @parser.DeferredImports, import_assertions? : @parser.ImportAssertions, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_work? : Int32, max_depth? : Int32) -> @parser.ParseResult
+pub fn parse(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceType, declaration_file? : Bool, resource_management? : @parser.ResourceManagement, source_phase? : @parser.SourcePhaseImports, deferred_imports? : @parser.DeferredImports, import_assertions? : @parser.ImportAssertions, comments? : @lexer.CommentPolicy, tokens? : Bool, preserve_parens? : Bool, max_nodes? : Int32, max_extras? : Int32, max_scratch? : Int32, max_work? : Int32, max_depth? : Int32) -> @parser.ParseResult
 
 pub fn print(@ast.Tree, comments? : ArrayView[@lexer.Comment], compact? : Bool, max_output? : Int32, max_depth? : Int32) -> Bytes raise @ast.AstError
+
+pub fn strip_types(@source.SourceText, lang~ : @ast.Lang, source_type? : @ast.SourceType, declaration_file? : Bool, resource_management? : @parser.ResourceManagement, source_phase? : @parser.SourcePhaseImports, deferred_imports? : @parser.DeferredImports, import_assertions? : @parser.ImportAssertions, max_nodes? : Int32, max_extras? : Int32, max_scratch? : Int32, max_work? : Int32, max_depth? : Int32, max_output? : Int32) -> StripResult
 
 pub fn validate_regexp(@regexp.RegExpInput, max_work~ : Int32, max_depth~ : Int32, max_captures~ : Int32) -> @regexp.RegExpValidation raise @regexp.RegExpInputError
 
@@ -52,6 +80,14 @@ pub fn validate_utf8(BytesView) -> Unit raise @source.Utf8Error
 // Errors
 
 // Types and methods
+pub struct StripResult {
+  source : @source.SourceText
+  lang : @ast.Lang
+  source_type : @ast.SourceType
+  output : BytesView?
+  // private fields
+}
+pub fn StripResult::diagnostics(Self) -> ArrayView[@diagnostics.Diagnostic]
 
 // Type aliases
 pub using @ast {type AstError}
@@ -107,6 +143,8 @@ pub using @source {type LineMap}
 pub using @source {type LineMapError}
 
 pub using @lexer {type LiteralError}
+
+pub using @ast {type MappedModifier}
 
 pub using @ast {type MethodKind}
 
@@ -173,6 +211,10 @@ pub using @lexer {type Token}
 pub using @lexer {type TokenKind}
 
 pub using @ast {type Tree}
+
+pub using @ast {type TypeKeyword}
+
+pub using @ast {type TypeOperator}
 
 pub using @source {type Utf8Error}
 

@@ -86,10 +86,21 @@ fn project_expression(
     NewExpression =>
       NodeData::NewExpression(
         NodeId(node.p0),
-        payload_range(extras, node.p1, node.p2),
+        invocation_values(extras, node),
         ((node.kind_flags >> 16) & NEW_WITH_ARGUMENTS) != 0U,
       )
     ChainExpression => NodeData::ChainExpression(NodeId(node.p0))
+    AsExpression => NodeData::AsExpression(NodeId(node.p0), NodeId(node.p1))
+    SatisfiesExpression =>
+      NodeData::SatisfiesExpression(NodeId(node.p0), NodeId(node.p1))
+    TypeAssertionExpression =>
+      NodeData::TypeAssertionExpression(NodeId(node.p0), NodeId(node.p1))
+    NonNullExpression => NodeData::NonNullExpression(NodeId(node.p0))
+    InstantiationExpression =>
+      NodeData::InstantiationExpression(
+        NodeId(node.p0),
+        payload_range(extras, node.p1, node.p2),
+      )
     ArrayExpression =>
       NodeData::ArrayExpression(payload_range(extras, node.p0, node.p1))
     ArrayHole => NodeData::ArrayHole
@@ -127,15 +138,22 @@ fn project_expression(
       )
     }
     SpreadElement => NodeData::SpreadElement(NodeId(node.p0))
-    TemplateLiteral => {
+    TemplateLiteral | TemplateLiteralType => {
       let first = node.p0.reinterpret_as_int()
       if first < 0 || first > extras.length() || 4 > extras.length() - first {
         raise InvalidPayload
       }
-      NodeData::TemplateLiteral(
-        payload_range(extras, extras[first], extras[first + 1]),
-        payload_range(extras, extras[first + 2], extras[first + 3]),
+      let quasis = payload_range(extras, extras[first], extras[first + 1])
+      let substitutions = payload_range(
+        extras,
+        extras[first + 2],
+        extras[first + 3],
       )
+      if kind == TemplateLiteral {
+        NodeData::TemplateLiteral(quasis, substitutions)
+      } else {
+        NodeData::TemplateLiteralType(quasis, substitutions)
+      }
     }
     TemplateElement => {
       guard node.p2 <= 7U && TemplateRole::from_id(node.p2 & 3U) is Some(role) else {
@@ -162,17 +180,19 @@ fn project_expression(
         (node.p2 & 2U) != 0U,
       )
     }
-    MethodDefinition => {
+    MethodDefinition | TypedMethodDefinition => {
       guard node.p2 <= 15U && MethodKind::from_id(node.p2 & 3U) is Some(form) else {
         raise InvalidPayload
       }
-      NodeData::MethodDefinition(
-        NodeId(node.p0),
-        NodeId(node.p1),
-        form,
-        (node.p2 & 4U) != 0U,
-        (node.p2 & 8U) != 0U,
-      )
+      let key = NodeId(node.p0)
+      let function = NodeId(node.p1)
+      let computed = (node.p2 & 4U) != 0U
+      let is_static = (node.p2 & 8U) != 0U
+      if kind == MethodDefinition {
+        MethodDefinition(key, function, form, computed, is_static)
+      } else {
+        TypedMethodDefinition(key, function, form, computed, is_static)
+      }
     }
     _ => raise InvalidPayload
   }
@@ -219,6 +239,73 @@ fn Tree::validate_payload(
     self.validate_import(id)
     return
   }
+  if kind is (ImportType | ImportTypeAttribute) {
+    self.validate_import_type(id)
+    return
+  }
+  if kind is (TypeAliasDeclaration | InterfaceDeclaration) {
+    self.validate_type_declaration(id)
+    return
+  }
+  if kind
+    is (EnumDeclaration | EnumMember | NamespaceDeclaration | NamespaceBody) {
+    self.validate_enum_namespace(id, node)
+    return
+  }
+  if kind
+    is (ImportEqualsDeclaration
+    | ExternalModuleReference
+    | ExportEqualsDeclaration) {
+    self.validate_module_assignment(id, node)
+    return
+  }
+  if kind
+    is (JsxElement
+    | JsxOpening
+    | JsxClosing
+    | JsxQualifiedName
+    | JsxAttribute
+    | JsxSpreadAttribute
+    | JsxExpression
+    | JsxText
+    | JsxString) {
+    self.validate_jsx(id, node)
+    return
+  }
+  if kind
+    is (TypedVariableDeclarator
+    | KeywordType
+    | TypeReference
+    | QualifiedTypeName
+    | LiteralType
+    | ParenthesizedType
+    | ArrayType
+    | UnionType
+    | IntersectionType
+    | TypeOperator
+    | TypeParameter
+    | TypedParameter
+    | TupleType
+    | TupleElement
+    | TypeLiteral
+    | PropertySignature
+    | TypeQuery
+    | TypePredicate
+    | FunctionType
+    | ConstructorType
+    | MethodSignature
+    | CallSignature
+    | ConstructSignature
+    | IndexSignature
+    | GetSignature
+    | SetSignature
+    | IndexedAccessType
+    | ConditionalType
+    | InferType
+    | MappedType) {
+    self.validate_type_payload(id)
+    return
+  }
   match kind {
     NullLiteral
     | ThisExpression
@@ -235,7 +322,13 @@ fn Tree::validate_payload(
         raise InvalidPayload
       }
     Identifier => ignore(self.identifier_role(id))
-    Program => ignore(checked_program_metadata(node.p2))
+    Program => {
+      let metadata = checked_program_metadata(node.p2)
+      if (self.flags(id) & DECLARATION_FILE) != 0U &&
+        program_lang(metadata) != TypeScript {
+        raise InvalidPayload
+      }
+    }
     NumericLiteral
     | StringLiteral
     | BigIntLiteral
@@ -253,14 +346,18 @@ fn Tree::validate_payload(
     | UnaryExpression => if node.p2 != 0U { raise InvalidPayload }
     FunctionDeclaration
     | FunctionExpression
+    | FunctionSignature
     | ArrowFunctionExpression
     | TemplateLiteral
     | ForStatement => if node.p1 != 0U || node.p2 != 0U { raise InvalidPayload }
     ParenthesizedExpression
+    | AmbientDeclaration
+    | ParameterProperty
     | ExpressionStatement
     | ReturnStatement
     | AwaitExpression
     | ChainExpression
+    | NonNullExpression
     | SpreadElement
     | RestElement
     | ThrowStatement
@@ -269,7 +366,9 @@ fn Tree::validate_payload(
       if node.p1 != 0U || node.p2 != 0U {
         raise InvalidPayload
       }
-    TaggedTemplateExpression
+    AsExpression
+    | SatisfiesExpression
+    | TypeAssertionExpression
     | MetaProperty
     | WhileStatement
     | DoWhileStatement
@@ -279,7 +378,24 @@ fn Tree::validate_payload(
     ImportExpression => ignore(checked_import_phase(node.p2))
     _ => ()
   }
+  if kind
+    is (CallExpression
+    | NewExpression
+    | TaggedTemplateExpression
+    | InstantiationExpression) &&
+    self.expression_type_arguments(id) is Some(types) {
+    let recovered = (self.flags(id) & RECOVERED) != 0U
+    for i in 0..<types.length() {
+      if !self.kind(self.list_at(types, i)).is_type_child(recovered) {
+        raise InvalidPayload
+      }
+    }
+  }
   match self.data(id) {
+    AmbientDeclaration(child) =>
+      if !self.kind(child).is_ambient_child((self.flags(id) & RECOVERED) != 0U) {
+        raise InvalidPayload
+      }
     ClassDeclaration(name, _, body) | ClassExpression(name, _, body) => {
       if name is Some(name) && !(self.kind(name) is (Identifier | ErrorNode)) {
         raise InvalidPayload
@@ -288,10 +404,37 @@ fn Tree::validate_payload(
         raise InvalidPayload
       }
     }
+    TypedClassDeclaration(name, types, _, interfaces, body)
+    | TypedClassExpression(name, types, _, interfaces, body) => {
+      let recovered = (self.flags(id) & RECOVERED) != 0U
+      if name is Some(name) {
+        self.import_identifier(name, Binding, recovered)
+      }
+      if self.kind(body) != ClassBody {
+        raise InvalidPayload
+      }
+      for i in 0..<types.length() {
+        if self.kind(self.list_at(types, i)) != TypeParameter {
+          raise InvalidPayload
+        }
+      }
+      for i in 0..<interfaces.length() {
+        let kind = self.kind(self.list_at(interfaces, i))
+        if kind != TypeReference && !(recovered && kind == ErrorNode) {
+          raise InvalidPayload
+        }
+      }
+    }
     ClassBody(members) =>
       for index in 0..<members.length() {
         let kind = self.kind(self.list_at(members, index))
-        if !(kind is (PropertyDefinition | MethodDefinition | StaticBlock)) &&
+        if !(kind
+          is (PropertyDefinition
+          | TypedPropertyDefinition
+          | MethodDefinition
+          | TypedMethodDefinition
+          | StaticBlock
+          | IndexSignature)) &&
           !(kind == ErrorNode && (self.flags(id) & RECOVERED) != 0U) {
           raise InvalidPayload
         }
@@ -311,6 +454,36 @@ fn Tree::validate_payload(
         | NumericLiteral
         | BigIntLiteral)) &&
         !(kind == ErrorNode && (self.flags(id) & RECOVERED) != 0U) {
+        raise InvalidPayload
+      }
+    }
+    TypedPropertyDefinition(key, annotation, _, _, _) => {
+      let flags = self.flags(id)
+      if !self.kind(key).is_class_key(flags) {
+        raise InvalidPayload
+      }
+      self.validate_type_slot(annotation, (flags & RECOVERED) != 0U)
+    }
+    ParameterProperty(value) =>
+      if !self
+        .kind(value)
+        .is_parameter_property_child((self.flags(id) & RECOVERED) != 0U) {
+        raise InvalidPayload
+      }
+    TypedMethodDefinition(key, value, form, computed, is_static) => {
+      let flags = self.flags(id)
+      if !self
+        .kind(key)
+        .is_class_key(flags | (if computed { CLASS_COMPUTED } else { 0U })) {
+        raise InvalidPayload
+      }
+      match self.data(value) {
+        FunctionExpression(None, _, _, _, body) if self.kind(body) == Block =>
+          ()
+        FunctionSignature(None, _, _, _) => ()
+        _ => raise InvalidPayload
+      }
+      if !method_form_valid(form, computed, is_static, self.flags(value), flags) {
         raise InvalidPayload
       }
     }
@@ -346,7 +519,8 @@ fn Tree::validate_payload(
         raw.end > span.end {
         raise InvalidSpan(raw)
       }
-    TemplateLiteral(quasis, expressions) => {
+    TemplateLiteral(quasis, expressions)
+    | TemplateLiteralType(quasis, expressions) => {
       if quasis.length() != expressions.length() + 1 {
         raise InvalidPayload
       }
@@ -366,6 +540,14 @@ fn Tree::validate_payload(
           raise InvalidPayload
         }
       }
+      if kind == TemplateLiteralType {
+        let recovered = (self.flags(id) & RECOVERED) != 0U
+        for i in 0..<expressions.length() {
+          if !self.kind(self.list_at(expressions, i)).is_type_child(recovered) {
+            raise InvalidPayload
+          }
+        }
+      }
     }
     SequenceExpression(values) =>
       if values.length() < 2 {
@@ -374,7 +556,8 @@ fn Tree::validate_payload(
     VariableStatement(kind, declarations) if kind is (Using | AwaitUsing) =>
       for index in 0..<declarations.length() {
         guard self.data(self.list_at(declarations, index))
-          is VariableDeclarator(binding, _) else {
+          is (VariableDeclarator(binding, _)
+          | TypedVariableDeclarator(binding, _, _)) else {
           raise InvalidPayload
         }
         if !(self.kind(binding) is (Identifier | ErrorNode)) {
@@ -382,7 +565,20 @@ fn Tree::validate_payload(
         }
       }
     TaggedTemplateExpression(_, quasi) =>
-      if self.kind(quasi) != TemplateLiteral {
+      if self.kind(quasi) != TemplateLiteral ||
+        (if (self.flags(id) & TYPE_ARGUMENTS_PRESENT) != 0U {
+          self.extras[invocation_offset(self.extras, node) + 2] != 0U
+        } else {
+          node.p2 != 0U
+        }) {
+        raise InvalidPayload
+      }
+    AsExpression(_, annotation)
+    | SatisfiesExpression(_, annotation)
+    | TypeAssertionExpression(_, annotation) =>
+      if !self
+        .kind(annotation)
+        .is_type_child((self.flags(id) & RECOVERED) != 0U) {
         raise InvalidPayload
       }
     MemberExpression(_, property, false, _) =>

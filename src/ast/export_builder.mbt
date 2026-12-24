@@ -88,6 +88,7 @@ pub fn Builder::export_named_declaration(
   if declaration is Present(child) {
     self.check_child(child)
     if specifiers.length() != 0 ||
+      (flags & TYPE_ONLY_MODULE) != 0U ||
       source is Present(_) ||
       attributes is (Present(_) | LegacyAssert(_)) {
       raise InvalidPayload

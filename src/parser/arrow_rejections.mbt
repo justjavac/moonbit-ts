@@ -117,6 +117,7 @@ fn Context::reject_arrow(
     Some(cache) => cache
     None => {
       self.charge(8)
+      self.reserve_scratch(8)
       let cache = Array::make(8, { key: { offset: -1, context: 0U, }, })
       self.rejected_arrows = Some(cache)
       cache
@@ -126,6 +127,7 @@ fn Context::reject_arrow(
     cache.length() < 8192 {
     let capacity = cache.length() * 2
     self.charge(capacity + cache.length())
+    self.reserve_scratch(capacity)
     let grown = Array::make(capacity, { key: { offset: -1, context: 0U, }, })
     for entry in cache {
       if entry.key.offset >= 0 {

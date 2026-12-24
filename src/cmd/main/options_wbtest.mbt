@@ -11,7 +11,7 @@ test "native CLI infers all supported extension and source-goal families" {
     ("file.TSX", Tsx, Module),
   ]
   for (path, lang, source_type) in cases {
-    let actual = options(false, [path])
+    let actual = options(Parse, [path])
     assert_eq(actual.file, path)
     assert_eq(actual.lang, lang)
     assert_eq(actual.source_type, source_type)
@@ -32,7 +32,7 @@ test "explicit CLI options override extensions and stay scoped to their commands
       ("jsx", Jsx),
       ("tsx", Tsx),
     ] {
-    let actual = options(false, [
+    let actual = options(Parse, [
       "input.unknown", "--lang", name, "--tokens", "--summary", "--comments", "skip",
       "--source-type", "script",
     ])
@@ -48,7 +48,7 @@ test "explicit CLI options override extensions and stay scoped to their commands
       ("script", Script),
       ("commonjs", CommonJs),
     ] {
-    let actual = options(true, [
+    let actual = options(Print, [
       "input.js", "--source-type", name, "--comments", "collect", "--compact",
     ])
     assert_eq(actual.source_type, goal)
@@ -61,31 +61,37 @@ test "explicit CLI options override extensions and stay scoped to their commands
 
 ///|
 test "CLI rejects missing files values unknown choices and cross-command flags" {
-  let cases : Array[(Bool, Array[String], String)] = [
-    (false, [], "Expected one input file."),
-    (false, ["--tokens"], "Expected one input file."),
-    (false, ["input.js", "--lang"], "Missing value for --lang."),
-    (false, ["input.js", "--lang", "bad"], "Unknown language bad."),
-    (false, ["input.js", "--source-type", "bad"], "Unknown source type bad."),
-    (false, ["input.js", "--comments", "bad"], "Unknown comment policy bad."),
+  let cases : Array[(FrontendMode, Array[String], String)] = [
+    (Parse, [], "Expected one input file."),
+    (Parse, ["--tokens"], "Expected one input file."),
+    (Parse, ["input.js", "--lang"], "Missing value for --lang."),
+    (Parse, ["input.js", "--lang", "bad"], "Unknown language bad."),
+    (Parse, ["input.js", "--source-type", "bad"], "Unknown source type bad."),
+    (Parse, ["input.js", "--comments", "bad"], "Unknown comment policy bad."),
     (
-      false,
+      Parse,
       ["input.js", "--resource-management"],
       "Missing value for --resource-management.",
     ),
     (
-      false,
+      Parse,
       ["input.js", "--resource-management", "latest"],
       "Unknown resource-management version latest.",
     ),
-    (false, ["input.unknown"], "Unknown file extension; specify --lang."),
-    (false, ["input.js", "--compact"], "Unknown option --compact."),
-    (true, ["input.js", "--summary"], "Unknown option --summary."),
-    (true, ["input.js", "--tokens"], "Unknown option --tokens."),
-    (false, ["input.js", "extra.js"], "Unknown option extra.js."),
+    (Parse, ["input.unknown"], "Unknown file extension; specify --lang."),
+    (Parse, ["input.js", "--compact"], "Unknown option --compact."),
+    (Print, ["input.js", "--summary"], "Unknown option --summary."),
+    (Print, ["input.js", "--tokens"], "Unknown option --tokens."),
+    (Parse, ["input.js", "extra.js"], "Unknown option extra.js."),
+    (Strip, ["input.ts", "--output"], "Missing value for --output."),
+    (Strip, ["input.ts", "-o", "--lang"], "Missing value for -o."),
+    (Strip, ["input.ts", "--compact"], "Unknown option --compact."),
+    (Strip, ["input.ts", "--comments", "skip"], "Unknown option --comments."),
+    (Print, ["input.ts", "-o", "file.js"], "Unknown option -o."),
+    (Parse, ["input.ts", "--max-output", "1"], "Unknown option --max-output."),
   ]
-  for (printing, arguments, expected) in cases {
-    try options(printing, arguments) catch {
+  for (mode, arguments, expected) in cases {
+    try options(mode, arguments) catch {
       Usage(actual) => assert_eq(actual, expected)
     } noraise {
       _ => fail("invalid CLI arguments were accepted")
@@ -95,16 +101,32 @@ test "CLI rejects missing files values unknown choices and cross-command flags" 
 
 ///|
 test "CLI resource-management versions are explicit and independent of source goals" {
-  for printing in [false, true] {
-    let disabled = options(printing, [
-      "input.cjs", "--resource-management", "off",
-    ])
+  for mode in [Parse, Print, Strip] {
+    let disabled = options(mode, ["input.cjs", "--resource-management", "off"])
     assert_eq(disabled.resource_management, Disabled)
     assert_eq(disabled.source_type, CommonJs)
-    let selected = options(printing, [
+    let selected = options(mode, [
       "input.js", "--resource-management", "tc39-v1",
     ])
     assert_eq(selected.resource_management, Tc39V1)
     assert_eq(selected.source_type, Module)
   }
+}
+
+///|
+test "strip options select declaration mode, language and output bytes" {
+  let declaration = options(Strip, ["file.D.CTS", "--output", "result.cjs"])
+  assert_true(declaration.declaration_file)
+  assert_eq(declaration.lang, TypeScript)
+  assert_eq(declaration.source_type, CommonJs)
+  assert_eq(declaration.output, Some("result.cjs"))
+  let overridden = options(Strip, [
+    "file.d.mts", "--lang", "jsx", "--source-type", "script", "-o", "result.jsx",
+    "--max-output", "0",
+  ])
+  assert_false(overridden.declaration_file)
+  assert_eq(overridden.lang, Jsx)
+  assert_eq(overridden.source_type, Script)
+  assert_eq(overridden.max_output, 0)
+  assert_eq(overridden.output, Some("result.jsx"))
 }

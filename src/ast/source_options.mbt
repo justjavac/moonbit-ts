@@ -9,6 +9,12 @@ pub(all) enum Lang {
 }
 
 ///|
+/// Whether this grammar admits TypeScript annotations and declarations.
+pub fn Lang::is_typescript(self : Lang) -> Bool {
+  self is (TypeScript | Tsx)
+}
+
+///|
 /// Explicit root grammar goal; CommonJs supplies its own wrapper permissions.
 #derive(Debug, Eq)
 pub(all) enum SourceType {

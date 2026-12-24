@@ -20,7 +20,7 @@ pub fn Builder::function_declaration(
     FunctionDeclaration,
     name,
     parameters,
-    body,
+    Some(body),
     span,
     type_parameters?,
     return_type?,
@@ -50,7 +50,7 @@ pub fn Builder::function_expression(
     FunctionExpression,
     name,
     parameters,
-    body,
+    Some(body),
     span,
     type_parameters?,
     return_type?,
@@ -87,10 +87,34 @@ pub fn Builder::arrow_function(
     ArrowFunctionExpression,
     None,
     parameters,
-    body,
+    Some(body),
     span,
     type_parameters?,
     return_type?,
     flags=flags | (if expression_body { ARROW_EXPRESSION_BODY } else { 0U }),
+  )
+}
+
+///|
+/// Append a source-ordered declaration or overload signature without a body.
+/// Name, generic parameters and return type use the ordinary function slots.
+pub fn Builder::function_signature(
+  self : Builder,
+  name : NodeId?,
+  parameters : IndexRange,
+  span : @source.Span,
+  type_parameters? : IndexRange,
+  return_type? : NodeId,
+  flags~ : UInt32 = 0U,
+) -> NodeId raise AstError {
+  self.function_record(
+    FunctionSignature,
+    name,
+    parameters,
+    None,
+    span,
+    type_parameters?,
+    return_type?,
+    flags~,
   )
 }
