@@ -62,6 +62,7 @@ pub fn Builder::Builder(
 
 ///|
 /// Check all common node preconditions before changing either buffer.
+#inline
 fn Builder::check_room(
   self : Builder,
   kind : NodeKind,
@@ -77,13 +78,14 @@ fn Builder::check_room(
   if !span.is_valid() || span.end > self.source.length() {
     raise AstError::InvalidSpan(span)
   }
-  if flags > 0xffffU || (flags & kind.allowed_flags()) != flags {
+  if flags != 0U && (flags > 0xffffU || (flags & kind.allowed_flags()) != flags) {
     raise AstError::InvalidFlags(flags)
   }
 }
 
 ///|
 /// Check a local child before storing its scalar ID.
+#inline
 fn Builder::check_child(self : Builder, child : NodeId) -> Unit raise AstError {
   if child.raw() >= self.hot.length().reinterpret_as_uint() {
     raise AstError::InvalidNode(child)

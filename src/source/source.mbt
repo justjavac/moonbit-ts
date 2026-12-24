@@ -66,6 +66,7 @@ pub(all) struct Span {
 
 ///|
 /// Check ordering and nonnegative bounds without accessing a source buffer.
+#inline
 pub fn Span::is_valid(self : Span) -> Bool {
   self.start >= 0 && self.end >= self.start
 }
@@ -105,12 +106,14 @@ pub fn SourceText::SourceText(
 
 ///|
 /// Return the retained source view without copying its bytes.
+#inline
 pub fn SourceText::bytes(self : SourceText) -> BytesView {
   self.bytes
 }
 
 ///|
 /// Return the view length in bytes, not characters or UTF-16 units.
+#inline
 pub fn SourceText::length(self : SourceText) -> Int32 {
   self.bytes.length()
 }

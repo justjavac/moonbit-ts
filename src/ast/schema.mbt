@@ -286,6 +286,7 @@ pub(all) enum NodeKind {
 
 ///|
 /// Read the explicitly assigned schema ID; zero is not a node kind.
+#inline
 pub fn NodeKind::id(self : NodeKind) -> UInt32 {
   match self {
     Program => 1U
@@ -437,169 +438,170 @@ pub fn NodeKind::id(self : NodeKind) -> UInt32 {
 
 ///|
 /// Build the lookup once from the stable schema IDs, independent of enum tags.
-let node_kinds_by_id : FixedArray[NodeKind?] = FixedArray::makei(
+let node_kinds_by_id : FixedArray[NodeKind] = FixedArray::makei(
   NODE_KIND_COUNT + 1,
   index => node_kind_from_schema_id(index.reinterpret_as_uint()),
 )
 
 ///|
-fn node_kind_from_schema_id(id : UInt32) -> NodeKind? {
+fn node_kind_from_schema_id(id : UInt32) -> NodeKind {
   match id {
-    1U => Some(Program)
-    2U => Some(Identifier)
-    3U => Some(NumericLiteral)
-    4U => Some(StringLiteral)
-    5U => Some(BinaryExpression)
-    6U => Some(AssignmentExpression)
-    7U => Some(ParenthesizedExpression)
-    8U => Some(VariableDeclarator)
-    9U => Some(VariableStatement)
-    10U => Some(ExpressionStatement)
-    11U => Some(Block)
-    12U => Some(FunctionDeclaration)
-    13U => Some(ReturnStatement)
-    14U => Some(EmptyStatement)
-    15U => Some(ErrorNode)
-    16U => Some(CallExpression)
-    17U => Some(BooleanLiteral)
-    18U => Some(NullLiteral)
-    19U => Some(BigIntLiteral)
-    20U => Some(RegExpLiteral)
-    21U => Some(ThisExpression)
-    22U => Some(SuperExpression)
-    23U => Some(UnaryExpression)
-    24U => Some(UpdateExpression)
-    25U => Some(LogicalExpression)
-    26U => Some(ConditionalExpression)
-    27U => Some(SequenceExpression)
-    28U => Some(MemberExpression)
-    29U => Some(NewExpression)
-    30U => Some(ChainExpression)
-    31U => Some(ArrayExpression)
-    32U => Some(ArrayHole)
-    33U => Some(ObjectExpression)
-    34U => Some(ObjectProperty)
-    35U => Some(SpreadElement)
-    36U => Some(TemplateLiteral)
-    37U => Some(TemplateElement)
-    38U => Some(TaggedTemplateExpression)
-    39U => Some(ImportExpression)
-    40U => Some(MetaProperty)
-    41U => Some(PrivateIdentifier)
-    42U => Some(IfStatement)
-    43U => Some(WhileStatement)
-    44U => Some(DoWhileStatement)
-    45U => Some(ForStatement)
-    46U => Some(ForInStatement)
-    47U => Some(ForOfStatement)
-    48U => Some(SwitchStatement)
-    49U => Some(SwitchCase)
-    50U => Some(TryStatement)
-    51U => Some(CatchClause)
-    52U => Some(WithStatement)
-    53U => Some(ThrowStatement)
-    54U => Some(BreakStatement)
-    55U => Some(ContinueStatement)
-    56U => Some(LabeledStatement)
-    57U => Some(DebuggerStatement)
-    58U => Some(ArrayPattern)
-    59U => Some(ObjectPattern)
-    60U => Some(RestElement)
-    61U => Some(AssignmentPattern)
-    62U => Some(PatternProperty)
-    63U => Some(FunctionExpression)
-    64U => Some(ArrowFunctionExpression)
-    65U => Some(AwaitExpression)
-    66U => Some(YieldExpression)
-    67U => Some(ClassDeclaration)
-    68U => Some(ClassExpression)
-    69U => Some(ClassBody)
-    70U => Some(PropertyDefinition)
-    71U => Some(MethodDefinition)
-    72U => Some(StaticBlock)
-    73U => Some(ImportDeclaration)
-    74U => Some(ImportDefaultSpecifier)
-    75U => Some(ImportNamespaceSpecifier)
-    76U => Some(ImportSpecifier)
-    77U => Some(ImportAttribute)
-    78U => Some(ExportNamedDeclaration)
-    79U => Some(ExportDefaultDeclaration)
-    80U => Some(ExportAllDeclaration)
-    81U => Some(ExportSpecifier)
-    82U => Some(TypedVariableDeclarator)
-    83U => Some(KeywordType)
-    84U => Some(TypeReference)
-    85U => Some(QualifiedTypeName)
-    86U => Some(LiteralType)
-    87U => Some(ParenthesizedType)
-    88U => Some(ArrayType)
-    89U => Some(UnionType)
-    90U => Some(IntersectionType)
-    91U => Some(TypeOperator)
-    92U => Some(TypeParameter)
-    93U => Some(TypedParameter)
-    94U => Some(TupleType)
-    95U => Some(TupleElement)
-    96U => Some(TypeLiteral)
-    97U => Some(PropertySignature)
-    98U => Some(MethodSignature)
-    99U => Some(FunctionType)
-    100U => Some(ConstructorType)
-    101U => Some(CallSignature)
-    102U => Some(ConstructSignature)
-    103U => Some(IndexSignature)
-    104U => Some(GetSignature)
-    105U => Some(SetSignature)
-    106U => Some(TypeQuery)
-    107U => Some(TypePredicate)
-    108U => Some(AsExpression)
-    109U => Some(SatisfiesExpression)
-    110U => Some(TypeAssertionExpression)
-    111U => Some(NonNullExpression)
-    112U => Some(InstantiationExpression)
-    113U => Some(IndexedAccessType)
-    114U => Some(ConditionalType)
-    115U => Some(InferType)
-    116U => Some(MappedType)
-    117U => Some(TemplateLiteralType)
-    118U => Some(ImportType)
-    119U => Some(ImportTypeAttribute)
-    120U => Some(TypeAliasDeclaration)
-    121U => Some(InterfaceDeclaration)
-    122U => Some(FunctionSignature)
-    123U => Some(AmbientDeclaration)
-    124U => Some(TypedClassDeclaration)
-    125U => Some(TypedClassExpression)
-    126U => Some(TypedPropertyDefinition)
-    127U => Some(TypedMethodDefinition)
-    128U => Some(ParameterProperty)
-    129U => Some(EnumDeclaration)
-    130U => Some(EnumMember)
-    131U => Some(NamespaceDeclaration)
-    132U => Some(NamespaceBody)
-    133U => Some(ImportEqualsDeclaration)
-    134U => Some(ExternalModuleReference)
-    135U => Some(ExportEqualsDeclaration)
-    136U => Some(JsxElement)
-    137U => Some(JsxOpening)
-    138U => Some(JsxClosing)
-    139U => Some(JsxQualifiedName)
-    140U => Some(JsxAttribute)
-    141U => Some(JsxSpreadAttribute)
-    142U => Some(JsxExpression)
-    143U => Some(JsxText)
-    144U => Some(JsxString)
-    _ => None
+    1U => Program
+    2U => Identifier
+    3U => NumericLiteral
+    4U => StringLiteral
+    5U => BinaryExpression
+    6U => AssignmentExpression
+    7U => ParenthesizedExpression
+    8U => VariableDeclarator
+    9U => VariableStatement
+    10U => ExpressionStatement
+    11U => Block
+    12U => FunctionDeclaration
+    13U => ReturnStatement
+    14U => EmptyStatement
+    15U => ErrorNode
+    16U => CallExpression
+    17U => BooleanLiteral
+    18U => NullLiteral
+    19U => BigIntLiteral
+    20U => RegExpLiteral
+    21U => ThisExpression
+    22U => SuperExpression
+    23U => UnaryExpression
+    24U => UpdateExpression
+    25U => LogicalExpression
+    26U => ConditionalExpression
+    27U => SequenceExpression
+    28U => MemberExpression
+    29U => NewExpression
+    30U => ChainExpression
+    31U => ArrayExpression
+    32U => ArrayHole
+    33U => ObjectExpression
+    34U => ObjectProperty
+    35U => SpreadElement
+    36U => TemplateLiteral
+    37U => TemplateElement
+    38U => TaggedTemplateExpression
+    39U => ImportExpression
+    40U => MetaProperty
+    41U => PrivateIdentifier
+    42U => IfStatement
+    43U => WhileStatement
+    44U => DoWhileStatement
+    45U => ForStatement
+    46U => ForInStatement
+    47U => ForOfStatement
+    48U => SwitchStatement
+    49U => SwitchCase
+    50U => TryStatement
+    51U => CatchClause
+    52U => WithStatement
+    53U => ThrowStatement
+    54U => BreakStatement
+    55U => ContinueStatement
+    56U => LabeledStatement
+    57U => DebuggerStatement
+    58U => ArrayPattern
+    59U => ObjectPattern
+    60U => RestElement
+    61U => AssignmentPattern
+    62U => PatternProperty
+    63U => FunctionExpression
+    64U => ArrowFunctionExpression
+    65U => AwaitExpression
+    66U => YieldExpression
+    67U => ClassDeclaration
+    68U => ClassExpression
+    69U => ClassBody
+    70U => PropertyDefinition
+    71U => MethodDefinition
+    72U => StaticBlock
+    73U => ImportDeclaration
+    74U => ImportDefaultSpecifier
+    75U => ImportNamespaceSpecifier
+    76U => ImportSpecifier
+    77U => ImportAttribute
+    78U => ExportNamedDeclaration
+    79U => ExportDefaultDeclaration
+    80U => ExportAllDeclaration
+    81U => ExportSpecifier
+    82U => TypedVariableDeclarator
+    83U => KeywordType
+    84U => TypeReference
+    85U => QualifiedTypeName
+    86U => LiteralType
+    87U => ParenthesizedType
+    88U => ArrayType
+    89U => UnionType
+    90U => IntersectionType
+    91U => TypeOperator
+    92U => TypeParameter
+    93U => TypedParameter
+    94U => TupleType
+    95U => TupleElement
+    96U => TypeLiteral
+    97U => PropertySignature
+    98U => MethodSignature
+    99U => FunctionType
+    100U => ConstructorType
+    101U => CallSignature
+    102U => ConstructSignature
+    103U => IndexSignature
+    104U => GetSignature
+    105U => SetSignature
+    106U => TypeQuery
+    107U => TypePredicate
+    108U => AsExpression
+    109U => SatisfiesExpression
+    110U => TypeAssertionExpression
+    111U => NonNullExpression
+    112U => InstantiationExpression
+    113U => IndexedAccessType
+    114U => ConditionalType
+    115U => InferType
+    116U => MappedType
+    117U => TemplateLiteralType
+    118U => ImportType
+    119U => ImportTypeAttribute
+    120U => TypeAliasDeclaration
+    121U => InterfaceDeclaration
+    122U => FunctionSignature
+    123U => AmbientDeclaration
+    124U => TypedClassDeclaration
+    125U => TypedClassExpression
+    126U => TypedPropertyDefinition
+    127U => TypedMethodDefinition
+    128U => ParameterProperty
+    129U => EnumDeclaration
+    130U => EnumMember
+    131U => NamespaceDeclaration
+    132U => NamespaceBody
+    133U => ImportEqualsDeclaration
+    134U => ExternalModuleReference
+    135U => ExportEqualsDeclaration
+    136U => JsxElement
+    137U => JsxOpening
+    138U => JsxClosing
+    139U => JsxQualifiedName
+    140U => JsxAttribute
+    141U => JsxSpreadAttribute
+    142U => JsxExpression
+    143U => JsxText
+    144U => JsxString
+    _ => ErrorNode
   }
 }
 
 ///|
 /// Reject unknown kind IDs from caches or other untrusted inputs.
+#inline
 pub fn NodeKind::from_id(id : UInt32) -> NodeKind? {
-  if id > NODE_KIND_COUNT.reinterpret_as_uint() {
+  if id < 1U || id > NODE_KIND_COUNT.reinterpret_as_uint() {
     None
   } else {
-    node_kinds_by_id[id.reinterpret_as_int()]
+    Some(node_kinds_by_id.unsafe_get(id.reinterpret_as_int()))
   }
 }
 

@@ -106,7 +106,12 @@ fn RangePlanner::mark(
   index : Int32,
   kind : @lexer.TokenKind,
 ) -> @source.Span raise {
-  guard self.tokens.get(index) is Some(token) && token.kind == kind else {
+  let tokens = self.tokens
+  if index < 0 || index >= tokens.length() {
+    raise UnrecognizedBoundary(self.tree.span(owner))
+  }
+  let token = tokens[index]
+  if token.kind != kind {
     raise UnrecognizedBoundary(self.tree.span(owner))
   }
   token.span
@@ -267,7 +272,10 @@ pub fn plan_basic(parsed : @parser.ParseResult) -> Array[Erasure] raise {
     runtime_error: None,
   }
   let pending = [tree.root()]
-  while pending.pop() is Some(id) {
+  while pending.length() > 0 {
+    let last = pending.length() - 1
+    let id = pending.unsafe_get(last)
+    pending.truncate(last)
     let data = tree.data(id)
     match data {
       ParameterProperty(parameter) => {
@@ -581,10 +589,7 @@ pub fn plan_basic(parsed : @parser.ParseResult) -> Array[Erasure] raise {
           pending.push(tree.list_at(attributes, i))
         }
       }
-      _ =>
-        for i in 0..<tree.child_count_data(id, data) {
-          pending.push(tree.child_at_data(id, data, i))
-        }
+      _ => push_children(tree, id, data, pending)
     }
   }
   if planner.runtime_error is Some((span, message)) {

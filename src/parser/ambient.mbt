@@ -208,12 +208,28 @@ fn Context::overload_item(
   pending : @ast.NodeId?,
   item : @ast.NodeId,
 ) -> @ast.NodeId? raise {
+  let item_kind = self.builder.kind(item)
   if pending is None &&
-    !(self.builder.kind(item)
+    !(item_kind
     is (FunctionSignature | ExportNamedDeclaration | ExportDefaultDeclaration)) {
     return None
   }
-  let (current, current_export) = self.overload_child(item)
+  let (current, current_export) = if item_kind is FunctionSignature {
+    (item, 0)
+  } else {
+    self.overload_child(item)
+  }
+  let current_kind = self.builder.kind(current)
+  if !(current_kind is (FunctionSignature | FunctionDeclaration)) {
+    if pending is Some(previous) {
+      let (previous_child, _) = self.overload_child(previous)
+      guard self.builder.data(previous_child) is FunctionSignature(_, _, _, _) else {
+        raise @ast.AstError::InvalidPayload
+      }
+      self.missing_overload_body(previous_child)
+    }
+    return None
+  }
   let current_data = self.builder.data(current)
   if pending is Some(previous) {
     let (previous, previous_export) = self.overload_child(previous)

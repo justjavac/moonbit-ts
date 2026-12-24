@@ -13,3 +13,6 @@ options(
   "native-stub": [ "mask_native.c" ],
 )
 
+import {
+  "moonbitlang/core/encoding/utf8",
+} for "wbtest"

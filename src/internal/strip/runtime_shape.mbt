@@ -228,7 +228,10 @@ pub fn runtime_difference(
   let pending : Array[RuntimePair] = [
     { original: original.root(), candidate: candidate.root(), },
   ]
-  while pending.pop() is Some(pair) {
+  while pending.length() > 0 {
+    let last = pending.length() - 1
+    let pair = pending.unsafe_get(last)
+    pending.truncate(last)
     let { id: left, kind: left_kind, } = runtime_expression(
       original,
       pair.original,

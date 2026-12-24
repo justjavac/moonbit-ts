@@ -129,6 +129,7 @@ fn Scanner::scan_raw(self : Scanner, goal : LexicalGoal) -> Token {
 }
 
 ///|
+#inline
 fn Scanner::count_scanned(self : Scanner, bytes : Int32) -> Unit {
   let amount = bytes.to_uint64()
   if self.scanned_work > 0xffffffffffffffffUL - amount {
@@ -523,10 +524,10 @@ fn Scanner::scan_token(self : Scanner, goal : LexicalGoal) -> Token {
   self.last_comments = self.comments.length()
   self.last_trivia_diagnostics = self.diagnostics.length()
   self.last_line_start = self.line_start
-  let newline = if goal == JsxText {
+  let newline = if goal is JsxText {
     false
   } else {
-    self.trivia(goal != JsxTag && goal != JsxAttribute)
+    self.trivia(!(goal is (JsxTag | JsxAttribute)))
   }
   self.last_diagnostics = self.diagnostics.length()
   self.last_tokens = self.tokens.length()
@@ -539,8 +540,8 @@ fn Scanner::scan_token(self : Scanner, goal : LexicalGoal) -> Token {
 fn Scanner::rescan(self : Scanner, token : Token, goal : LexicalGoal) -> Bool {
   let old_tag = self.last_goal == JsxTag || self.last_goal == JsxAttribute
   let new_tag = goal == JsxTag || goal == JsxAttribute
-  let replay = goal == JsxText ||
-    self.last_goal == JsxText ||
+  let replay = goal is JsxText ||
+    self.last_goal is JsxText ||
     old_tag != new_tag
   if (token.kind == Eof && !(replay && self.last_start < self.bytes.length())) ||
     token != self.peek_token ||
@@ -601,6 +602,21 @@ pub fn Scanner::rescan_regexp(self : Scanner, token : Token) -> Token? {
 }
 
 ///|
+/// Compare lexical goals directly without Eq trait dispatch.
+#inline
+fn same_goal(a : LexicalGoal, b : LexicalGoal) -> Bool {
+  match a {
+    Div => b is Div
+    RegExp => b is RegExp
+    TemplateTail => b is TemplateTail
+    RegExpOrTemplateTail => b is RegExpOrTemplateTail
+    JsxTag => b is JsxTag
+    JsxText => b is JsxText
+    JsxAttribute => b is JsxAttribute
+  }
+}
+
+///|
 /// Inspect the next token once while preserving the logical unread byte cursor.
 ///
 /// The first peek performs lexical work and collects scanned trivia, diagnostics
@@ -613,12 +629,15 @@ pub fn Scanner::rescan_regexp(self : Scanner, token : Token) -> Token? {
 /// EOF peek over trailing whitespace or script-only HTML/hashbang trivia;
 /// ordinary Div/RegExp rescans keep trivia.
 pub fn Scanner::peek(self : Scanner, goal? : LexicalGoal) -> Token {
-  let goal = goal.unwrap_or(if self.has_peek { self.last_goal } else { Div })
+  let goal = match goal {
+    Some(g) => g
+    None => if self.has_peek { self.last_goal } else { Div }
+  }
   if !self.has_peek {
     self.peek_position = self.cursor
     self.peek_token = self.scan_raw(goal)
     self.has_peek = true
-  } else if self.last_goal != goal {
+  } else if !same_goal(self.last_goal, goal) {
     ignore(self.rescan(self.peek_token, goal))
   }
   self.peek_token
@@ -628,9 +647,12 @@ pub fn Scanner::peek(self : Scanner, goal? : LexicalGoal) -> Token {
 /// Consume the next token, reusing a cached peek and retaining EOF only once.
 /// An omitted goal consumes the cached peek; an explicit different goal rescans it.
 pub fn Scanner::next(self : Scanner, goal? : LexicalGoal) -> Token {
-  let goal = goal.unwrap_or(if self.has_peek { self.last_goal } else { Div })
+  let goal = match goal {
+    Some(g) => g
+    None => if self.has_peek { self.last_goal } else { Div }
+  }
   if self.has_peek {
-    if self.last_goal != goal {
+    if !same_goal(self.last_goal, goal) {
       ignore(self.rescan(self.peek_token, goal))
     }
     self.has_peek = false

@@ -4,8 +4,8 @@ fn Context::class_overload_item(
   self : Context,
   pending : @ast.NodeId?,
   current : @ast.NodeId,
+  data : @ast.NodeData,
 ) -> @ast.NodeId? raise {
-  let data = self.builder.data(current)
   if pending is Some(previous) {
     guard self.builder.data(previous)
       is TypedMethodDefinition(key, _, kind, computed, is_static) else {

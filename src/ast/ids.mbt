@@ -34,6 +34,7 @@ pub fn NodeId::from_raw(raw : UInt32) -> NodeId? {
 
 ///|
 /// Read the compact index for primitive AST and child-list storage.
+#inline
 pub fn NodeId::raw(self : NodeId) -> UInt32 {
   self.0
 }
@@ -97,6 +98,7 @@ pub fn IndexRange::end(self : IndexRange) -> Int32 {
 
 ///|
 /// Revalidate the range against another table length before indexing.
+#inline
 pub fn IndexRange::fits(self : IndexRange, total : Int32) -> Bool {
   self.start >= 0 &&
   self.len >= 0 &&

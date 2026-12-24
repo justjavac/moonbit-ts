@@ -113,20 +113,18 @@ fn optional_node(raw : UInt32) -> NodeId? {
 
 ///|
 /// Decode a previously validated child-list range.
+#inline
 fn payload_range(
   extras : Array[UInt32],
   start : UInt32,
   len : UInt32,
 ) -> IndexRange raise AstError {
-  match
-    IndexRange::checked(
-      start.reinterpret_as_int(),
-      len.reinterpret_as_int(),
-      extras.length(),
-    ) {
-    Some(range) => range
-    None => raise AstError::InvalidRange
+  let s = start.reinterpret_as_int()
+  let l = len.reinterpret_as_int()
+  if s < 0 || l < 0 || s > extras.length() || l > extras.length() - s {
+    raise AstError::InvalidRange
   }
+  { start: s, len: l, }
 }
 
 ///|

@@ -199,7 +199,7 @@ fn Context::class_body(
           constructor_seen = true
         }
         if self.lang.is_typescript() && !ambient {
-          overload = self.class_overload_item(overload, element)
+          overload = self.class_overload_item(overload, element, data)
         }
         self.scratch_push(self.scratch, element)
         if (self.builder.flags(element) & @ast.RECOVERED) != 0U {
