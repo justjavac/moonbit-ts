@@ -1,0 +1,313 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+#derive(ToJson)
+struct SideRun {
+  ok : Bool
+  exit_code : Int32
+  error : String
+  source_bytes : Int32
+  output_bytes : Int32
+  source_checksum : String
+  output_checksum : String
+  core_median_us : Double
+  full_median_us : Double
+  measurements : Array[Json]
+}
+
+///|
+#derive(ToJson)
+struct PairRecord {
+  fixture : String
+  goal : String
+  declaration_file : Bool
+  round : Int32
+  order : String
+  same_output : Bool?
+  ours : SideRun
+  unmbt : SideRun
+}
+
+///|
+#derive(ToJson)
+struct Report {
+  schema_version : Int32
+  backend : String
+  engine_ours : String
+  engine_unmbt : String
+  warmups : Int32
+  samples : Int32
+  unit : String
+  pairs : Array[PairRecord]
+}
+
+///|
+fn fnv1a(bytes : BytesView) -> UInt64 {
+  for byte in bytes; hash = 0xcbf29ce484222325UL {
+    continue (hash ^ byte.to_uint64()) * 0x100000001b3UL
+  } nobreak {
+    hash
+  }
+}
+
+///|
+fn median(values : Array[Double]) -> Double {
+  if values.is_empty() {
+    abort("empty median")
+  }
+  let sorted = values.copy()
+  sorted.sort()
+  let count = sorted.length()
+  if count % 2 == 0 {
+    let lower = sorted[count / 2 - 1]
+    lower + (sorted[count / 2] - lower) / 2.0
+  } else {
+    sorted[count / 2]
+  }
+}
+
+///|
+fn json_u64_string(value : Json) -> String {
+  match value {
+    String(s) => s
+    Number(n, ..) => n.to_int64().to_string()
+    _ => abort("invalid UInt64 field in benchmark output")
+  }
+}
+
+///|
+fn json_double(value : Json) -> Double {
+  guard value is Number(n, ..) else { abort("expected number") }
+  n
+}
+
+///|
+fn json_strings(value : Json) -> Array[Double] {
+  guard value is Array(items) else { abort("expected raw sample array") }
+  let out : Array[Double] = Array(capacity=items.length())
+  for item in items {
+    out.push(json_double(item))
+  }
+  out
+}
+
+///|
+async fn collect(
+  exe : String,
+  fixture : String,
+  goal : String,
+  samples : Int32,
+  declaration_file : Bool,
+) -> SideRun {
+  let args : Array[String] = ["strip-bench", fixture, goal, samples.to_string()]
+  if declaration_file {
+    args.push("--declaration-file")
+  }
+  let output = @shell.Cmd(exe, args).output(timeout_ms=600_000)
+  let code = output.exit_code()
+  if code != 0 {
+    let stderr = output.stderr()
+    let msg = if stderr.length() > 600 {
+      stderr[:600].to_owned()
+    } else {
+      stderr
+    }
+    return {
+      ok: false,
+      exit_code: code,
+      error: msg,
+      source_bytes: 0,
+      output_bytes: 0,
+      source_checksum: "",
+      output_checksum: "",
+      core_median_us: 0.0,
+      full_median_us: 0.0,
+      measurements: [],
+    }
+  }
+  let parsed = @json.parse(output.stdout())
+  guard parsed is { "ok": _, .. } else {
+    // frontend_main strip-bench does not emit an "ok" field on success
+    guard parsed
+      is {
+        "source_bytes": Number(sb, ..),
+        "output_bytes": Number(ob, ..),
+        "source_checksum": sc,
+        "measurements": [m0, m1],
+        ..
+      } else {
+      abort("invalid strip-bench JSON from \{exe}")
+    }
+    guard m0 is { "raw_samples": r0, "checksum": c0, .. } &&
+      m1 is { "raw_samples": r1, "checksum": c1, .. } else {
+      abort("invalid measurements in strip-bench output")
+    }
+    assert_eq(c0, c1)
+    let samples0 = json_strings(r0)
+    let samples1 = json_strings(r1)
+    return {
+      ok: true,
+      exit_code: 0,
+      error: "",
+      source_bytes: sb.to_int(),
+      output_bytes: ob.to_int(),
+      source_checksum: json_u64_string(sc),
+      output_checksum: json_u64_string(c0),
+      core_median_us: median(samples0),
+      full_median_us: median(samples1),
+      measurements: [m0, m1],
+    }
+  }
+  if parsed is { "ok": false, "error": String(err), .. } {
+    guard parsed
+      is { "source_bytes": Number(sb, ..), "source_checksum": sc, .. } else {
+      abort("invalid rejection JSON")
+    }
+    return {
+      ok: false,
+      exit_code: 0,
+      error: err,
+      source_bytes: sb.to_int(),
+      output_bytes: 0,
+      source_checksum: json_u64_string(sc),
+      output_checksum: "",
+      core_median_us: 0.0,
+      full_median_us: 0.0,
+      measurements: [],
+    }
+  }
+  guard parsed
+    is {
+      "source_bytes": Number(sb, ..),
+      "output_bytes": Number(ob, ..),
+      "source_checksum": sc,
+      "output_checksum": oc,
+      "measurements": [m0, m1],
+      ..
+    } else {
+    abort("invalid unmbt success JSON")
+  }
+  guard m0 is { "raw_samples": r0, .. } && m1 is { "raw_samples": r1, .. } else {
+    abort("invalid unmbt measurements")
+  }
+  let samples0 = json_strings(r0)
+  let samples1 = json_strings(r1)
+  {
+    ok: true,
+    exit_code: 0,
+    error: "",
+    source_bytes: sb.to_int(),
+    output_bytes: ob.to_int(),
+    source_checksum: json_u64_string(sc),
+    output_checksum: json_u64_string(oc),
+    core_median_us: median(samples0),
+    full_median_us: median(samples1),
+    measurements: [m0, m1],
+  }
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [ours, unmbt, report_path, sample_text, .. fixtures] else {
+    abort(
+      "compare_ts_strip <ours-frontend_main> <unmbt-driver> <new-report.json> <samples> <fixture...>",
+    )
+  }
+  assert_false(@fs.exists(report_path), msg="report path already exists")
+  let samples = @string.parse_int(sample_text)
+  assert_true(samples >= 1 && samples <= 1000)
+  assert_false(fixtures.is_empty())
+  let pairs : Array[PairRecord] = []
+  for spec in fixtures {
+    let mut rest = spec
+    let mut goal = "module"
+    let mut declaration_file = false
+    for ;; {
+      if rest.has_prefix("script=") {
+        goal = "script"
+        rest = rest[7:].to_owned()
+      } else if rest.has_prefix("module=") {
+        goal = "module"
+        rest = rest[7:].to_owned()
+      } else if rest.has_prefix("decl=") {
+        declaration_file = true
+        rest = rest[5:].to_owned()
+      } else {
+        break
+      }
+    }
+    let fixture = rest
+    let input_bytes = @fs.read_file(fixture).binary()
+    let input_checksum = fnv1a(input_bytes).to_string()
+    for round in 0..<2 {
+      let (ours_run, unmbt_run, order) = if round == 0 {
+        let a = collect(ours, fixture, goal, samples, declaration_file)
+        let b = collect(unmbt, fixture, goal, samples, declaration_file)
+        (a, b, "ours-then-unmbt")
+      } else {
+        let b = collect(unmbt, fixture, goal, samples, declaration_file)
+        let a = collect(ours, fixture, goal, samples, declaration_file)
+        (a, b, "unmbt-then-ours")
+      }
+      if ours_run.ok {
+        assert_eq(ours_run.source_checksum, input_checksum, msg=fixture)
+        assert_eq(ours_run.source_bytes, input_bytes.length(), msg=fixture)
+      }
+      if unmbt_run.ok {
+        assert_eq(unmbt_run.source_checksum, input_checksum, msg=fixture)
+        assert_eq(unmbt_run.source_bytes, input_bytes.length(), msg=fixture)
+      }
+      let same_output : Bool? = if ours_run.ok && unmbt_run.ok {
+        Some(
+          ours_run.output_checksum == unmbt_run.output_checksum &&
+          ours_run.output_bytes == unmbt_run.output_bytes,
+        )
+      } else {
+        None
+      }
+      pairs.push({
+        fixture,
+        goal,
+        declaration_file,
+        round: round + 1,
+        order,
+        same_output,
+        ours: ours_run,
+        unmbt: unmbt_run,
+      })
+      let same_text = match same_output {
+        Some(true) => "same"
+        Some(false) => "diff"
+        None => "n/a"
+      }
+      println(
+        "\{fixture} round=\{round + 1} ours_ok=\{ours_run.ok} (\{ours_run.core_median_us}us) unmbt_ok=\{unmbt_run.ok} (\{unmbt_run.core_median_us}us) output=\{same_text}",
+      )
+    }
+  }
+  let report : Report = {
+    schema_version: 1,
+    backend: "native",
+    engine_ours: "moonbit-ts",
+    engine_unmbt: "unmbt/ts-strip",
+    warmups: 20,
+    samples,
+    unit: "microseconds",
+    pairs,
+  }
+  @fs.write_file(
+    report_path,
+    @json.to_json(report).stringify(indent=2),
+    create_mode=CreateNew,
+  )
+  println("Wrote \{pairs.length()} paired strip records to \{report_path}")
+}

@@ -1,0 +1,12 @@
+import {
+  "mizchi/ts/parser" @mizchi,
+  "moonbit-community/treesitter",
+  "moonbit-community/tree-sitter-typescript" @grammar,
+  "moonbitlang/async/fs",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/string",
+}
+
+pkgtype(kind: "executable")

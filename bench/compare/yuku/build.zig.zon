@@ -1,0 +1,10 @@
+.{
+    .name = .yuku_audit,
+    .version = "0.0.0",
+    .fingerprint = 0xc9d1b1992635c683,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{
+        .yuku = .{ .path = "../../../_build/yuku-compare/yuku" },
+    },
+    .paths = .{ "build.zig", "build.zig.zon", "main.zig" },
+}

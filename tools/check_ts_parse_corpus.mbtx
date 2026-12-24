@@ -1,0 +1,116 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+async fn collect(root : String, prefix : String, files : Array[String]) -> Unit {
+  let directory = @fs.opendir(root + "/" + prefix)
+  defer directory.close()
+  while directory.next(include_hidden=false) is Some(entry) {
+    let path = prefix + entry.name
+    if entry.is_dir {
+      collect(root, path + "/", files)
+    } else if path.has_suffix(".ts") || path.has_suffix(".tsx") {
+      files.push(path)
+    }
+  }
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [cli, ts7, root, report, count] else {
+    abort(
+      "check_ts_parse_corpus <cli> <compare-ts7> <corpus-root> <report.json> <max-files>",
+    )
+  }
+  let max_files = @string.parse_int(count)
+  assert_true(max_files > 0)
+  let files : Array[String] = []
+  collect(root, "", files)
+  files.sort()
+  assert_false(files.is_empty())
+  let cases : Array[Json] = []
+  let skipped : Array[String] = []
+  let eligible : Array[String] = []
+  for file in files {
+    let source = @fs.read_file(root + "/" + file).text()
+    // TS harness files can define multiple virtual files in one physical file.
+    if source.to_lower().contains("@filename:") {
+      skipped.push(file)
+    } else {
+      eligible.push(file)
+    }
+  }
+  let selected = Int32::min(eligible.length(), max_files)
+  assert_true(selected > 0)
+  let mut accepted_by_ts7 = 0
+  let mut accepted_by_both = 0
+  let mut rejected_by_ts7 = 0
+  let mut rejected_by_both = 0
+  for i in 0..<selected {
+    // Keep the deterministic sample distributed over the sorted corpus.
+    let index = (i.to_int64() *
+    eligible.length().to_int64() /
+    selected.to_int64()).to_int()
+    let file = eligible[index]
+    let path = root + "/" + file
+    let reference = @shell.Cmd(ts7, [path, "1", "1"]).output()
+    let expected = reference.exit_code() == 0
+    let reference_diagnostic = if expected {
+      ""
+    } else {
+      assert_true(
+        reference.stderr().contains("panic: parse reported "),
+        msg="\{file}: \{reference.stderr()}",
+      )
+      reference.stderr().split("\n").next().unwrap().trim().to_owned()
+    }
+    let candidate = @shell.Cmd(cli, [
+      "parse", path, "--source-type", "module", "--comments", "skip",
+    ]).output()
+    let accepted = candidate.exit_code() == 0
+    assert_true(
+      accepted ||
+      (candidate.exit_code() == 1 && candidate.stderr().contains("error MBTS")),
+      msg="\{file}: \{candidate.stderr()}",
+    )
+    if expected {
+      accepted_by_ts7 += 1
+      if accepted {
+        accepted_by_both += 1
+      }
+    } else {
+      rejected_by_ts7 += 1
+      if !accepted {
+        rejected_by_both += 1
+      }
+    }
+    cases.push({
+      "file": file,
+      "ts7_accepts": expected,
+      "moonbit_accepts": accepted,
+      "ts7_diagnostic": reference_diagnostic,
+      "moonbit_diagnostics": candidate.stderr(),
+    })
+  }
+  let evidence : Json = {
+    "source_type": "module",
+    "eligible": eligible.length(),
+    "checked": cases.length(),
+    "accepted_by_ts7": accepted_by_ts7,
+    "accepted_by_both": accepted_by_both,
+    "rejected_by_ts7": rejected_by_ts7,
+    "rejected_by_both": rejected_by_both,
+    "skipped_virtual_files": skipped,
+    "cases": cases,
+  }
+  @fs.write_file(report, evidence.stringify(indent=2), create_mode=CreateNew)
+  println(
+    "Both accepted \{accepted_by_both}/\{accepted_by_ts7} and rejected \{rejected_by_both}/\{rejected_by_ts7}",
+  )
+}

@@ -1,0 +1,100 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+/// Record the observed command and streams from a successful child process.
+async fn run(program : String, args : Array[String]) -> Json {
+  let output = @shell.Cmd(program, args).output()
+  output.check()
+  let command : Array[String] = [program, ..args]
+  {
+    "command": command,
+    "exit_code": output.exit_code(),
+    "stdout": output.stdout(),
+    "stderr": output.stderr(),
+  }
+}
+
+///|
+/// Execute native erasure outputs and independent JavaScript in separate processes.
+async fn main {
+  guard @env.args()[1:] is [driver, node, output_dir, report] else {
+    abort(
+      "verify_strip_runtime <frontend-driver> <node> <new-output-dir> <new-report.json>",
+    )
+  }
+  let fixtures = "test/fixtures/typescript"
+  let module_dir = fixtures + "/runtime-modules"
+  @fs.mkdir(output_dir, recursive=true, allow_exist=false)
+  for name in ["import-effect.mjs", "export-effect.mjs", "values.mjs"] {
+    let bytes = @fs.read_file(module_dir + "/" + name).binary()
+    @fs.write_file(output_dir + "/" + name, bytes, create_mode=CreateNew)
+  }
+  let version = run(node, ["--version"])
+  let results : Array[Json] = []
+  for
+    (input, goal, filename, golden) in [
+      (
+        fixtures + "/strip-boundaries/runtime.ts",
+        "commonjs",
+        "runtime.cjs",
+        fixtures + "/strip-boundaries/runtime.cjs",
+      ),
+      (
+        fixtures + "/declarations-integration.ts",
+        "script",
+        "class.cjs",
+        fixtures + "/declarations-integration.expected.cjs",
+      ),
+      (
+        fixtures + "/strip-boundaries/exception.ts",
+        "commonjs",
+        "exception.cjs",
+        fixtures + "/strip-boundaries/exception.cjs",
+      ),
+      (
+        module_dir + "/entry.ts",
+        "module",
+        "entry.mjs",
+        module_dir + "/entry.expected.mjs",
+      ),
+    ] {
+    let output = output_dir + "/" + filename
+    let strip = run(driver, ["strip-output", input, goal, output])
+    let syntax = run(node, ["--check", output])
+    let actual = run(node, [output])
+    let expected = run(node, [golden])
+    guard actual is { "stdout": String(stdout), "stderr": String(stderr), .. } &&
+      expected
+      is {
+        "stdout": String(golden_stdout),
+        "stderr": String(golden_stderr),
+        ..
+      } else {
+      fail("missing process output")
+    }
+    assert_eq(stdout, golden_stdout, msg=filename)
+    assert_eq(stderr, golden_stderr, msg=filename)
+    results.push({
+      "input": input,
+      "source_type": goal,
+      "strip": strip,
+      "syntax": syntax,
+      "actual": actual,
+      "expected": expected,
+    })
+  }
+  let evidence : Json = {
+    "engine": version,
+    "matched_process_outputs": results.length(),
+    "cases": results,
+  }
+  @fs.write_file(report, evidence.stringify(indent=2), create_mode=CreateNew)
+  println("Matched \{results.length()} independent runtime cases")
+}

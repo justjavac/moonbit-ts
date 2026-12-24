@@ -1,0 +1,142 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+/// Compare raw stdout and record the process result.
+async fn check(
+  cli : String,
+  args : Array[String],
+  code : Int32,
+  stdout~ : Bytes = b"",
+  error? : String,
+) -> Json {
+  let result = @shell.Cmd(cli, args).output()
+  assert_eq(result.exit_code(), code, msg="\{Repr(args)}: \{result.stderr()}")
+  assert_eq(result.stdout_bytes(), stdout, msg="\{Repr(args)}")
+  if error is Some(marker) {
+    assert_true(result.stderr().contains(marker), msg=result.stderr())
+  } else {
+    assert_eq(result.stderr(), "")
+  }
+  {
+    "arguments": args,
+    "exit_code": result.exit_code(),
+    "stdout": result.stdout(),
+    "stdout_bytes": result.stdout_bytes().length(),
+    "stderr": result.stderr(),
+  }
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [cli, folder, report] else {
+    abort("verify_strip_cli <executable> <new-work-dir> <new-report.json>")
+  }
+  @fs.mkdir(folder, recursive=true, allow_exist=false)
+  let unicode = folder + "/源 文件"
+  @fs.mkdir(unicode)
+  let source = unicode + "/输入.TS"
+  let target = unicode + "/输出.js"
+  let input = b"\xef\xbb\xbfconst \xce\xa9: number = 42;\r\n"
+  let expected = b"\xef\xbb\xbfconst \xce\xa9         = 42;\r\n"
+  @fs.write_file(source, input)
+  let tsx = folder + "/view.tsx"
+  @fs.write_file(tsx, b"const ui = <View<T> value={x as T}> &amp; </View>;\r\n")
+  let js = folder + "/plain.mjs"
+  let plain = b"#!/usr/bin/env node\r\n// Keep this line.\r\n"
+  @fs.write_file(js, plain)
+  let cts = folder + "/file.CTS"
+  let mts = folder + "/file.mts"
+  let common = b"return 1 as number;\n"
+  let erased_common = b"return 1          ;\n"
+  @fs.write_file(cts, common)
+  @fs.write_file(mts, common)
+  let custom = folder + "/custom.input"
+  @fs.write_file(custom, common)
+  let declaration = folder + "/ambient.d.cts"
+  let ambient = b"declare const hidden: unknown;\r\n"
+  let masked = Bytes::from_array(Array::make(ambient.length() - 2, b' ')) +
+    b"\r\n"
+  @fs.write_file(declaration, ambient)
+  let malformed = folder + "/malformed.ts"
+  @fs.write_file(malformed, b"let x: = 1;")
+  let runtime = folder + "/runtime.ts"
+  @fs.write_file(runtime, b"enum Side { Left, Right }")
+  let invalid = folder + "/invalid.ts"
+  @fs.write_file(invalid, b"// \xff\n")
+
+  let cases : Array[Json] = []
+  cases.push(check(cli, ["strip", source], 0, stdout=expected))
+  cases.push(check(cli, ["strip", js], 0, stdout=plain))
+  cases.push(
+    check(
+      cli,
+      ["strip", tsx],
+      0,
+      stdout=b"const ui = <View    value={x     }> &amp; </View>;\r\n",
+    ),
+  )
+  cases.push(check(cli, ["strip", cts], 0, stdout=erased_common))
+  cases.push(check(cli, ["strip", mts], 1, error="bytes["))
+  cases.push(
+    check(
+      cli,
+      ["strip", custom, "--lang", "ts", "--source-type", "commonjs"],
+      0,
+      stdout=erased_common,
+    ),
+  )
+  cases.push(check(cli, ["strip", declaration], 0, stdout=masked))
+  cases.push(check(cli, ["strip", invalid], 1, error="MBTS1006"))
+  cases.push(
+    check(cli, ["strip", source, "--max-output", "0"], 1, error="MBTS2004"),
+  )
+  cases.push(
+    check(cli, ["strip", source, "--output"], 2, error="Missing value"),
+  )
+  cases.push(
+    check(cli, ["strip", folder + "/missing.ts"], 2, error="Cannot read"),
+  )
+
+  cases.push(check(cli, ["strip", source, "-o", target], 0))
+  assert_eq(@fs.read_file(target).binary(), expected)
+  @fs.write_file(target, "previous target")
+  cases.push(check(cli, ["strip", malformed, "-o", target], 1, error="bytes["))
+  assert_eq(@fs.read_file(target).text(), "previous target")
+  cases.push(check(cli, ["strip", runtime, "-o", target], 1, error="MBTS1007"))
+  assert_eq(@fs.read_file(target).text(), "previous target")
+  cases.push(check(cli, ["strip", source, "--output", target], 0))
+  assert_eq(@fs.read_file(target).binary(), expected)
+
+  let destination_dir = unicode + "/目录"
+  @fs.mkdir(destination_dir)
+  let sentinel = destination_dir + "/keep.txt"
+  @fs.write_file(sentinel, "keep")
+  cases.push(
+    check(
+      cli,
+      ["strip", source, "-o", destination_dir],
+      2,
+      error="Cannot write",
+    ),
+  )
+  assert_eq(@fs.read_file(sentinel).text(), "keep")
+  assert_false(@fs.readdir(unicode).any(entry => entry.has_prefix(".mbts-")))
+  assert_eq(@fs.read_file(source).binary(), input)
+
+  let result : Json = {
+    "executable": cli,
+    "cases": cases,
+    "verified_output_bytes": expected.length(),
+    "existing_file_preserved_on_input_error": true,
+    "staged_file_removed_on_failed_replacement": true,
+  }
+  @fs.write_file(report, result.stringify(indent=2), create_mode=CreateNew)
+  println("Verified \{cases.length()} native strip CLI process cases")
+}

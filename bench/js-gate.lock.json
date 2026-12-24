@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "fixtures": [
+    {
+      "path": "bench/fixtures/js-gate.module.js",
+      "source_type": "module",
+      "bytes": 2197,
+      "sha256": "ef225b15d40fffcaa10d67c33621193a38e1a30ea064093b99f775f883005efd",
+      "nodes": 380,
+      "extras": 234,
+      "comments": 2,
+      "tokens": 499
+    },
+    {
+      "path": "bench/fixtures/p2-05-05-core-32.js",
+      "source_type": "module",
+      "bytes": 21776,
+      "sha256": "77448a93b6420ec687dd2921114b433bc83e620a85c6feb9f5ab1f54d70ae3da",
+      "nodes": 3815,
+      "extras": 5130,
+      "comments": 1,
+      "tokens": 6638
+    },
+    {
+      "path": "_build/package/lodash.js",
+      "source_type": "script",
+      "bytes": 544098,
+      "sha256": "4c04561befdf653aef017a42ac5addf68ea943cdfca6bdee5ce04e04e8139f54",
+      "nodes": 29834,
+      "extras": 15031,
+      "comments": 842,
+      "tokens": 41350,
+      "upstream": "https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz",
+      "tarball_sha256": "6a087ac9e5702a0c9d60fbcd48696012646ec8df1491dea472b150e79fcaf804",
+      "tarball_integrity": "sha512-v2kDEe57lecTulaDIuNTPy3Ry4gLGJ6Z1O3vE1krgXZNrsQ+LFTGHVxVjcXPs17LhbZVGedAJv8XZ1tvj5FvSg==",
+      "license_entry": "package/LICENSE",
+      "license_sha256": "f71e8ed126b46346494aad5486874cd8f0aafe95092ed67d2e3cb6110f939abc"
+    }
+  ]
+}

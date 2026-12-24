@@ -1,0 +1,12 @@
+import {
+  "unmbt/ts-strip" @ts_strip,
+  "moonbitlang/async/fs",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")

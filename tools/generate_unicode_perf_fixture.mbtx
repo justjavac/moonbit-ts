@@ -1,0 +1,31 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [directory] else {
+    abort("generate_unicode_perf_fixture <output-directory>")
+  }
+  for
+    (file, name, literal) in [
+      ("ascii", "abc", "abcdefghijkl"),
+      ("unicode-identifiers", "猫", "abcdefghijkl"),
+      ("unicode-literals", "abc", "猫犬中文"),
+    ] {
+    let output = StringBuilder()
+    for i in 1000..<5000 {
+      output.write_string(
+        "export const \{name}\{i}: string = \"\{literal}\";\n",
+      )
+    }
+    @fs.write_file(
+      "\{directory}/\{file}.ts",
+      output.to_string(),
+      create_mode=CreateNew,
+    )
+  }
+}

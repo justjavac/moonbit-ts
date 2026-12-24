@@ -1,0 +1,36 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+/// Generate repeatable complex types with unique names and a stable runtime body.
+async fn main {
+  guard @env.args()[1:] is [group_count, output] else {
+    abort("generate_complex_ts_fixture <group-count> <new-source.ts>")
+  }
+  let groups = @string.parse_int(group_count)
+  assert_true(groups > 0 && groups <= 1024)
+  let source = StringBuilder()
+  let body =
+    #|<T extends readonly unknown[]>(value: T): T[number] {
+    #|  let entry: T extends ReadonlyArray<infer Item extends unknown> ? Item : never;
+    #|  let fields: { -readonly [K in keyof T as `field-${K}`]-?: T[K] };
+    #|  let nested: `head-${T[number]}-${`tail-${number}`}`;
+    #|  let providers: import('compile-time', { with: { 'resolution-mode': 'import' } }).Provider<T>;
+    #|  return value[0];
+    #|}
+  for index in 0..<groups {
+    source.write_string("function complex_\{index}")
+    source.write_string(body)
+    source.write_char('\n')
+  }
+  let bytes = @utf8.encode(source.to_string())
+  @fs.write_file(output, bytes, create_mode=CreateNew)
+  println("Generated \{groups} groups and \{bytes.length()} UTF-8 bytes")
+}

@@ -1,0 +1,42 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [group_count, destination] else {
+    abort("generate_ts_base_fixture <group-count> <new-source.ts>")
+  }
+  let groups = @string.parse_int(group_count)
+  assert_true(groups > 0 && groups <= 1024)
+  let source = StringBuilder()
+  let body =
+    #|<T extends { id: number }>(item: T, extra?: readonly T[]): T {
+    #|  // Keep nested syntax and speculative comparisons in the same scope.
+    #|  const pair: [first: T, second?: T] = [item];
+    #|  const convert = <U,>(x: U): U => x;
+    #|  const read = convert<T>;
+    #|  const picked = <T>(extra?.[0] ?? pair[0]);
+    #|  const current = (read(picked) as T) satisfies T;
+    #|  const map = new Map<number, T>();
+    #|  const tag = <U,>(parts: TemplateStringsArray, value: U): U => value;
+    #|  const named = tag<T>`value: ${current}`;
+    #|  const next = current.id < item.id ? named : item;
+    #|  map.set(next.id, next);
+    #|  return convert?.<T>(map.get(next.id)!)!;
+    #|}
+  for i in 0..<groups {
+    source.write_string("function sample_\{i}")
+    source.write_string(body)
+    source.write_char('\n')
+  }
+  let bytes = @utf8.encode(source.to_string())
+  @fs.write_file(destination, bytes, create_mode=CreateNew)
+  println("Generated \{groups} TypeScript groups, \{bytes.length()} bytes")
+}

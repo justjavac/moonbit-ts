@@ -1,0 +1,222 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+/// Rank runs only when every driver completed with the same top-level count.
+fn compare_round(times : Array[(String, Double)]) -> Json {
+  guard times is [("moonbit-ts", moon), .. competitors] else {
+    return Json::null()
+  }
+  let mut fastest = ("moonbit-ts", moon)
+  let mut fastest_fresh = fastest
+  for (mode, elapsed) in competitors {
+    if elapsed < fastest.1 {
+      fastest = (mode, elapsed)
+    }
+    if mode != "oxc-reuse" && elapsed < fastest_fresh.1 {
+      fastest_fresh = (mode, elapsed)
+    }
+  }
+  {
+    "fastest_mode": fastest.0,
+    "moonbit_elapsed_ratio": moon / fastest.1,
+    "moonbit_percent_more_time": (moon / fastest.1 - 1.0) * 100.0,
+    "fastest_fresh_mode": fastest_fresh.0,
+    "moonbit_fresh_elapsed_ratio": moon / fastest_fresh.1,
+  }
+}
+
+///|
+async fn main {
+  let (yuku, arguments) = match @env.args()[1:] {
+    ["--yuku", driver, .. rest] => ([("yuku", driver, [], "yuku")], rest)
+    rest => ([], rest)
+  }
+  let (peers, arguments) = match arguments {
+    ["--moonbit-peers", driver, .. rest] =>
+      (
+        [
+          ("mizchi", driver, ["mizchi"], "mizchi"),
+          (
+            "moonbit-tree-sitter",
+            driver,
+            ["moonbit-tree-sitter"],
+            "moonbit-tree-sitter",
+          ),
+        ],
+        rest,
+      )
+    rest => ([], rest)
+  }
+  let (core_drivers, report, sample_count, files) = match arguments {
+    ["--sennenki", moon, sennenki, report, sample_count, .. files] =>
+      (
+        [
+          ("moonbit-ts", moon, ["compare-parse"], "moonbit-ts"),
+          ("sennenki", sennenki, [], "sennenki"),
+        ],
+        report,
+        sample_count,
+        files,
+      )
+    ["--pair", baseline, candidate, report, sample_count, .. files] =>
+      (
+        [
+          ("baseline", baseline, ["compare-parse"], "moonbit-ts"),
+          ("candidate", candidate, ["compare-parse"], "moonbit-ts"),
+        ],
+        report,
+        sample_count,
+        files,
+      )
+    [moon, rust, ts7, report, sample_count, .. files] if moon != "--pair" =>
+      (
+        [
+          ("moonbit-ts", moon, ["compare-parse"], "moonbit-ts"),
+          ("oxc", rust, ["oxc"], "oxc"),
+          ("swc", rust, ["swc"], "swc"),
+          ("ts7", ts7, [], "ts7"),
+          ("oxc-reuse", rust, ["oxc-reuse"], "oxc-reuse"),
+        ],
+        report,
+        sample_count,
+        files,
+      )
+    _ =>
+      abort(
+        "compare_ts_parsers [--yuku <driver>] [--moonbit-peers <driver>] <moon-driver> <rust-driver> <ts7-driver> <report.json> <samples> <files...> or --pair <baseline> <candidate> <report.json> <samples> <files...> or --sennenki <moon-driver> <sennenki-driver> <report.json> <samples> <files...>",
+      )
+  }
+  assert_false(files.is_empty())
+  let pair = arguments is ["--pair", ..]
+  assert_true(!pair || (peers.is_empty() && yuku.is_empty()))
+  let main_drivers = [..core_drivers, ..yuku]
+  let drivers = [..main_drivers, ..peers]
+  let samples = @string.parse_int(sample_count)
+  assert_true(samples >= 1 && samples <= 1000)
+  assert_false(@fs.exists(report))
+  let data : Array[Json] = []
+  for spec in files {
+    let (file, goal) = match spec.strip_prefix("script=") {
+      Some(path) => (path.to_owned(), ["script"])
+      None => (spec, [])
+    }
+    let size = @fs.read_file(file).binary().length()
+    let batch = if size < 1024 { 16 } else if size < 16384 { 4 } else { 1 }
+    let arguments = [file, batch.to_string(), sample_count]
+    let mut fingerprint : String? = None
+    let mut ast_signature : (Json, Json)? = None
+    let mut root_count : Json? = None
+    let mut comparable = !pair
+    let runs : Array[Json] = []
+    let round_times : Array[Array[(String, Double)]] = [[], []]
+    for round in 0..<2 {
+      for step in 0..<drivers.length() {
+        let index = if round == 0 { step } else { drivers.length() - 1 - step }
+        let (engine, program, prefix, expected_engine) = drivers[index]
+        let shares_top_level_count = index < main_drivers.length()
+        let args = [..prefix, ..arguments, ..goal]
+        let output = @shell.Cmd(program, args).output(timeout_ms=120_000)
+        if pair {
+          output.check()
+        }
+        let outcome = if output.exit_code() == 0 {
+          let result = @json.parse(output.stdout())
+          guard result
+            is {
+              "engine": String(actual_engine),
+              "bytes": Number(actual_size, ..),
+              "input_fnv1a64": String(hash),
+              "batch": Number(actual_batch, ..),
+              "root_items": Number(_, ..) as count,
+              "samples_us": Array(raw),
+              ..
+            } else {
+            fail("invalid parser timing result")
+          }
+          assert_eq(actual_engine, expected_engine)
+          assert_eq(actual_size, size.to_double())
+          assert_eq(actual_batch, batch.to_double())
+          assert_eq(raw.length(), samples)
+          assert_true(
+            raw.all(x => x is Number(y, ..) && y > 0.0 && y.is_finite()),
+          )
+          let sorted = raw.map(sample => {
+            guard sample is Number(value, ..) else { abort("invalid sample") }
+            value
+          })
+          sorted.sort()
+          let median = (sorted[(samples - 1) / 2] + sorted[samples / 2]) / 2.0
+          if shares_top_level_count {
+            if root_count is Some(previous) {
+              comparable = comparable && previous == count
+            } else {
+              root_count = Some(count)
+            }
+            round_times[round].push((engine, median))
+          }
+          if pair {
+            let checksum = match result {
+              { "ast_checksum": String(_) as digest, .. } => digest
+              _ => Json::null()
+            }
+            let observed = (count, checksum)
+            if ast_signature is Some(previous) {
+              assert_eq(observed, previous, msg=file)
+            } else {
+              ast_signature = Some(observed)
+            }
+          }
+          if fingerprint is Some(previous) {
+            assert_eq(hash, previous, msg=file)
+          } else {
+            fingerprint = Some(hash)
+          }
+          result
+        } else {
+          comparable = comparable && !shares_top_level_count
+          Json::null()
+        }
+        let command : Array[String] = [program, ..args]
+        runs.push({
+          "round": round + 1,
+          "engine": engine,
+          "command": command,
+          "exit_code": output.exit_code(),
+          "stderr": output.stderr(),
+          "result": outcome,
+        })
+      }
+    }
+    data.push({
+      "file": file,
+      "bytes": size,
+      "requested_goal": if goal.is_empty() {
+        "module"
+      } else {
+        "script"
+      },
+      "runs": runs,
+      "comparison": if comparable {
+        [compare_round(round_times[0]), compare_round(round_times[1].rev())]
+      } else {
+        Json::null()
+      },
+    })
+    println("Collected \{file}")
+  }
+  let evidence : Json = {
+    "unit": "microseconds per file",
+    "samples_per_run": samples,
+    "warmups_per_run": 20,
+    "fixtures": data,
+  }
+  @fs.write_file(report, evidence.stringify(indent=2), create_mode=CreateNew)
+}

@@ -1,0 +1,223 @@
+--- a/ast_enums.mbt
++++ b/ast_enums.mbt
+@@ -217,3 +217,3 @@
+ impl Show for ModifierKind with output(self, logger) {
+-  logger.write_string(self.to_string())
++  logger.write_string(Show::to_string(self))
+ }
+--- a/parser.mbt
++++ b/parser.mbt
+@@ -336,3 +336,3 @@
+ impl Show for LexKind with output(self, logger) {
+-  logger.write_string(self.to_string())
++  logger.write_string(Show::to_string(self))
+ }
+@@ -624,3 +624,3 @@
+   let mut end_start : Int? = None
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+@@ -683,3 +683,3 @@
+   let mut end_start : Int? = None
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+@@ -2277,3 +2277,3 @@
+               name,
+-              TypeParameterModifiers::default(),
++              (Default::default() : TypeParameterModifiers),
+               constraint,
+@@ -2361,3 +2361,3 @@
+       if !self.at(LexKind::RBracket) {
+-        for {
++        for ;; {
+           self.skip_doc_comments_in_expr()
+@@ -2455,3 +2455,3 @@
+   }
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+@@ -2640,3 +2640,3 @@
+   let mut end_start = start
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+@@ -2719,3 +2719,3 @@
+   if !self.at(LexKind::Gt) {
+-    for {
++    for ;; {
+       self.skip_doc_comments_in_expr()
+@@ -2741,3 +2741,3 @@
+   if !self.at(LexKind::Gt) {
+-    for {
++    for ;; {
+       self.skip_doc_comments_in_expr()
+@@ -2748,3 +2748,3 @@
+       let mut seen_out = false
+-      for {
++      for ;; {
+         self.skip_doc_comments_in_expr()
+@@ -3004,3 +3004,3 @@
+   if !self.at(LexKind::RParen) {
+-    for {
++    for ;; {
+       self.skip_doc_comments_in_expr()
+@@ -3269,3 +3269,3 @@
+   if !self.at(LexKind::RBrace) {
+-    for {
++    for ;; {
+       self.skip_doc_comments_in_expr()
+@@ -3345,3 +3345,3 @@
+   if !self.at(LexKind::RBracket) {
+-    for {
++    for ;; {
+       self.skip_doc_comments_in_expr()
+@@ -3453,3 +3453,3 @@
+         BindingName::Identifier(param_name),
+-        ParameterModifiers::default(),
++        (Default::default() : ParameterModifiers),
+         false,
+@@ -3501,3 +3501,3 @@
+                 None,
+-                ClassMemberModifiers::default(),
++                (Default::default() : ClassMemberModifiers),
+                 accessor_name,
+@@ -3522,3 +3522,3 @@
+                 None,
+-                ClassMemberModifiers::default(),
++                (Default::default() : ClassMemberModifiers),
+                 accessor_name,
+@@ -3616,3 +3616,3 @@
+   if !self.at(LexKind::RBracket) {
+-    for {
++    for ;; {
+       self.skip_doc_comments_in_expr()
+@@ -3662,3 +3662,3 @@
+   if !self.at(LexKind::RBrace) {
+-    for {
++    for ;; {
+       self.skip_doc_comments_in_expr()
+@@ -3706,3 +3706,3 @@
+                       None,
+-                      ClassMemberModifiers::default(),
++                      (Default::default() : ClassMemberModifiers),
+                       accessor_name,
+@@ -3736,3 +3736,3 @@
+                       None,
+-                      ClassMemberModifiers::default(),
++                      (Default::default() : ClassMemberModifiers),
+                       accessor_name,
+@@ -3782,3 +3782,3 @@
+                 None,
+-                ClassMemberModifiers::default(),
++                (Default::default() : ClassMemberModifiers),
+                 is_generator,
+@@ -3843,3 +3843,3 @@
+     if !self.at(LexKind::RParen) {
+-      for {
++      for ;; {
+         self.skip_doc_comments_in_expr()
+@@ -3915,3 +3915,3 @@
+   let mut end_start = start
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+@@ -3999,3 +3999,3 @@
+   let types : Array[ExprWithTypeArguments] = []
+-  for {
++  for ;; {
+     types.push(self.parse_expr_with_type_arguments())
+@@ -4077,3 +4077,3 @@
+         BindingName::Identifier(param_name),
+-        ParameterModifiers::default(),
++        (Default::default() : ParameterModifiers),
+         false,
+@@ -4377,3 +4377,3 @@
+             BindingName::Identifier(param_id),
+-            ParameterModifiers::default(),
++            (Default::default() : ParameterModifiers),
+             false,
+@@ -4411,3 +4411,3 @@
+           ),
+-          ParameterModifiers::default(),
++          (Default::default() : ParameterModifiers),
+           false,
+@@ -4578,3 +4578,3 @@
+         if !self.at(LexKind::RParen) {
+-          for {
++          for ;; {
+             self.skip_doc_comments_in_expr()
+@@ -4613,3 +4613,3 @@
+   let mut expr = self.parse_primary_expr()
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+@@ -4625,3 +4625,3 @@
+             if !self.at(LexKind::RParen) {
+-              for {
++              for ;; {
+                 self.skip_doc_comments_in_expr()
+@@ -4671,3 +4671,3 @@
+           if !self.at(LexKind::RParen) {
+-            for {
++            for ;; {
+               self.skip_doc_comments_in_expr()
+@@ -4726,3 +4726,3 @@
+         if !self.at(LexKind::RParen) {
+-          for {
++          for ;; {
+             self.skip_doc_comments_in_expr()
+@@ -5007,3 +5007,3 @@
+   let mut left = self.parse_unary_expr()
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+@@ -5039,3 +5039,3 @@
+   let mut left = self.parse_unary_expr()
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+@@ -5102,3 +5102,3 @@
+   let mut expr = self.parse_conditional_expr()
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+@@ -5138,3 +5138,3 @@
+   let mut expr = self.parse_conditional_expr_no_in()
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+@@ -5326,3 +5326,3 @@
+   let decls : Array[VariableDecl] = []
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+@@ -5370,3 +5370,3 @@
+   let decls : Array[UsingDecl] = []
+-  for {
++  for ;; {
+     self.skip_doc_comments_in_expr()
+--- a/parser_error.mbt
++++ b/parser_error.mbt
+@@ -67,3 +67,3 @@
+   let ParseError(span~, kind~) = self
+-  "Parse error at \{span.to_string()}: \{kind.to_string()}"
++  "Parse error at \{Show::to_string(span)}: \{Show::to_string(kind)}"
+ }
+@@ -72,3 +72,3 @@
+ pub impl Show for ParseError with output(self, logger) {
+-  logger.write_string(self.to_string())
++  logger.write_string(Show::to_string(self))
+ }
+@@ -173,3 +173,3 @@
+ pub impl Show for ParseErrorKind with output(self, logger) {
+-  logger.write_string(self.to_string())
++  logger.write_string(Show::to_string(self))
+ }
+--- a/span.mbt
++++ b/span.mbt
+@@ -32,3 +32,3 @@
+ pub impl Show for Span with output(self, logger) {
+-  logger.write_string(self.to_string())
++  logger.write_string(Show::to_string(self))
+ }

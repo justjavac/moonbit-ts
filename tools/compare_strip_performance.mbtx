@@ -1,0 +1,147 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+/// Record one process and check both measured boundaries against the byte result.
+async fn collect(
+  executable : String,
+  fixture : String,
+  goal : String,
+  samples : Int32,
+  declaration_file : Bool,
+) -> (Json, Json) {
+  let args = ["strip-bench", fixture, goal, samples.to_string()]
+  if declaration_file {
+    args.push("--declaration-file")
+  }
+  let output = @shell.Cmd(executable, args).output(timeout_ms=120_000)
+  output.check()
+  let result = @json.parse(output.stdout())
+  guard result
+    is {
+      "backend": String("native"),
+      "source_bytes": source_bytes,
+      "output_bytes": output_bytes,
+      "source_checksum": source_checksum,
+      "measurements": Array(measurements),
+      ..
+    } else {
+    fail("invalid strip benchmark result")
+  }
+  assert_eq(measurements.length(), 2)
+  let mut fingerprint = Json::null()
+  for i, measurement in measurements {
+    guard measurement
+      is {
+        "name": String(name),
+        "unit": String("microseconds"),
+        "raw_samples": Array(raw),
+        "checksum": checksum,
+        ..
+      } else {
+      fail("invalid measured boundary")
+    }
+    assert_eq(
+      name,
+      if i == 0 {
+        "parse-strip-core"
+      } else {
+        "parse-strip-consume-release"
+      },
+    )
+    assert_eq(raw.length(), samples)
+    assert_true(
+      raw.all(sample => sample is Number(t, ..) && t >= 0.0 && t.is_finite()),
+    )
+    if i == 0 {
+      fingerprint = checksum
+    } else {
+      assert_eq(checksum, fingerprint)
+    }
+  }
+  let command : Array[String] = [executable, ..args]
+  (
+    { "command": command, "result": result },
+    {
+      "source_bytes": source_bytes,
+      "output_bytes": output_bytes,
+      "source_checksum": source_checksum,
+      "output_checksum": fingerprint,
+    },
+  )
+}
+
+///|
+async fn main {
+  guard @env.args()[1:]
+    is [baseline, candidate, report, sample_count, .. arguments] else {
+    abort(
+      "compare_strip_performance <baseline> <candidate> <new-report.json> <samples> [--declaration-file <goal>] <ts-file>...",
+    )
+  }
+  let (declaration_file, goal, fixtures) = match arguments {
+    ["--declaration-file", goal, .. fixtures] => (true, goal, fixtures)
+    _ => (false, "module", arguments)
+  }
+  assert_false(fixtures.is_empty())
+  let samples = @string.parse_int(sample_count)
+  assert_true(samples >= 1 && samples <= 1000)
+  assert_false(@fs.exists(report))
+  let pairs : Array[Json] = []
+  for fixture in fixtures {
+    let mut verified = Json::null()
+    for round in 0..<2 {
+      let (first, second) = if round == 0 {
+        (baseline, candidate)
+      } else {
+        (candidate, baseline)
+      }
+      let (first_report, first_fingerprint) = collect(
+        first, fixture, goal, samples, declaration_file,
+      )
+      let (second_report, second_fingerprint) = collect(
+        second, fixture, goal, samples, declaration_file,
+      )
+      assert_eq(first_fingerprint, second_fingerprint, msg=fixture)
+      if round == 0 {
+        verified = first_fingerprint
+      } else {
+        assert_eq(first_fingerprint, verified, msg=fixture)
+      }
+      pairs.push({
+        "fixture": fixture,
+        "round": round + 1,
+        "order": if round == 0 {
+          "baseline-candidate"
+        } else {
+          "candidate-baseline"
+        },
+        "fingerprint": verified,
+        "baseline": if round == 0 {
+          first_report
+        } else {
+          second_report
+        },
+        "candidate": if round == 0 {
+          second_report
+        } else {
+          first_report
+        },
+      })
+    }
+  }
+  let evidence : Json = {
+    "pairs": pairs,
+    "raw_samples": pairs.length() * samples * 4,
+  }
+  @fs.write_file(report, evidence.stringify(indent=2), create_mode=CreateNew)
+  println("Verified \{pairs.length()} native strip benchmark pairs")
+}

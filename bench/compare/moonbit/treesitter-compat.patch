@@ -1,0 +1,54 @@
+--- a/moonbit-community/treesitter/query/query_parse.mbt
++++ b/moonbit-community/treesitter/query/query_parse.mbt
+@@ -431,7 +431,7 @@
+         stream.scan_identifier()
+         let length = stream.input - node_name
+         let name = stream.source[node_name:stream.input]
+-        if length == 1 && name[0] == '_' {
++        if length == 1 && name[0] == b'_' {
+           // Parse the wildcard symbol
+           symbol = wildcard_symbol
+         } else if length == 7 && c_strncmp(name, b"MISSING", length) == 0 {
+--- a/moonbit-community/treesitter/regex/error_format.mbt
++++ b/moonbit-community/treesitter/regex/error_format.mbt
+@@ -48,11 +48,11 @@
+ 
+ ///|
+ fn span_compare(a : @ast.Span, b : @ast.Span) -> Int32 {
+-  let c = a.start.compare(b.start)
++  let c = Compare::compare(a.start, b.start)
+   if c != 0 {
+     c
+   } else {
+-    a.end.compare(b.end)
++    Compare::compare(a.end, b.end)
+   }
+ }
+ 
+@@ -199,7 +199,7 @@
+ fn format_ast_error(err : @ast.AstError) -> String {
+   format_error(
+     err.pattern(),
+-    err.kind().to_string(),
++    Show::to_string(err.kind()),
+     err.span(),
+     err.auxiliary_span(),
+   )
+@@ -208,5 +208,5 @@
+ ///|
+ /// The `Display` text of a `regex_syntax::Error` wrapping an HIR error.
+ fn format_hir_error(err : @hir.HirError) -> String {
+-  format_error(err.pattern(), err.kind().to_string(), err.span(), None)
++  format_error(err.pattern(), Show::to_string(err.kind()), err.span(), None)
+ }
+--- a/moonbit-community/tree-sitter-typescript/binding.mbt
++++ b/moonbit-community/tree-sitter-typescript/binding.mbt
+@@ -38,7 +38,7 @@
+     return language
+   }
+   let raw = @language.Language::from_compact_base64(tables) catch {
+-    e => abort(e.to_string())
++    e => abort(Show::to_string(e))
+   }
+   let language = if raw.external_token_count > 0 {
+     @treesitter.Language::new(

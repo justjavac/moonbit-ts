@@ -1,0 +1,74 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Benchmark chunks matching unmbt/ts-strip 0.1.0 (commit 8853c96f3e05eba474060d1e1265f9ecd9da50c3)
+/// src/strip_bench_wbtest.mbt make_sample_ts and make_sample_pure_js.
+fn ts_chunk() -> String {
+  let chunk =
+    #|export interface User<T extends Record<string, unknown>> {
+    #|  readonly id: number;
+    #|  name: string;
+    #|  meta?: T;
+    #|}
+    #|export type Result<T, E = Error> = { ok: true; value: T } | { ok: false; error: E };
+    #|export class Service<T extends Record<string, unknown>> {
+    #|  private readonly items: Array<User<T>> = [];
+    #|  public add(user: User<T>): Result<number> {
+    #|    this.items.push(user as User<T>);
+    #|    return { ok: true, value: this.items.length } satisfies Result<number>;
+    #|  }
+    #|  public find(id: number): User<T> | undefined {
+    #|    return this.items.find((u: User<T>): boolean => u.id === id);
+    #|  }
+    #|}
+    #|
+  chunk
+}
+
+///|
+fn pure_js_chunk() -> String {
+  let chunk =
+    #|export class Service {
+    #|  items = [];
+    #|  add(user) {
+    #|    this.items.push(user);
+    #|    return { ok: true, value: this.items.length };
+    #|  }
+    #|  find(id) {
+    #|    return this.items.find((u) => u.id === id);
+    #|  }
+    #|}
+    #|
+  chunk
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [directory] else {
+    abort("generate_ts_strip_fixture <output-directory>")
+  }
+  @fs.mkdir(directory, recursive=true, allow_exist=true)
+  let ts = ts_chunk()
+  let js = pure_js_chunk()
+  let specs : Array[(String, String, Int32)] = [
+    ("unmbt-small.ts", ts, 2),
+    ("unmbt-medium.ts", ts, 100),
+    ("unmbt-large.ts", ts, 1000),
+    ("unmbt-purejs.ts", js, 220),
+  ]
+  let written : Array[Json] = []
+  for (name, chunk, repeat) in specs {
+    let text = chunk.repeat(repeat)
+    let path = "\{directory}/\{name}"
+    @fs.write_file(path, text, create_mode=CreateOrTruncate)
+    written.push({ "file": name, "bytes": text.length(), "repeats": repeat })
+  }
+  println(Json::array(written).stringify(indent=2))
+}

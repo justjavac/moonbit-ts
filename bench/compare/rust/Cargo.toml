@@ -1,0 +1,12 @@
+[package]
+name = "compare-ts-rust"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+oxc_allocator = "=0.160.0"
+oxc_parser = "=0.160.0"
+oxc_span = "=0.160.0"
+swc_common = "=28.0.0"
+swc_ecma_parser = "=48.1.0"
