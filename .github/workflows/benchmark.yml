@@ -23,6 +23,7 @@ jobs:
         with:
           go-version: "stable"
           check-latest: true
+          cache: false
 
       - name: Set up Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -101,12 +102,14 @@ jobs:
           mkdir -p "$TS_PKG/src/driver"
           cp bench/compare/ts-strip/driver/moon.pkg bench/compare/ts-strip/driver/main.mbt "$TS_PKG/src/driver/"
 
-          cd bench/compare/moonbit
-          moon check --target native --dry-run
-          patch --batch -d .mooncakes -p1 < treesitter-compat.patch
-
-      - name: Update root dependencies
-        run: moon update
+      - name: Update MoonBit dependencies and patch peers
+        run: |
+          set -euo pipefail
+          moon update
+          (cd bench/compare/moonbit && moon update)
+          (cd "$PWD/_build/sennenki-compare" && moon update)
+          (cd "$PWD/_build/ts-strip-compare/pkg" && moon update)
+          patch --batch --forward -d bench/compare/moonbit/.mooncakes -p1 < bench/compare/moonbit/treesitter-compat.patch
 
       - name: Build peers in parallel and run library tests
         run: |
