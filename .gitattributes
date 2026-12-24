@@ -1,4 +1,4 @@
-# Source and evidence SHA256 records require identical bytes across checkouts.
+# Source and benchmark SHA-256 checks require identical bytes across checkouts.
 # Preserve upstream fixtures and raw measurements without EOL conversion.
 * -text
 # These immutable upstream specifications retain their original whitespace.

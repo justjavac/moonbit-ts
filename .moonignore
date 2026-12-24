@@ -1,0 +1,22 @@
+# Ship the library, CLI, user docs, examples, and source-test data.
+!/.moonignore
+_build/
+target/
+.mooncakes/
+.moonagent/
+/.github/
+/AGENTS.md
+/RELEASING.md
+/bench/
+/src/bench/
+/test/
+/tools/
+
+# Keep the lexer test data, its provenance, and bundled license notices.
+/third_party/**/*
+!/third_party/**/
+!/third_party/**/LICENSE*
+!/third_party/unicode/unicode.lock.json
+!/third_party/unicode/17.0.0/DerivedCoreProperties.txt
+!/third_party/unicode/17.0.0/ReadMe.txt
+!/third_party/unicode/17.0.0/UnicodeData.txt
