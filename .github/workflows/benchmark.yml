@@ -106,9 +106,9 @@ jobs:
         run: |
           set -euo pipefail
           moon update
-          (cd bench/compare/moonbit && moon update)
-          (cd "$PWD/_build/sennenki-compare" && moon update)
-          (cd "$PWD/_build/ts-strip-compare/pkg" && moon update)
+          (cd bench/compare/moonbit && moon update && moon check --target native --dry-run >/dev/null)
+          (cd "$PWD/_build/sennenki-compare" && moon update && moon check --target native --dry-run >/dev/null)
+          (cd "$PWD/_build/ts-strip-compare/pkg" && moon update && moon check --target native --dry-run >/dev/null)
           patch --batch --forward -d bench/compare/moonbit/.mooncakes -p1 < bench/compare/moonbit/treesitter-compat.patch
 
       - name: Build peers in parallel and run library tests
